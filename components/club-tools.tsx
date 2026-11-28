@@ -8,7 +8,7 @@ type Friend = { userId: string; name: string; avatar: string; friendCode: string
 type FriendList = { friends: Friend[]; incoming: Friend[]; outgoing: Friend[] };
 type Profile = { friendCode: string };
 
-export function ClubTools() {
+export function ClubTools({ displayName, avatar }: { displayName: string; avatar: string }) {
   const [expanded, setExpanded] = useState(false);
   const [friendCode, setFriendCode] = useState("");
   const [myCode, setMyCode] = useState("");
@@ -23,6 +23,13 @@ export function ClubTools() {
     try {
       await ensureGuest();
       const db = supabase();
+      if (displayName.trim()) {
+        const { error: profileError } = await db.rpc("karden_update_profile", {
+          p_display_name: displayName.trim(),
+          p_avatar: avatar,
+        });
+        if (profileError) throw profileError;
+      }
       const [profile, list] = await Promise.all([
         db.rpc("karden_my_profile"),
         db.rpc("karden_friend_list"),
@@ -34,9 +41,9 @@ export function ClubTools() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load your club details.");
     }
-  }, []);
+  }, [displayName, avatar]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { if (expanded) void load(); }, [expanded, load]);
 
   async function keepAccount() {
     setBusy(true); setError(""); setMessage("");
@@ -45,7 +52,7 @@ export function ClubTools() {
       await ensureGuest();
       if (authMode === "save") {
         const { error } = await db.auth.updateUser({ email: email.trim() });
-        if (error) throw error;
+        if (error) throw new Error(error.message + " If this is a guest profile, manual identity linking must be enabled in Supabase Authentication settings.");
         setMessage("Check your inbox and confirm your email. Your current KARDEN profile will be linked to it.");
       } else {
         const { error: signOutError } = await db.auth.signOut();
