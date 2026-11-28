@@ -4,7 +4,6 @@
     "next/typescript"
   ],
   "ignorePatterns": [
-    "next-env.d.ts",
-    ".next/**"
+    "next-env.d.ts"
   ]
 }
