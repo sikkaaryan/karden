@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { CharacterAvatar } from "@/components/character-avatar";
-import { ArrowLeft, Copy, Crown, Shield, Users, Clock, Layers, MessageCircle, Send } from "lucide-react";
+import { ArrowLeft, Copy, Crown, Shield, Users, Clock, MessageCircle, Send } from "lucide-react";
 import { ensureGuest, supabase } from "@/lib/supabase";
 import type { Card, RoomSnapshot } from "@/lib/types";
 
