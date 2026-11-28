@@ -171,8 +171,12 @@ export default function Room() {
     finalizedRematch.current = key;
     void (async () => {
       try {
-        const { error } = await supabase().rpc("karden_rematch_start_all", { p_code: code });
+        const { data, error } = await supabase().rpc("karden_rematch_start_all", { p_code: code });
         if (error) throw error;
+        if (typeof data?.newRoomCode === "string") {
+          window.location.assign("/room/" + data.newRoomCode);
+          return;
+        }
         await refresh();
       } catch (e) {
         finalizedRematch.current = null;
@@ -187,8 +191,12 @@ export default function Room() {
     finalizedRematch.current = code;
     void (async () => {
       try {
-        const { error } = await supabase().rpc("karden_rematch_finalize", { p_code: code });
+        const { data, error } = await supabase().rpc("karden_rematch_finalize", { p_code: code });
         if (error) throw error;
+        if (typeof data?.newRoomCode === "string") {
+          window.location.assign("/room/" + data.newRoomCode);
+          return;
+        }
         await refresh();
       } catch (e) {
         finalizedRematch.current = null;
