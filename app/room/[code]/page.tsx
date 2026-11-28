@@ -95,6 +95,7 @@ export default function Room() {
   const [copied, setCopied] = useState(false);
   const [chatText, setChatText] = useState("");
   const expiredDeadline = useRef<string | null>(null);
+  const finalizedRematch = useRef<string | null>(null);
   const refresh = useCallback(async () => {
     try {
       await ensureGuest();
@@ -124,13 +125,13 @@ export default function Room() {
   }, [code]);
   useEffect(() => {
     void refresh();
-    const poll = setInterval(() => void refresh(), 15000);
+    const poll = setInterval(() => void refresh(), room?.status === "finished" ? 1200 : 15000);
     const tick = setInterval(() => setNow(Date.now()), 1000);
     return () => {
       clearInterval(poll);
       clearInterval(tick);
     };
-  }, [refresh]);
+  }, [refresh, room?.status]);
   useEffect(() => {
     if (!room?.roomId) return;
     let cancelled = false;
@@ -157,6 +158,27 @@ export default function Room() {
     expiredDeadline.current = room.turnDeadline;
     void refresh();
   }, [room?.status, room?.turnDeadline, seconds, refresh]);
+  useEffect(() => {
+    const rematch = room?.rematch;
+    if (!rematch?.newRoomCode || !rematch.included || rematch.newRoomCode === code) return;
+    router.replace(`/room/${rematch.newRoomCode}`);
+  }, [room?.rematch?.newRoomCode, room?.rematch?.included, code, router]);
+  useEffect(() => {
+    const rematch = room?.rematch;
+    if (!room || !me?.isHost || !rematch?.deadline || rematch.newRoomCode || Date.parse(rematch.deadline) > now) return;
+    if (finalizedRematch.current === code) return;
+    finalizedRematch.current = code;
+    void (async () => {
+      try {
+        const { error } = await supabase().rpc("karden_rematch_finalize", { p_code: code });
+        if (error) throw error;
+        await refresh();
+      } catch (e) {
+        finalizedRematch.current = null;
+        setError(e instanceof Error ? e.message : "Could not continue with the host-only rematch.");
+      }
+    })();
+  }, [room?.rematch?.deadline, room?.rematch?.newRoomCode, room?.status, me?.isHost, now, code, refresh]);
   const selectedCards = useMemo(() => room?.me.hand.filter((c) => selected.includes(c.id)) ?? [], [room, selected]);
   const canCall = !!room && isTurn && room.phase === "playing" && !room.pendingPick && room.handTotal < room.config.callThreshold;
   const sameRank = selectedCards.length === 0 || selectedCards.every((c) => c.rank === selectedCards[0].rank);
@@ -183,26 +205,37 @@ export default function Room() {
       setBusy(false);
     }
   }
-  async function rematch() {
-    if (!room || !me) return;
+  async function voteRematch() {
+    if (!room || room.rematch?.votes?.includes(room.me.id)) return;
     setBusy(true);
     setError("");
     try {
-      const { data, error } = await supabase().rpc("karden_create_room", {
-        p_name: me.name,
-        p_avatar: me.avatar,
-        p_config: room.config,
-      });
+      const { error } = await supabase().rpc("karden_rematch_vote", { p_code: code });
       if (error) throw error;
-      const nextCode = typeof data?.code === "string" ? data.code : "";
-      if (!nextCode) throw new Error("The new room was created, but its code was not returned. Please try again.");
-      router.push(`/room/${nextCode}`);
+      await refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not start a rematch. Please check your connection and try again.");
+      setError(e instanceof Error ? e.message : "Could not register your rematch vote.");
     } finally {
       setBusy(false);
     }
   }
+  const rematchPanel = room?.rematch ? (
+    <div className="mt-5 rounded-2xl border border-[#c9a96e]/30 bg-[#c9a96e]/[.06] p-4 text-left">
+      <div className="flex items-center justify-between gap-3">
+        <p className="eyebrow">Next game</p>
+        <span className="gold text-xs tabular-nums">{room.rematch.votesCount}/{room.rematch.totalPlayers} ready</span>
+      </div>
+      {room.rematch.newRoomCode ? (
+        <p className="text-sm mt-2">{room.rematch.included ? "Opening the new table…" : "The host continued alone. You can stay here or start another table."}</p>
+      ) : (
+        <>
+          <p className="text-sm mt-2">{room.rematch.waitingNames?.length ? `Waiting for ${room.rematch.waitingNames.join(", ")}` : "Everyone is ready. Starting the next game…"}</p>
+          <p className="muted text-xs mt-2">The table waits 30 seconds from the first rematch vote. If anyone is still missing, the host continues alone with the same settings.</p>
+          {room.rematch.deadline && <p className="gold text-xs mt-2 tabular-nums">{Math.max(0,Math.ceil((Date.parse(room.rematch.deadline)-now)/1000))} seconds remaining</p>}
+        </>
+      )}
+    </div>
+  ) : null;
   async function copy() {
     const invite = `${window.location.origin}/room/${code}`;
     try {
@@ -372,11 +405,12 @@ export default function Room() {
                           </div>
                         ))}
                     </div>
-                    {me?.isHost && (
-                      <button disabled={busy} onClick={() => void rematch()} className="primary w-full mt-5 disabled:opacity-40">
-                        {busy ? "Opening new table…" : "Rematch · New room, same settings"}
+                    {!room.rematch?.newRoomCode && (
+                      <button disabled={busy || !!room.rematch?.votes?.includes(room.me.id)} onClick={() => void voteRematch()} className="primary w-full mt-5 disabled:opacity-40">
+                        {room.rematch?.votes?.includes(room.me.id) ? "You're ready · waiting for the table" : busy ? "Saving your vote…" : "Rematch · Play again"}
                       </button>
                     )}
+                    {rematchPanel}
                     <button onClick={() => router.push("/")} className="secondary w-full mt-2">
                       Back to KARDEN
                     </button>
@@ -427,11 +461,12 @@ export default function Room() {
                         </button>
                       </>
                     )}
-                    {room.status === "finished" && me?.isHost && (
-                      <button disabled={busy} onClick={() => void rematch()} className="primary w-full mt-4 disabled:opacity-40">
-                        {busy ? "Opening new table…" : "Rematch · New room, same settings"}
+                    {room.status === "finished" && !room.roundResult.winnerId && !room.roundResult.tie && (
+                      <button disabled={busy || !!room.rematch?.votes?.includes(room.me.id)} onClick={() => void voteRematch()} className="primary w-full mt-4 disabled:opacity-40">
+                        {room.rematch?.votes?.includes(room.me.id) ? "You're ready · waiting for the table" : busy ? "Saving your vote…" : "Rematch · Play again"}
                       </button>
                     )}
+                    {room.status === "finished" && rematchPanel}
                   </section>
                 ) : (
                   <>
