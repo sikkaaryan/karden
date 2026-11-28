@@ -298,3 +298,11 @@ button:not(:disabled):active{transform:scale(.975)}
   .karden-room .karden-table>.self-seat{bottom:6px!important}
   .karden-room .karden-table>.table-center{top:48%!important}
 }
+
+
+/* Small portrait phones: lift the center stack to leave a clear seat zone below */
+@media(max-height:700px) and (orientation:portrait){
+  .karden-room .karden-table>.table-center{
+    top:43%!important;
+  }
+}
