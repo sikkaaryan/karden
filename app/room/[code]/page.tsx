@@ -390,10 +390,14 @@ export default function Room() {
               <>
                 {room.status === "finished" && room.phase !== "round_result" ? (
                   <section className="panel p-6 text-center mb-4">
-                    <p className="eyebrow mb-2">Table closed</p>
-                    <h2 className="serif text-3xl gold">Game over</h2>
-                    <p className="muted text-sm mt-2">{room.lastAction}</p>
-                    {room.lastAction !== "The host ended the room"&& room.players.find((p) => !p.eliminated) && <p className="serif text-xl gold mt-3">Winner · {room.players.find((p) => !p.eliminated)?.name}</p>}
+                    <div className="overall-outro-hero">
+                      <div className="outro-trophy">♛</div>
+                      <p className="eyebrow mb-2">The final hand has been played</p>
+                      <h2 className="serif text-4xl gold">The Champion</h2>
+                      <p className="muted text-sm mt-2">{room.lastAction}</p>
+                      {room.lastAction !== "The host ended the room"&& room.players.find((p) => !p.eliminated) && <p className="overall-winner-name">{room.players.find((p) => !p.eliminated)?.name}</p>}
+                      {room.lastAction !== "The host ended the room" && <p className="muted text-xs mt-2">KARDEN · Overall winner</p>}
+                    </div>
                     <div className="mt-5 space-y-2">
                       {room.players
                         .slice()
@@ -417,11 +421,13 @@ export default function Room() {
                   </section>
                 ) : room.phase === "round_result" && room.roundResult ? (
                   <section className="panel result-panel p-5 mb-4">
-                    <p className="eyebrow text-center mb-2">Round {room.round} result</p>
-                    <h2 className="serif text-3xl text-center">{room.roundResult.burst ? "Caller burst" : "Clean call"}</h2>
-                    <p className="muted text-xs text-center mt-2">
-                      {room.roundResult.callerName} called with {room.roundResult.callerTotal}
-                    </p>
+                    <div className="round-outro-hero">
+                      <div className="outro-sigil">♠</div>
+                      <p className="eyebrow text-center mb-2">Round {room.round} · {room.roundResult.burst ? "The table turned" : "A clean call"}</p>
+                      <h2 className="serif text-3xl text-center gold">Round complete</h2>
+                      <p className="muted text-xs text-center mt-2">{room.roundResult.callerName} called with {room.roundResult.callerTotal}</p>
+                      <div className="round-winner-line"><span>{room.roundResult.burst ? "ROUND WINNER" : "ROUND WINNER"}</span><strong>{room.players.find((p) => p.id === (room.roundResult?.burst ? room.roundResult.nextStarterId : room.roundResult?.callerId))?.name ?? room.roundResult.callerName}</strong></div>
+                    </div>
                     {room.roundResult.burst && <p className="text-center text-sm text-amber-300 mt-2">Burst penalty +{room.roundResult.burstPenalty}</p>}
                     <div className="mt-5 space-y-2">
                       {room.roundResult.scores.map((s) => {
