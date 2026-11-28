@@ -165,7 +165,24 @@ export default function Room() {
   }, [room?.rematch, code, router]);
   useEffect(() => {
     const rematch = room?.rematch;
-    if (!room || !me?.isHost || !rematch?.deadline || rematch.newRoomCode || Date.parse(rematch.deadline) > now) return;
+    if (!room || !me?.isHost || !rematch?.allReady || rematch.newRoomCode) return;
+    const key = `${code}:all-ready`;
+    if (finalizedRematch.current === key) return;
+    finalizedRematch.current = key;
+    void (async () => {
+      try {
+        const { error } = await supabase().rpc("karden_rematch_start_all", { p_code: code });
+        if (error) throw error;
+        await refresh();
+      } catch (e) {
+        finalizedRematch.current = null;
+        setError(e instanceof Error ? e.message : "Could not start the unanimous rematch.");
+      }
+    })();
+  }, [room, me, code, refresh]);
+  useEffect(() => {
+    const rematch = room?.rematch;
+    if (!room || !me?.isHost || !rematch?.deadline || rematch.allReady || rematch.newRoomCode || Date.parse(rematch.deadline) > now) return;
     if (finalizedRematch.current === code) return;
     finalizedRematch.current = code;
     void (async () => {
