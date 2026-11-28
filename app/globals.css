@@ -306,3 +306,35 @@ button:not(:disabled):active{transform:scale(.975)}
     top:43%!important;
   }
 }
+
+
+/* Cinematic first-entry intro and match outros */
+.karden-intro{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;padding:32px 24px;text-align:center;background:radial-gradient(ellipse at 50% 43%,#1c4935 0%,#10291f 42%,#07140f 100%);color:#f4eddf;animation:intro-fade-in .8s ease both}
+.intro-grain{position:absolute;inset:0;pointer-events:none;opacity:.12;background-image:radial-gradient(#e9d9b8 .55px,transparent .7px);background-size:4px 4px;mask-image:linear-gradient(transparent,#000 25%,#000 75%,transparent)}
+.intro-emblem{position:absolute;top:12%;width:54px;height:54px;border:1px solid #d4b36e77;border-radius:50%;display:grid;place-items:center;color:#d4b36e;font-size:24px;box-shadow:0 0 40px #d4b36e20}
+.intro-cards{position:relative;width:210px;height:140px;margin:0 auto 25px;perspective:800px}
+.intro-card{position:absolute;width:78px;height:112px;left:50%;top:12px;padding:10px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;font-size:18px;box-shadow:0 18px 35px #0008}
+.intro-card span{align-self:flex-end;font-size:24px}
+.intro-card-left{transform:translateX(-90%) rotate(-18deg);animation:intro-left .9s .1s var(--ease-spring) both}
+.intro-card-main{transform:translateX(-50%) translateY(-8px) rotate(0);z-index:2;animation:intro-main 1s .2s var(--ease-spring) both}
+.intro-card-right{transform:translateX(-10%) rotate(18deg);animation:intro-right .9s .1s var(--ease-spring) both}
+.intro-kicker{margin-top:8px;animation:panel-enter .6s .35s both}
+.intro-title{font-size:clamp(58px,15vw,88px);letter-spacing:.17em;color:#d9bd83;text-shadow:0 8px 40px #0009;animation:panel-enter .7s .4s both}
+.intro-copy{margin-top:14px;color:#c7c9bd;font-size:14px;line-height:1.8;animation:panel-enter .7s .52s both}
+.intro-enter{display:flex;align-items:center;justify-content:center;gap:20px;min-width:210px;margin-top:32px;padding:15px 22px;animation:panel-enter .7s .62s both}
+.intro-enter span{font-size:18px}
+.intro-foot{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));font-size:9px;letter-spacing:.22em;color:#829286}
+.round-outro-hero,.overall-outro-hero{position:relative;text-align:center;padding:16px 4px 20px;border-bottom:1px solid #c9a96e2b;margin-bottom:20px}
+.outro-sigil,.outro-trophy{width:54px;height:54px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;border:1px solid #c9a96e77;background:radial-gradient(circle,#c9a96e20,#c9a96e05);color:#d9bd83;font-size:27px;box-shadow:0 0 32px #c9a96e20}
+.round-winner-line{display:flex;flex-direction:column;gap:4px;margin:18px auto 0}
+.round-winner-line span{font-size:9px;letter-spacing:.25em;color:#c9a96e}
+.round-winner-line strong{font-family:Georgia,serif;font-size:27px;color:#f3e5c5}
+.overall-outro-hero{padding:24px 4px 28px}
+.outro-trophy{width:72px;height:72px;font-size:40px;animation:trophy-arrive .7s var(--ease-spring) both}
+.overall-winner-name{margin-top:18px;font-family:Georgia,serif;font-size:clamp(30px,8vw,42px);color:#f1dfb9;text-shadow:0 0 35px #c9a96e55}
+@keyframes intro-fade-in{from{opacity:0}to{opacity:1}}
+@keyframes intro-left{from{opacity:0;transform:translateX(-50%) translateY(30px) rotate(0)}to{opacity:1;transform:translateX(-90%) rotate(-18deg)}}
+@keyframes intro-main{from{opacity:0;transform:translateX(-50%) translateY(35px) scale(.9)}to{opacity:1;transform:translateX(-50%) translateY(-8px) scale(1)}}
+@keyframes intro-right{from{opacity:0;transform:translateX(-50%) translateY(30px) rotate(0)}to{opacity:1;transform:translateX(-10%) rotate(18deg)}}
+@keyframes trophy-arrive{from{opacity:0;transform:translateY(22px) scale(.7) rotate(-12deg)}to{opacity:1;transform:translateY(0) scale(1) rotate(0)}}
+@media(prefers-reduced-motion:reduce){.karden-intro,.intro-card-left,.intro-card-main,.intro-card-right,.intro-kicker,.intro-title,.intro-copy,.intro-enter,.outro-trophy{animation:none!important}}
