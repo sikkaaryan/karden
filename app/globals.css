@@ -213,3 +213,88 @@ button:not(:disabled):active{transform:scale(.975)}
   .karden-room .karden-table{padding-bottom:18px!important}
   .karden-room .self-seat{transform:translateY(-6px)}
 }
+
+
+/* Pin each seat to a dedicated zone so the local player's details cannot fall below the felt */
+.karden-room .karden-table{
+  position:relative!important;
+  display:block!important;
+  overflow:hidden!important;
+  height:clamp(330px,46dvh,410px)!important;
+  min-height:330px!important;
+  padding:0!important;
+}
+.karden-room .karden-table>.table-players{
+  position:absolute!important;
+  top:12px!important;
+  left:12px!important;
+  right:12px!important;
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:4px 3px!important;
+  align-items:start;
+}
+.karden-room .karden-table>.table-center{
+  position:absolute!important;
+  left:50%!important;
+  top:49%!important;
+  width:100%!important;
+  margin:0!important;
+  padding:0 4px!important;
+  transform:translate(-50%,-50%)!important;
+  display:flex!important;
+  align-items:center!important;
+  gap:5px!important;
+}
+.karden-room .karden-table>.self-seat{
+  position:absolute!important;
+  left:50%!important;
+  bottom:12px!important;
+  z-index:3!important;
+  width:112px!important;
+  margin:0!important;
+  padding:3px 5px!important;
+  transform:translateX(-50%)!important;
+}
+.karden-room .karden-table>.self-seat .seat-avatar{
+  width:40px!important;
+  height:40px!important;
+}
+.karden-room .karden-table>.self-seat .seat-name{
+  margin-top:1px!important;
+  line-height:1.1!important;
+}
+.karden-room .karden-table>.self-seat .seat-score{
+  line-height:1!important;
+}
+.karden-room .karden-table>.self-seat .seat-cards{
+  height:11px!important;
+  margin-top:1px!important;
+}
+.karden-room .karden-table>.table-center .table-piles{
+  margin:0!important;
+}
+.karden-room .karden-table>.table-center .turn-pill{
+  padding:4px 12px!important;
+}
+.karden-room .karden-table>.table-center .call-placeholder{
+  height:23px!important;
+}
+@media(max-height:740px){
+  .karden-room .karden-table{
+    height:clamp(315px,44dvh,360px)!important;
+    min-height:315px!important;
+  }
+  .karden-room .karden-table>.table-players{top:8px!important;left:8px!important;right:8px!important}
+  .karden-room .karden-table>.self-seat{bottom:8px!important;width:104px!important}
+  .karden-room .karden-table>.self-seat .seat-avatar{width:34px!important;height:34px!important}
+  .karden-room .karden-table>.table-center{gap:3px!important;top:49%!important}
+}
+@media(max-height:650px){
+  .karden-room .karden-table{
+    height:300px!important;
+    min-height:300px!important;
+  }
+  .karden-room .karden-table>.self-seat{bottom:6px!important}
+  .karden-room .karden-table>.table-center{top:48%!important}
+}
