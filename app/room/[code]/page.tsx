@@ -162,7 +162,7 @@ export default function Room() {
     const rematch = room?.rematch;
     if (!rematch?.newRoomCode || !rematch.included || rematch.newRoomCode === code) return;
     router.replace(`/room/${rematch.newRoomCode}`);
-  }, [room?.rematch?.newRoomCode, room?.rematch?.included, code, router]);
+  }, [room?.rematch, code, router]);
   useEffect(() => {
     const rematch = room?.rematch;
     if (!room || !me?.isHost || !rematch?.deadline || rematch.newRoomCode || Date.parse(rematch.deadline) > now) return;
@@ -178,7 +178,7 @@ export default function Room() {
         setError(e instanceof Error ? e.message : "Could not continue with the host-only rematch.");
       }
     })();
-  }, [room?.rematch?.deadline, room?.rematch?.newRoomCode, room?.status, me?.isHost, now, code, refresh]);
+  }, [room, me, now, code, refresh]);
   const selectedCards = useMemo(() => room?.me.hand.filter((c) => selected.includes(c.id)) ?? [], [room, selected]);
   const canCall = !!room && isTurn && room.phase === "playing" && !room.pendingPick && room.handTotal < room.config.callThreshold;
   const sameRank = selectedCards.length === 0 || selectedCards.every((c) => c.rank === selectedCards[0].rank);
