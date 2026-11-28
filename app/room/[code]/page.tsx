@@ -206,7 +206,7 @@ export default function Room() {
     }
   }
   async function voteRematch() {
-    if (!room || room.rematch?.votes?.includes(room.me.id)) return;
+    if (!room || room.rematch?.hasVoted) return;
     setBusy(true);
     setError("");
     try {
@@ -406,8 +406,8 @@ export default function Room() {
                         ))}
                     </div>
                     {!room.rematch?.newRoomCode && (
-                      <button disabled={busy || !!room.rematch?.votes?.includes(room.me.id)} onClick={() => void voteRematch()} className="primary w-full mt-5 disabled:opacity-40">
-                        {room.rematch?.votes?.includes(room.me.id) ? "You're ready · waiting for the table" : busy ? "Saving your vote…" : "Rematch · Play again"}
+                      <button disabled={busy || !!room.rematch?.hasVoted} onClick={() => void voteRematch()} className="primary w-full mt-5 disabled:opacity-40">
+                        {room.rematch?.hasVoted ? "You're ready · waiting for the table" : busy ? "Saving your vote…" : "Rematch · Play again"}
                       </button>
                     )}
                     {rematchPanel}
@@ -462,8 +462,8 @@ export default function Room() {
                       </>
                     )}
                     {room.status === "finished" && !room.roundResult.winnerId && !room.roundResult.tie && (
-                      <button disabled={busy || !!room.rematch?.votes?.includes(room.me.id)} onClick={() => void voteRematch()} className="primary w-full mt-4 disabled:opacity-40">
-                        {room.rematch?.votes?.includes(room.me.id) ? "You're ready · waiting for the table" : busy ? "Saving your vote…" : "Rematch · Play again"}
+                      <button disabled={busy || !!room.rematch?.hasVoted} onClick={() => void voteRematch()} className="primary w-full mt-4 disabled:opacity-40">
+                        {room.rematch?.hasVoted ? "You're ready · waiting for the table" : busy ? "Saving your vote…" : "Rematch · Play again"}
                       </button>
                     )}
                     {room.status === "finished" && rematchPanel}
