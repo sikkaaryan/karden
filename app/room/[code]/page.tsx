@@ -615,7 +615,7 @@ export default function Room() {
                           .map((p) => (
                             <div key={p.id} className={`table-seat ${p.id === room.currentPlayerId ? "active-seat" : ""}`}>
                               <div className="seat-avatar">
-                                <CharacterAvatar avatar={p.avatar} name={p.name} size={48} />
+                                <CharacterAvatar avatar={p.avatar} name={p.name} size={44} />
                                 {p.isHost && (
                                   <span className="seat-crown">
                                     <Crown size={11} />
@@ -688,7 +688,7 @@ export default function Room() {
                       </div>
                       <div className={`self-seat ${isTurn ? "self-seat-active" : ""}`}>
                         <div className="seat-avatar">
-                          <CharacterAvatar avatar={me?.avatar ?? "character-01"} name={me?.name ?? "You"} size={58} />
+                          <CharacterAvatar avatar={me?.avatar ?? "character-01"} name={me?.name ?? "You"} size={52} />
                         </div>
                         <span className="seat-name">{me?.name ?? "You"}</span>
                         <span className="seat-score">{me?.score ?? 0}</span>
