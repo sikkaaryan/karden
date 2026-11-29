@@ -492,12 +492,7 @@ export default function Room() {
                         </button>
                       </>
                     )}
-                    {room.status === "finished" && !room.roundResult.winnerId && !room.roundResult.tie && (
-                      <button disabled={busy || !!room.rematch?.hasVoted} onClick={() => void voteRematch()} className="primary w-full mt-4 disabled:opacity-40">
-                        {room.rematch?.hasVoted ? "You're ready · waiting for the table" : busy ? "Saving your vote…" : "Rematch · Play again"}
-                      </button>
-                    )}
-                    {room.status === "finished" && rematchPanel}
+
                   </section>
                 ) : (
                   <>
