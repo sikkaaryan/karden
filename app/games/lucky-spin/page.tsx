@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import "./lucky-spin.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, CalendarDays, Check, Coins, Info, RotateCw, Sparkles, Spade, X } from "lucide-react";
 import { ensureGuest, supabase } from "@/lib/supabase";
