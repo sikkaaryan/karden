@@ -48,7 +48,20 @@ Deno.serve(async (req: Request) => {
     if (!data.user || data.user.is_anonymous) {
       return json({ error: "Supabase did not finish converting this guest profile. No profile data was moved." }, 500);
     }
-    return json({ success: true });
+
+    // Admin credential updates can invalidate the guest refresh token. Issue a
+    // fresh password session explicitly and return it for the browser to adopt.
+    const passwordClient = createClient(url, anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: signedIn, error: signInError } = await passwordClient.auth.signInWithPassword({
+      email,
+      password,
+    });
+    if (signInError || !signedIn.session) {
+      return json({ error: "Your account was created, but KARDEN could not start the new session. Please sign in with the email and password you just created." }, 500);
+    }
+    return json({ success: true, session: signedIn.session });
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : "Could not create your account." }, 500);
   }
