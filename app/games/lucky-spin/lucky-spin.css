@@ -6,3 +6,25 @@
 .mini-game-name{font-size:9px;font-weight:700;white-space:nowrap;letter-spacing:.02em}
 .mini-game-locked{opacity:.48}
 @media(max-width:370px){.mini-game-name{font-size:8px}.mini-game-link{min-width:46px}.mini-game-link .mini-circle{width:38px;height:38px}}
+
+
+/* Refined prize wheel: fewer ornamental layers, stronger contrast, cleaner labels. */
+.lucky-wheel-wrap{width:min(100%,360px);margin:24px auto 20px;filter:drop-shadow(0 12px 18px #0009)}
+.lucky-wheel-glow{inset:12%;background:#d9a84f;filter:blur(22px);opacity:.12;animation:none}
+.lucky-pointer{top:1px;border-left-width:16px;border-right-width:16px;border-top-width:34px;border-top-color:#f3d58f;filter:drop-shadow(0 2px 5px #000b)}
+.lucky-wheel-rim{width:94%;height:94%;padding:7px;border:3px solid #c49a54;background:linear-gradient(145deg,#f5dda0,#8a642d 40%,#e7c77d 70%,#765022);box-shadow:inset 0 0 0 2px #24170c,0 0 0 1px #f0d99f,0 7px 22px #0009}
+.lucky-wheel-rim:before{inset:4px;border:1px solid #f9e8bd66;border-style:solid}
+.lucky-wheel{border:3px solid #261b13;box-shadow:inset 0 0 0 1px #f4dfae,inset 0 0 22px #0005}
+.lucky-wheel:before{background:repeating-conic-gradient(from 0deg,#f6e5bd 0deg 1deg,transparent 1deg 72deg);opacity:.42}
+.lucky-wheel-label{gap:2px;font-size:clamp(12px,3.2vw,15px);font-weight:800;letter-spacing:.015em;text-shadow:0 1px 4px #000d}
+.lucky-wheel-label b{font-size:19px;color:#ffe4a5}
+.label-none{left:9%;top:43%;transform:rotate(-18deg)}
+.label-1k{left:26%;bottom:16%;transform:rotate(-36deg)}
+.label-5k{right:16%;bottom:17%;transform:rotate(35deg)}
+.label-10k{right:7%;top:42%;transform:rotate(16deg)}
+.label-50k{left:43%;top:8%;transform:rotate(0deg)}
+.lucky-wheel-center{width:21%;border:3px solid #d8b46b;background:radial-gradient(circle at 40% 28%,#29231a,#090a09 72%);box-shadow:0 0 0 2px #26180d,0 4px 10px #000c}
+.lucky-wheel-stand{bottom:-1%;height:6%;border-width:2px;opacity:.75}
+.lucky-card-top h2{font-size:20px}
+.lucky-card-top p{font-size:11px}
+@media(max-width:380px){.lucky-wheel-wrap{width:min(100%,320px)}.lucky-wheel-rim{padding:6px}.lucky-wheel-label{font-size:11px}}
