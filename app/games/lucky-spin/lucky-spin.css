@@ -36,3 +36,15 @@
 .label-5k{left:50%;top:79%;transform:translate(-50%,-50%) rotate(0deg)}
 .label-10k{left:29%;top:70%;transform:translate(-50%,-50%) rotate(-55deg)}
 .label-50k{left:30%;top:27%;transform:translate(-50%,-50%) rotate(-35deg)}
+
+
+/* Prize labels are anchored to the exact centre of their matching colour sector.
+   Inner text counter-rotates so it remains readable after the wheel stops. */
+.lucky-wheel-label{left:auto;right:auto;top:auto;bottom:auto;transform:translate(-50%,-50%);width:25%;min-height:34px;justify-content:center;text-align:center;pointer-events:none}
+.lucky-wheel-label > span,.lucky-wheel-label > b{transform:rotate(var(--label-counter-rotation,0deg));transform-origin:center}
+.label-none{left:68%;top:25%}
+.label-1k{left:79%;top:62%}
+.label-5k{left:50%;top:79%}
+.label-10k{left:21%;top:62%}
+.label-50k{left:32%;top:25%}
+.lucky-wheel-label span{white-space:nowrap}
