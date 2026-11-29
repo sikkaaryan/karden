@@ -139,7 +139,7 @@ export default function SlotsPage() {
 
         <section className="slots-paytable">
           <button className="slots-paytable-toggle" onClick={() => setShowPaytable(v => !v)}><span><Info size={16}/> PAYTABLE · CHIPS PER WINNING WAY</span><b>{showPaytable ? "−" : "+"}</b></button>
-          {showPaytable && <div className="slots-table-wrap"><table><thead><tr><th>SYMBOL</th><th>3 OF A KIND</th><th>4 OF A KIND</th><th>5 OF A KIND</th></tr></thead><tbody>{payouts.map(row => <tr key={row[0]}><td>{row[0]}</td><td>{row[1]}</td><td>{row[2]}</td><td>{row[3]}</td></tr>)}</tbody></table><p>Wild is its own symbol. It does not substitute for other symbols and has no payout.</p></div>}
+          {showPaytable && <div className="slots-table-wrap"><table><thead><tr><th>SYMBOL</th><th>3 OF A KIND</th><th>4 OF A KIND</th><th>5 OF A KIND</th></tr></thead><tbody>{payouts.map(row => <tr key={row[0]}><td>{row[0]}</td><td>{row[1]}</td><td>{row[2]}</td><td>{row[3]}</td></tr>)}</tbody></table><p>Wild appears as WILD on the reels and substitutes for A, K, Q, J or 10 when calculating wins. It has no separate payout.</p></div>}
         </section>
 
         <div className="slots-rules"><b>HOW TO WIN</b><p>Match 3, 4 or 5 symbols from the leftmost reel across adjacent reels. Each of the 243 row combinations is evaluated. Multiple winning ways add together; the highest-paying symbol is counted once per way.</p></div>
