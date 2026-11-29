@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Bot, CircleDollarSign, Crown, Minus, Plus, RotateCcw, ShieldCheck, Spade, Users, Copy, LogOut } from "lucide-react";
+import { ArrowLeft, Bot, CircleDollarSign, Crown, Minus, Plus, ShieldCheck, Spade, Users, Copy, LogOut } from "lucide-react";
 import { ensureGuest, supabase } from "@/lib/supabase";
 
 type Card={rank:string;suit:string;value:number;hidden?:boolean};
@@ -16,24 +16,24 @@ function PlayingCard({card,small=false}:{card:Card;small?:boolean}){
 }
 export default function BlackjackPage(){
  const [name,setName]=useState("Player");const [uid,setUid]=useState("");const [wallet,setWallet]=useState(200000);
- const [code,setCode]=useState("");const [joinCode,setJoinCode]=useState("");const [snapshot,setSnapshot]=useState<Snapshot|null>(null);
+ const [joinCode,setJoinCode]=useState("");const [snapshot,setSnapshot]=useState<Snapshot|null>(null);
  const [bet,setBet]=useState(1000);const [phase,setPhase]=useState<"home"|"table">("home");
  const [busy,setBusy]=useState(false);const [error,setError]=useState("");const [notice,setNotice]=useState("Create a table or join a friend's table.");
  const channelRef=useRef<ReturnType<ReturnType<typeof supabase>["channel"]>|null>(null);
  const refresh=useCallback(async(c:string)=>{const db=supabase();const {data,error}=await db.rpc("blackjack_snapshot",{p_code:c});if(error)throw error;setSnapshot(data as Snapshot);setWallet(Number((data as Snapshot).balance));},[]);
  useEffect(()=>{let live=true;void(async()=>{try{const user=await ensureGuest();if(!live)return;setUid(user.id);const db=supabase();const {data}=await db.rpc("karden_my_profile");if(data?.displayName)setName(data.displayName);const {data:w,error}=await db.rpc("blackjack_wallet");if(error)throw error;setWallet(Number(w.balance));}catch(e){if(live)setError(e instanceof Error?e.message:"Could not connect to the game server.");}})();return()=>{live=false}},[]);
- useEffect(()=>{if(!snapshot?.id)return;const db=supabase();const channel=db.channel(`blackjack:${snapshot.id}`).on("postgres_changes",{event:"*",schema:"public",table:"blackjack_table_updates",filter:`table_id=eq.${snapshot.id}`},()=>{void refresh(snapshot.code).catch(e=>setError(e.message));}).subscribe();channelRef.current=channel;
- const heartbeat=window.setInterval(()=>{void db.rpc("blackjack_heartbeat",{p_code:snapshot.code}).then(({data,error})=>{if(error)throw error;setSnapshot(data as Snapshot);setWallet(Number((data as Snapshot).balance));}).catch(()=>{});},15000);
- const poll=window.setInterval(()=>{void refresh(snapshot.code).catch(()=>{});},5000);
+ useEffect(()=>{if(!snapshot?.id)return;const db=supabase();const channel=db.channel(`blackjack:${snapshot.id}`).on("postgres_changes",{event:"*",schema:"public",table:"blackjack_table_updates",filter:`table_id=eq.${snapshot.id}`},()=>{void refresh(snapshot.code).then(undefined,e=>setError(e.message));}).subscribe();channelRef.current=channel;
+ const heartbeat=window.setInterval(()=>{void db.rpc("blackjack_heartbeat",{p_code:snapshot.code}).then(({data,error})=>{if(error)throw error;setSnapshot(data as Snapshot);setWallet(Number((data as Snapshot).balance));},()=>{});},15000);
+ const poll=window.setInterval(()=>{void refresh(snapshot.code).then(undefined,()=>{});},5000);
  return()=>{window.clearInterval(heartbeat);window.clearInterval(poll);void db.removeChannel(channel);channelRef.current=null;};
  },[snapshot?.id,snapshot?.code,refresh]);
- const call=async(fn:string,args:Record<string,unknown>)=>{setBusy(true);setError("");try{const {data,error}=await supabase().rpc(fn,args);if(error)throw error;if(data?.balance!==undefined)setWallet(Number(data.balance));if(data?.code){setCode(data.code);setPhase("table");await refresh(data.code);}else if(snapshot?.code){await refresh(snapshot.code);}return data;}catch(e){setError(e instanceof Error?e.message:"Action failed");return null;}finally{setBusy(false);}};
- const create=async()=>{const r=await call("blackjack_create_table",{p_name:name});if(r?.code){setCode(r.code);setPhase("table");setNotice("Waiting for players. Share the table code.");}};
+ const call=async(fn:string,args:Record<string,unknown>)=>{setBusy(true);setError("");try{const {data,error}=await supabase().rpc(fn,args);if(error)throw error;if(data?.balance!==undefined)setWallet(Number(data.balance));if(data?.code){setPhase("table");await refresh(data.code);}else if(snapshot?.code){await refresh(snapshot.code);}return data;}catch(e){setError(e instanceof Error?e.message:"Action failed");return null;}finally{setBusy(false);}};
+ const create=async()=>{const r=await call("blackjack_create_table",{p_name:name});if(r?.code){setPhase("table");setNotice("Waiting for players. Share the table code.");}};
  const join=async()=>{const r=await call("blackjack_join_table",{p_code:joinCode,p_name:name});if(r?.code){setCode(r.code);setPhase("table");setNotice("You joined the table.");}};
  const betNow=async()=>{if(!snapshot)return;await call("blackjack_place_bet",{p_code:snapshot.code,p_amount:bet});};
  const start=async()=>{if(snapshot)await call("blackjack_start_round",{p_code:snapshot.code});};
  const action=async(a:string)=>{if(snapshot)await call("blackjack_action",{p_code:snapshot.code,p_action:a});};
- const leave=async()=>{if(snapshot){const r=await call("blackjack_leave",{p_code:snapshot.code});if(r){setSnapshot(null);setPhase("home");setCode("");}}};
+ const leave=async()=>{if(snapshot){const r=await call("blackjack_leave",{p_code:snapshot.code});if(r){setSnapshot(null);setPhase("home");}}};
  const mySeat=snapshot?.players.find(p=>p.user_id===uid);const isMyTurn=!!snapshot&&snapshot.phase==="playing"&&snapshot.current_seat===mySeat?.seat&&mySeat?.status==="playing";
  const myHand=mySeat?.hands?.[mySeat.active_hand]||[];
  const total=(cards:Card[])=>{let n=cards.reduce((a,c)=>a+c.value,0),aces=cards.filter(c=>c.rank==="A").length;while(n>21&&aces-->0)n-=10;return n;};
