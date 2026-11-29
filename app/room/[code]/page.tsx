@@ -248,13 +248,13 @@ export default function Room() {
     <div className="mt-5 rounded-2xl border border-[#c9a96e]/30 bg-[#c9a96e]/[.06] p-4 text-left">
       <div className="flex items-center justify-between gap-3">
         <p className="eyebrow">Next game</p>
-        <span className="gold text-xs tabular-nums">{room.rematch.votesCount}/{room.rematch.totalPlayers} ready</span>
+        <span className="gold text-xs tabular-nums">{room.rematch.votesCount ?? 0}/{room.rematch.totalPlayers ?? room.players.length} ready</span>
       </div>
       {room.rematch.newRoomCode ? (
         <p className="text-sm mt-2">{room.rematch.included ? "Opening the new table…" : "The host continued alone. You can stay here or start another table."}</p>
       ) : (
         <>
-          <p className="text-sm mt-2">{room.rematch.waitingNames?.length ? `Waiting for ${room.rematch.waitingNames.join(", ")}` : "Everyone is ready. Starting the next game…"}</p>
+          <p className="text-sm mt-2">{room.rematch.allReady || (room.rematch.totalPlayers > 0 && room.rematch.votesCount === room.rematch.totalPlayers) ? "Everyone is ready. Starting the next game…" : room.rematch.waitingNames?.length ? `Waiting for ${room.rematch.waitingNames.join(", ")}` : "Waiting for the remaining players to respond…"}</p>
           <p className="muted text-xs mt-2">The table waits 30 seconds from the first rematch vote. If anyone is still missing, the host continues alone with the same settings.</p>
           {room.rematch.deadline && <p className="gold text-xs mt-2 tabular-nums">{Math.max(0,Math.ceil((Date.parse(room.rematch.deadline)-now)/1000))} seconds remaining</p>}
         </>
@@ -417,11 +417,11 @@ export default function Room() {
                   <section className="panel p-6 text-center mb-4">
                     <div className="overall-outro-hero">
                       <div className="outro-trophy">♛</div>
-                      <p className="eyebrow mb-2">The final hand has been played</p>
-                      <h2 className="serif text-4xl gold">The Champion</h2>
+                      <p className="eyebrow mb-2">{room.lastAction === "The host ended the room" ? "The table has closed" : "The final hand has been played"}</p>
+                      <h2 className="serif text-4xl gold">{room.lastAction === "The host ended the room" ? "Table closed" : room.roundResult?.tie ? "It's a tie" : "The Champion"}</h2>
                       <p className="muted text-sm mt-2">{room.lastAction}</p>
-                      {room.lastAction !== "The host ended the room"&& room.players.find((p) => !p.eliminated) && <p className="overall-winner-name">{room.players.find((p) => !p.eliminated)?.name}</p>}
-                      {room.lastAction !== "The host ended the room" && <p className="muted text-xs mt-2">KARDEN · Overall winner</p>}
+                      {room.lastAction !== "The host ended the room" && !room.roundResult?.tie && room.players.find((p) => !p.eliminated) && <p className="overall-winner-name">{room.players.find((p) => !p.eliminated)?.name}</p>}
+                      {room.lastAction !== "The host ended the room" && (room.roundResult?.tie ? <p className="muted text-xs mt-2">KARDEN · A shared finish</p> : <p className="muted text-xs mt-2">KARDEN · Overall winner</p>)}
                     </div>
                     <div className="mt-5 space-y-2">
                       {room.players
@@ -494,7 +494,17 @@ export default function Room() {
                         )}
                       </>
                     ) : room.roundResult.tie ? (
-                      <p className="text-center gold mt-5">It&apos;s a tie</p>
+                      <>
+                        <p className="text-center gold mt-5">It&apos;s a tie</p>
+                        {room.status === "finished" && (
+                          <div className="overall-outro-hero mt-6">
+                            <div className="outro-trophy">♛</div>
+                            <p className="eyebrow mb-2">The final hand has been played</p>
+                            <h2 className="serif text-4xl gold">It&apos;s a tie</h2>
+                            <p className="muted text-xs mt-2">KARDEN · A shared finish</p>
+                          </div>
+                        )}
+                      </>
                     ) : (
                       <>
                         <p className="text-center muted text-xs mt-4">Next round starts with {room.players.find((p) => p.id === room.roundResult?.nextStarterId)?.name ?? "the next player"}</p>
@@ -503,7 +513,7 @@ export default function Room() {
                         </button>
                       </>
                     )}
-                    {room.status === "finished" && !room.roundResult.winnerId && !room.roundResult.tie && (
+                    {room.status === "finished" && !room.rematch?.newRoomCode && (
                       <button disabled={busy || !!room.rematch?.hasVoted} onClick={() => void voteRematch()} className="primary w-full mt-4 disabled:opacity-40">
                         {room.rematch?.hasVoted ? "You're ready · waiting for the table" : busy ? "Saving your vote…" : "Rematch · Play again"}
                       </button>
