@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import { useId } from "react";
 
 export const DEFAULT_AVATAR="character-01";
 export const CHARACTER_AVATARS=Array.from({length:8},(_,i)=>`character-${String(i+1).padStart(2,"0")}`);
@@ -20,10 +21,11 @@ const looks:Look[]=[
 ];
 
 export function CharacterAvatar({avatar=DEFAULT_AVATAR,name="Player",size=44,className=""}:{avatar?:string;name?:string;size?:number;className?:string}){
+ const reactId=useId().replace(/:/g,"");
  if(avatar.startsWith("https://"))return <Image src={avatar} alt={`${name} avatar`} width={size} height={size} unoptimized className={`rounded-full object-cover ${className}`}/>;
  const index=Number(avatar.match(/character-(\\d+)/)?.[1]??1)-1;
  const look=looks[((index%looks.length)+looks.length)%looks.length];
- const id=`karden-avatar-${index}`;
+ const id=`karden-avatar-${reactId}`;
  return <svg role="img" aria-label={`${name} illustrated avatar`} width={size} height={size} viewBox="0 0 80 80" className={className} style={{flexShrink:0}}>
   <defs>
    <clipPath id={`${id}-clip`}><circle cx="40" cy="40" r="38.5"/></clipPath>
