@@ -469,3 +469,23 @@ button:not(:disabled):active{transform:scale(.975)}
     margin:0!important;
   }
 }
+
+
+/* Blackjack — KARDEN Games table */
+.blackjack-page{background:radial-gradient(ellipse at 50% 8%,#26382b 0%,#111812 42%,#080b09 100%);background-attachment:fixed}
+.bj-serif{font-family:Georgia,"Times New Roman",serif}
+.bj-felt{min-height:530px;background:radial-gradient(ellipse at 50% 45%,#176044 0%,#10432f 48%,#09291f 100%);box-shadow:inset 0 0 0 2px #d1b477,inset 0 0 0 7px #173a2c,inset 0 0 50px #020d08,0 20px 60px #0009;position:relative;overflow:hidden}
+.bj-felt:before{content:"";position:absolute;inset:14px;border:1px solid #e1c88a35;border-radius:inherit;pointer-events:none}
+.bj-card{width:64px;height:94px;flex:none;position:relative;display:flex;align-items:center;justify-content:center;border-radius:8px;background:linear-gradient(145deg,#fffdf6,#e9e1ce);color:#171914;border:1px solid #d7cfbc;box-shadow:0 8px 15px #0006;font-family:Georgia,serif;font-size:26px;animation:bj-deal .28s ease-out both}
+.bj-card.red{color:#ad302e}.bj-corner{position:absolute;top:5px;left:6px;font-size:10px;line-height:1.05;font-weight:700}.bj-corner.bottom{top:auto;left:auto;bottom:5px;right:6px;transform:rotate(180deg)}
+.bj-card-back{background:repeating-linear-gradient(45deg,#153c2e,#153c2e 4px,#245540 4px,#245540 8px);color:#d5b675;border:1px solid #d7b96f;box-shadow:inset 0 0 0 3px #0b241b,0 8px 15px #0007}
+.bj-card.small{width:43px;height:64px;font-size:18px;border-radius:6px}.bj-card.small .bj-corner{font-size:8px;top:4px;left:4px}.bj-card.small .bj-corner.bottom{top:auto;left:auto;bottom:4px;right:4px}
+.bj-empty-card{width:58px;height:86px;border:1px dashed #d4bc8255;border-radius:8px;background:#ffffff08}
+.bj-seat{min-width:0;border:1px solid #d7bc7b25;border-radius:13px;background:#071b13a8;padding:8px 6px;box-shadow:inset 0 1px #fff1}.bj-seat.you{border-color:#e0c17a88;background:linear-gradient(145deg,#b28c4926,#061a12cc);box-shadow:0 0 20px #d2ae5920,inset 0 1px #fff2}
+.bj-controls{backdrop-filter:blur(18px)}.bj-icon-btn{display:grid;place-items:center;width:38px;height:38px;border:1px solid #c8a86a55;border-radius:10px;background:#1b2119;color:#e7d5ad}
+.bj-chip{padding:8px 13px;border:1px solid #b99b6044;border-radius:999px;background:#161c16;color:#cbbd9d;font-size:11px}.bj-chip.selected{border-color:#e1c27c;background:#c7a45b20;color:#f2dba7;box-shadow:0 0 0 1px #d8b86e33}
+.bj-primary{display:flex;align-items:center;justify-content:center;gap:12px;padding:14px 16px;border-radius:12px;background:linear-gradient(135deg,#e1c98e,#b28c4f);color:#17160f;font-size:12px;font-weight:800;letter-spacing:.16em;box-shadow:0 7px 20px #0005,inset 0 1px #fff8}.bj-primary:disabled{opacity:.4;cursor:not-allowed}
+.bj-secondary{padding:13px 14px;border:1px solid #c8a86a77;border-radius:12px;background:#18231b;color:#e9d9b5;font-size:12px;font-weight:700;letter-spacing:.15em}
+@keyframes bj-deal{from{opacity:0;transform:translateY(-13px) rotate(4deg) scale(.94)}to{opacity:1;transform:translateY(0) rotate(0) scale(1)}}
+@media(max-width:420px){.bj-felt{min-height:500px;padding:10px;border-width:6px}.bj-card{width:55px;height:82px}.bj-seat{padding:7px 4px}.bj-card.small{width:38px;height:57px}}
+@media(min-width:768px){.bj-felt{min-height:610px}}
