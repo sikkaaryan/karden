@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { CharacterAvatar } from "@/components/character-avatar";
-import { ArrowLeft, Copy, Crown, Shield, Users, Clock, MessageCircle, Send } from "lucide-react";
+import { ArrowLeft, Copy, Crown, Shield, Users, Clock, MessageCircle, Send, Share2 } from "lucide-react";
 import { ensureGuest, supabase } from "@/lib/supabase";
 import type { Card, RoomSnapshot } from "@/lib/types";
 
@@ -261,6 +261,42 @@ export default function Room() {
       )}
     </div>
   ) : null;
+  async function copyRoomCode() {
+    try {
+      if (navigator.clipboard?.writeText && window.isSecureContext) {
+        await navigator.clipboard.writeText(code);
+      } else {
+        const field = document.createElement("textarea");
+        field.value = code;
+        field.setAttribute("readonly", "");
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.appendChild(field);
+        field.select();
+        const didCopy = document.execCommand("copy");
+        field.remove();
+        if (!didCopy) throw new Error("Clipboard access is unavailable. Room code: " + code);
+      }
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2200);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not copy room code: " + code);
+    }
+  }
+  async function inviteFriend() {
+    const inviteUrl = window.location.origin + "/room/" + code;
+    const message = "Join my KARDEN table! Room code: " + code;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "Join my KARDEN room", text: message, url: inviteUrl });
+      } else {
+        await copy();
+      }
+    } catch (e) {
+      if (e instanceof Error && e.name === "AbortError") return;
+      setError(e instanceof Error ? e.message : "Could not open the share menu.");
+    }
+  }
   async function copy() {
     const invite = `${window.location.origin}/room/${code}`;
     try {
@@ -382,6 +418,18 @@ export default function Room() {
                     ))}
                   </div>
                   <p className="muted text-xs mt-4 text-center">Waiting for the host to start the game</p>
+                </section>
+                <section className="panel p-4 mb-4">
+                  <p className="eyebrow mb-2">Bring your people to the table</p>
+                  <p className="muted text-xs mb-3">Share the room link or send the 6-character code to a friend.</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button type="button" onClick={() => void inviteFriend()} className="primary flex items-center justify-center gap-2 text-xs">
+                      <Share2 size={15} /> Invite a friend
+                    </button>
+                    <button type="button" onClick={() => void copyRoomCode()} className="secondary flex items-center justify-center gap-2 text-xs">
+                      <Copy size={15} /> {copied ? "Copied!" : "Copy room code"}
+                    </button>
+                  </div>
                 </section>
                 <section className="panel p-5 mb-4">
                   <div className="flex items-center gap-2 mb-4">
