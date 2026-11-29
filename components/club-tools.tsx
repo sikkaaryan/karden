@@ -59,14 +59,20 @@ export function ClubTools({ displayName, avatar }: { displayName: string; avatar
         // Upgrade the current guest session in place so its profile, friend code,
         // friendships and game history remain attached to the same user ID.
         await ensureGuest();
-        const { error } = await db.functions.invoke("karden-set-credentials", {
+        const { data: result, error } = await db.functions.invoke("karden-set-credentials", {
           body: { email: normalizedEmail, password },
         });
         if (error) throw error;
-        const { data: refreshed, error: refreshError } = await db.auth.refreshSession();
-        if (refreshError) throw refreshError;
-        if (!refreshed.user || refreshed.user.is_anonymous) {
-          throw new Error("KARDEN could not finish converting this guest profile. Please contact support before signing out.");
+        if (!result?.session?.access_token || !result?.session?.refresh_token) {
+          throw new Error("Account created, but KARDEN could not establish your new session. Choose Sign in and use the same email and password.");
+        }
+        const { data: authenticated, error: sessionError } = await db.auth.setSession({
+          access_token: result.session.access_token,
+          refresh_token: result.session.refresh_token,
+        });
+        if (sessionError) throw sessionError;
+        if (!authenticated.user || authenticated.user.is_anonymous) {
+          throw new Error("Account created, but KARDEN could not confirm the new session. Choose Sign in and use the same email and password.");
         }
         setMessage("Account created. Your KARDEN profile is saved and you can sign in on any device.");
         setPassword("");
