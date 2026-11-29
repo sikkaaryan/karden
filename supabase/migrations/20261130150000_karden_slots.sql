@@ -82,8 +82,7 @@ begin
     foreach v_target in array array['A','K','Q','J','10'] loop
       v_length := 0;
       for v_reel in 1..5 loop
-        if v_grid[v_positions[v_reel]][v_reel] = v_target
-          or v_grid[v_positions[v_reel]][v_reel] = 'W' then
+        if v_grid[v_positions[v_reel]][v_reel] = v_target then
           v_length := v_length + 1;
         else exit; end if;
       end loop;
