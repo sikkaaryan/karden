@@ -80,7 +80,7 @@ export default function SlotsPage() {
   };
 
   const winningCells = new Set<string>();
-  result?.wins.forEach(w => w.rows.forEach((row, reel) => winningCells.add(row + ":" + reel)));
+  result?.wins.forEach(w => w.rows.forEach((row, reel) => winningCells.add((row - 1) + ":" + reel)));
 
   return (
     <main className="slots-page min-h-screen text-[#f1eee6]">
