@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check, Copy, LockKeyhole, UserPlus, Users, Share2 } from "lucide-react";
 import { ensureGuest, supabase } from "@/lib/supabase";
+import { CHARACTER_AVATARS, CharacterAvatar, toCharacterAvatar, toStoredAvatar } from "@/components/character-avatar";
 
 type Friend = { userId: string; name: string; avatar: string; friendCode: string };
 type FriendList = { friends: Friend[]; incoming: Friend[]; outgoing: Friend[] };
@@ -16,6 +17,8 @@ export function ClubTools({ displayName, avatar }: { displayName: string; avatar
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authMode, setAuthMode] = useState<"create" | "signin">("create");
+  const [accountName, setAccountName] = useState(displayName);
+  const [accountAvatar, setAccountAvatar] = useState(toCharacterAvatar(avatar));
   const [friends, setFriends] = useState<FriendList>({ friends: [], incoming: [], outgoing: [] });
   const [roomInvites, setRoomInvites] = useState<RoomInvite[]>([]);
   const [message, setMessage] = useState("");
@@ -79,7 +82,7 @@ export function ClubTools({ displayName, avatar }: { displayName: string; avatar
         if (!authenticated.user || authenticated.user.is_anonymous) {
           throw new Error("Account created, but KARDEN could not confirm the new session. Choose Sign in and use the same email and password.");
         }
-        setMessage("Account created. Your KARDEN profile is saved and you can sign in on any device.");
+        const { error: profileError } = await db.rpc("karden_update_profile", { p_display_name: accountName.trim(), p_avatar: toStoredAvatar(accountAvatar) });\n        if (profileError) throw profileError;\n        setMessage("Account created. Your name and avatar are saved with your profile.");
         setPassword("");
       } else {
         const { error: signOutError } = await db.auth.signOut();
@@ -220,7 +223,7 @@ export function ClubTools({ displayName, avatar }: { displayName: string; avatar
             <button type="button" onClick={() => setAuthMode("create")} className={`rounded-lg py-2 text-xs ${authMode === "create" ? "bg-[#c9a96e] text-black" : "bg-white/5 muted"}`}>Create account</button>
             <button type="button" onClick={() => setAuthMode("signin")} className={`rounded-lg py-2 text-xs ${authMode === "signin" ? "bg-[#c9a96e] text-black" : "bg-white/5 muted"}`}>Sign in</button>
           </div>
-          <div className="space-y-2">
+          <div className="space-y-2">\n            {authMode === "create" && <><div><label className="label" htmlFor="karden-account-name">Display name</label><input id="karden-account-name" className="field w-full" maxLength={24} value={accountName} onChange={e => setAccountName(e.target.value)} placeholder="What should friends call you?"/></div><div><p className="label">Choose your avatar</p><div className="grid grid-cols-4 gap-2">{CHARACTER_AVATARS.map(v => <button key={v} type="button" aria-label={`Choose avatar ${v.slice(-2)}`} aria-pressed={accountAvatar === v} onClick={() => setAccountAvatar(v)} className={`grid aspect-square place-items-center rounded-xl border p-1 ${accountAvatar === v ? "border-[#c9a96e] bg-[#c9a96e]/10" : "border-white/10 bg-white/[.03]"}`}><CharacterAvatar avatar={v} size={42}/></button>)}</div></div></>}
             <div>
               <label className="label" htmlFor="karden-account-email">Email address</label>
               <input id="karden-account-email" className="field w-full" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)}/>
