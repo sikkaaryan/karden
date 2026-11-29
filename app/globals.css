@@ -338,3 +338,14 @@ button:not(:disabled):active{transform:scale(.975)}
 @keyframes intro-right{from{opacity:0;transform:translateX(-50%) translateY(30px) rotate(0)}to{opacity:1;transform:translateX(-10%) rotate(18deg)}}
 @keyframes trophy-arrive{from{opacity:0;transform:translateY(22px) scale(.7) rotate(-12deg)}to{opacity:1;transform:translateY(0) scale(1) rotate(0)}}
 @media(prefers-reduced-motion:reduce){.karden-intro,.intro-card-left,.intro-card-main,.intro-card-right,.intro-kicker,.intro-title,.intro-copy,.intro-enter,.outro-trophy{animation:none!important}}
+
+
+/* Avatar frame: clip artwork to the medallion and reserve a clean line for player labels */
+.karden-room .seat-avatar{display:grid!important;place-items:center!important;overflow:hidden!important;isolation:isolate;flex:0 0 auto!important;line-height:0!important}
+.karden-room .seat-avatar>svg,.karden-room .seat-avatar>img{display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;min-width:0!important;min-height:0!important;object-fit:cover;flex:0 0 auto!important}
+.karden-room .table-seat{gap:2px!important;padding:7px 3px 6px!important}
+.karden-room .table-seat .seat-name{display:block;width:100%;margin-top:3px!important;line-height:1.25!important;position:relative;z-index:1}
+.karden-room .self-seat{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:2px!important;overflow:hidden!important;line-height:normal}
+.karden-room .self-seat .seat-avatar{margin:0 auto 2px!important}
+.karden-room .self-seat .seat-name{display:block;width:100%;margin:0!important;line-height:1.2!important;position:relative;z-index:1}
+.karden-room .self-seat .seat-score{line-height:1.1!important;margin:0!important}
