@@ -417,11 +417,11 @@ export default function Room() {
                   <section className="panel p-6 text-center mb-4">
                     <div className="overall-outro-hero">
                       <div className="outro-trophy">♛</div>
-                      <p className="eyebrow mb-2">The final hand has been played</p>
-                      <h2 className="serif text-4xl gold">The Champion</h2>
+                      <p className="eyebrow mb-2">{room.lastAction === "The host ended the room" ? "The table has closed" : "The final hand has been played"}</p>
+                      <h2 className="serif text-4xl gold">{room.lastAction === "The host ended the room" ? "Table closed" : room.roundResult?.tie ? "It's a tie" : "The Champion"}</h2>
                       <p className="muted text-sm mt-2">{room.lastAction}</p>
-                      {room.lastAction !== "The host ended the room"&& room.players.find((p) => !p.eliminated) && <p className="overall-winner-name">{room.players.find((p) => !p.eliminated)?.name}</p>}
-                      {room.lastAction !== "The host ended the room" && <p className="muted text-xs mt-2">KARDEN · Overall winner</p>}
+                      {room.lastAction !== "The host ended the room" && !room.roundResult?.tie && room.players.find((p) => !p.eliminated) && <p className="overall-winner-name">{room.players.find((p) => !p.eliminated)?.name}</p>}
+                      {room.lastAction !== "The host ended the room" && (room.roundResult?.tie ? <p className="muted text-xs mt-2">KARDEN · A shared finish</p> : <p className="muted text-xs mt-2">KARDEN · Overall winner</p>)}
                     </div>
                     <div className="mt-5 space-y-2">
                       {room.players
