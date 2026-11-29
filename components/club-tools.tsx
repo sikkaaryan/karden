@@ -198,7 +198,7 @@ export function ClubTools({ displayName, avatar }: { displayName: string; avatar
               <button type="button" disabled={busy} onClick={() => void respondRoomInvite(invite,false)} className="secondary text-xs">Decline</button>
             </div>
           </div>)}</div>
-        </div>
+        </div>}
         {friends.incoming.length > 0 && <div>
           <p className="eyebrow mb-2">Friend requests</p>
           <div className="space-y-2">{friends.incoming.map((f) => <div key={f.userId} className="flex items-center gap-2 rounded-lg bg-white/[.035] p-2">
