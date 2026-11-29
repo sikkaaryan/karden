@@ -93,6 +93,9 @@ export default function Room() {
   const [showHostTools, setShowHostTools] = useState(false);
   const [showChat, setShowChat] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [friends, setFriends] = useState<Array<{userId:string;name:string;avatar:string}>>([]);
+  const [sentInvites, setSentInvites] = useState<string[]>([]);
+  const [showFriends, setShowFriends] = useState(false);
   const [chatText, setChatText] = useState("");
   const expiredDeadline = useRef<string | null>(null);
   const finalizedRematch = useRef<string | null>(null);
@@ -204,6 +207,8 @@ export default function Room() {
       }
     })();
   }, [room, me, now, code, refresh]);
+  useEffect(() => { if (!room || room.status === "finished") return; let active = true; void supabase().rpc("karden_friend_list").then(({data,error}) => { if (active && !error) setFriends((data?.friends ?? []) as Array<{userId:string;name:string;avatar:string}>); }); return () => { active = false; }; }, [room?.roomId, room?.status]);
+  async function inviteKardenFriend(friendId:string) { setBusy(true); setError(""); try { const {error} = await supabase().rpc("karden_send_room_invite",{p_code:code,p_friend_id:friendId}); if (error) throw error; setSentInvites(current => current.includes(friendId) ? current : [...current,friendId]); } catch(e) { setError(e instanceof Error ? e.message : "Could not invite this friend."); } finally { setBusy(false); } }
   const selectedCards = useMemo(() => room?.me.hand.filter((c) => selected.includes(c.id)) ?? [], [room, selected]);
   const canCall = !!room && isTurn && room.phase === "playing" && !room.pendingPick && room.handTotal < room.config.callThreshold;
   const sameRank = selectedCards.length === 0 || selectedCards.every((c) => c.rank === selectedCards[0].rank);
@@ -357,7 +362,8 @@ export default function Room() {
             <button className="secondary !p-2 text-xs gold" onClick={() => setShowChat((v) => !v)}>
               <MessageCircle size={16} />
             </button>
-            <button className="secondary !p-2 text-xs gold" onClick={() => void copy()}>
+            <button className="secondary !p-2 text-xs gold" onClick={() => void inviteFriend()} aria-label="Share room"><Share2 size={15}/></button>
+            <button className="secondary !p-2 text-xs gold" onClick={() => void copy()} aria-label="Copy room link">
               {copied ? <span className="text-[11px]">Copied!</span> : <Copy size={15} />}
             </button>
           </div>
@@ -418,6 +424,19 @@ export default function Room() {
                     ))}
                   </div>
                   <p className="muted text-xs mt-4 text-center">Waiting for the host to start the game</p>
+                </section>
+                <section className="panel p-4 mb-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div><p className="eyebrow">Your KARDEN friends</p><p className="muted text-xs mt-1">Invite an accepted friend straight to this table.</p></div>
+                    <button type="button" className="secondary text-xs" onClick={() => setShowFriends(v => !v)}>{showFriends ? "Hide" : "Invite friends"}</button>
+                  </div>
+                  {showFriends && <div className="mt-3 space-y-2">
+                    {friends.length ? friends.map(friend => <div key={friend.userId} className="flex items-center gap-3 rounded-xl bg-white/[.035] p-2">
+                      <div className="w-9 h-9 rounded-full bg-[#1c3025] flex items-center justify-center overflow-hidden"><AvatarFace avatar={friend.avatar} name={friend.name}/></div>
+                      <span className="text-sm flex-1">{friend.name}</span>
+                      <button type="button" disabled={busy || sentInvites.includes(friend.userId)} onClick={() => void inviteKardenFriend(friend.userId)} className="secondary text-xs disabled:opacity-50">{sentInvites.includes(friend.userId) ? "Invited" : "Invite"}</button>
+                    </div>) : <p className="muted text-xs py-2">No accepted friends yet. Add friends from Friends &amp; account on the home screen.</p>}
+                  </div>}
                 </section>
                 <section className="panel p-4 mb-4">
                   <p className="eyebrow mb-2">Bring your people to the table</p>
