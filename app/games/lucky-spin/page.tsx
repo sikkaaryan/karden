@@ -104,10 +104,10 @@ export default function LuckySpinPage() {
             <div className="lucky-wheel-rim">
               <div className={"lucky-wheel " + (busy ? "is-spinning" : "")} style={{ background: gradient, transform: `rotate(${rotation}deg)` }}>
                 <div className="lucky-wheel-label label-none"><b>×</b><span>NO PRIZE</span></div>
-                <div className="lucky-wheel-label label-1k"><b>◉</b><span>1,000</span></div>
-                <div className="lucky-wheel-label label-5k"><b>◉</b><span>5,000</span></div>
-                <div className="lucky-wheel-label label-10k"><b>◉</b><span>10,000</span></div>
-                <div className="lucky-wheel-label label-50k"><b>♜</b><span>50,000</span></div>
+                <div className="lucky-wheel-label label-1k"><span>1,000</span></div>
+                <div className="lucky-wheel-label label-5k"><span>5,000</span></div>
+                <div className="lucky-wheel-label label-10k"><span>10,000</span></div>
+                <div className="lucky-wheel-label label-50k"><b>✦</b><span>50,000</span></div>
                 <div className="lucky-wheel-center"><Spade size={28}/></div>
               </div>
             </div>
