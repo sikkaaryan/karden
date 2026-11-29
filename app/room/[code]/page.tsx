@@ -613,9 +613,9 @@ export default function Room() {
                         {room.players
                           .filter((p) => p.id !== room.me.id && !p.eliminated)
                           .map((p, index, opponents) => {
-                            const angle = (140 + (opponents.length === 1 ? 130 : (260 * index) / (opponents.length - 1))) * Math.PI / 180;
-                            const left = 50 + 42 * Math.cos(angle);
-                            const top = 50 + 32 * Math.sin(angle);
+                            const angle = (opponents.length === 1 ? 270 : 135 + (270 * index) / (opponents.length - 1)) * Math.PI / 180;
+                            const left = 50 + 40 * Math.cos(angle);
+                            const top = 50 + 25 * Math.sin(angle);
                             return (
                               <div
                                 key={p.id}
