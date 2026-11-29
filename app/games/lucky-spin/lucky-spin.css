@@ -28,3 +28,11 @@
 .lucky-card-top h2{font-size:20px}
 .lucky-card-top p{font-size:11px}
 @media(max-width:380px){.lucky-wheel-wrap{width:min(100%,320px)}.lucky-wheel-rim{padding:6px}.lucky-wheel-label{font-size:11px}}
+
+
+/* Five equal 72-degree visual sectors. Prize odds remain server-controlled. */
+.label-none{left:68%;top:27%;transform:translate(-50%,-50%) rotate(35deg)}
+.label-1k{left:69%;top:70%;transform:translate(-50%,-50%) rotate(55deg)}
+.label-5k{left:50%;top:79%;transform:translate(-50%,-50%) rotate(0deg)}
+.label-10k{left:29%;top:70%;transform:translate(-50%,-50%) rotate(-55deg)}
+.label-50k{left:30%;top:27%;transform:translate(-50%,-50%) rotate(-35deg)}
