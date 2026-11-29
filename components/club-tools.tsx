@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Check, Copy, Mail, UserPlus, Users, Share2 } from "lucide-react";
+import { Check, Copy, LockKeyhole, UserPlus, Users, Share2 } from "lucide-react";
 import { ensureGuest, supabase } from "@/lib/supabase";
 
 type Friend = { userId: string; name: string; avatar: string; friendCode: string };
@@ -13,7 +13,8 @@ export function ClubTools({ displayName, avatar }: { displayName: string; avatar
   const [friendCode, setFriendCode] = useState("");
   const [myCode, setMyCode] = useState("");
   const [email, setEmail] = useState("");
-  const [authMode, setAuthMode] = useState<"save" | "signin">("save");
+  const [password, setPassword] = useState("");
+  const [authMode, setAuthMode] = useState<"create" | "signin">("create");
   const [friends, setFriends] = useState<FriendList>({ friends: [], incoming: [], outgoing: [] });
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -49,23 +50,40 @@ export function ClubTools({ displayName, avatar }: { displayName: string; avatar
     setBusy(true); setError(""); setMessage("");
     try {
       const db = supabase();
-      await ensureGuest();
-      if (authMode === "save") {
-        const { error } = await db.auth.updateUser({ email: email.trim() });
-        if (error) throw new Error(error.message + " If this is a guest profile, manual identity linking must be enabled in Supabase Authentication settings.");
-        setMessage("Check your inbox and confirm your email. Your current KARDEN profile will be linked to it.");
+      const normalizedEmail = email.trim().toLowerCase();
+      if (!normalizedEmail || password.length < 8) {
+        throw new Error("Enter a valid email and a password with at least 8 characters.");
+      }
+
+      if (authMode === "create") {
+        // Upgrade the current guest session in place so its profile, friend code,
+        // friendships and game history remain attached to the same user ID.
+        await ensureGuest();
+        const { error } = await db.functions.invoke("karden-set-credentials", {
+          body: { email: normalizedEmail, password },
+        });
+        if (error) throw error;
+        const { data: refreshed, error: refreshError } = await db.auth.refreshSession();
+        if (refreshError) throw refreshError;
+        if (!refreshed.user || refreshed.user.is_anonymous) {
+          throw new Error("KARDEN could not finish converting this guest profile. Please contact support before signing out.");
+        }
+        setMessage("Account created. Your KARDEN profile is saved and you can sign in on any device.");
+        setPassword("");
       } else {
         const { error: signOutError } = await db.auth.signOut();
         if (signOutError) throw signOutError;
-        const { error } = await db.auth.signInWithOtp({
-          email: email.trim(),
-          options: { emailRedirectTo: window.location.origin, shouldCreateUser: false },
+        const { error } = await db.auth.signInWithPassword({
+          email: normalizedEmail,
+          password,
         });
         if (error) throw error;
-        setMessage("Sign-in link sent. Open it on this device to return to your saved KARDEN account.");
+        setMessage("You're signed in. Your saved KARDEN profile is ready.");
+        setPassword("");
+        await load();
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not start email sign-in.");
+      setError(e instanceof Error ? e.message : "Could not complete account access.");
     } finally { setBusy(false); }
   }
 
@@ -160,17 +178,25 @@ export function ClubTools({ displayName, avatar }: { displayName: string; avatar
         </div>
 
         <div className="border-t border-white/10 pt-4">
-          <p className="eyebrow mb-2">Keep your account</p>
+          <p className="eyebrow mb-2">Your KARDEN account</p>
           <div className="grid grid-cols-2 gap-2 mb-3">
-            <button type="button" onClick={() => setAuthMode("save")} className={`rounded-lg py-2 text-xs ${authMode === "save" ? "bg-[#c9a96e] text-black" : "bg-white/5 muted"}`}>Save this profile</button>
+            <button type="button" onClick={() => setAuthMode("create")} className={`rounded-lg py-2 text-xs ${authMode === "create" ? "bg-[#c9a96e] text-black" : "bg-white/5 muted"}`}>Create account</button>
             <button type="button" onClick={() => setAuthMode("signin")} className={`rounded-lg py-2 text-xs ${authMode === "signin" ? "bg-[#c9a96e] text-black" : "bg-white/5 muted"}`}>Sign in</button>
           </div>
-          <label className="label">Email address</label>
-          <div className="flex gap-2">
-            <input className="field min-w-0" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)}/>
-            <button type="button" disabled={busy || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)} onClick={() => void keepAccount()} className="primary !px-3 disabled:opacity-40"><Mail size={16}/></button>
+          <div className="space-y-2">
+            <div>
+              <label className="label" htmlFor="karden-account-email">Email address</label>
+              <input id="karden-account-email" className="field w-full" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)}/>
+            </div>
+            <div>
+              <label className="label" htmlFor="karden-account-password">Password</label>
+              <input id="karden-account-password" className="field w-full" type="password" autoComplete={authMode === "create" ? "new-password" : "current-password"} minLength={8} placeholder={authMode === "create" ? "At least 8 characters" : "Your password"} value={password} onChange={(e) => setPassword(e.target.value)}/>
+            </div>
+            <button type="button" disabled={busy || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 8} onClick={() => void keepAccount()} className="primary w-full flex items-center justify-center gap-2 disabled:opacity-40">
+              <LockKeyhole size={15}/>{busy ? "Please wait…" : authMode === "create" ? "Create account & save profile" : "Sign in"}
+            </button>
           </div>
-          <p className="muted text-[11px] leading-5 mt-2">{authMode === "save" ? "Link an email to this guest profile. Confirm the email to make it recoverable on another device." : "Get a secure email link to sign in to an existing KARDEN account."}</p>
+          <p className="muted text-[11px] leading-5 mt-2">{authMode === "create" ? "Create your email and password once. Your current guest profile and friend code stay with this account." : "Use the same email and password on any device to access your saved profile."}</p>
         </div>
         {message && <p className="text-xs text-emerald-300">{message}</p>}
         {error && <p className="text-xs text-red-300">{error}</p>}
