@@ -8,14 +8,12 @@ import { toStoredAvatar } from "@/components/character-avatar";
 type Friend = { userId: string; name: string; avatar: string; friendCode: string };
 type FriendList = { friends: Friend[]; incoming: Friend[]; outgoing: Friend[] };
 type Profile = { friendCode: string };
-type RoomInvite = { id:string; roomCode:string; inviterName:string; inviterAvatar:string; createdAt:string };
 
 export function ClubTools({ displayName, avatar }: { displayName: string; avatar: string }) {
   const [expanded, setExpanded] = useState(false);
   const [friendCode, setFriendCode] = useState("");
   const [myCode, setMyCode] = useState("");
   const [friends, setFriends] = useState<FriendList>({ friends: [], incoming: [], outgoing: [] });
-  const [roomInvites, setRoomInvites] = useState<RoomInvite[]>([]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -31,15 +29,12 @@ export function ClubTools({ displayName, avatar }: { displayName: string; avatar
         });
         if (profileError) throw profileError;
       }
-      const [profile, list, invites] = await Promise.all([
+      const [profile, list] = await Promise.all([
         db.rpc("karden_my_profile"),
         db.rpc("karden_friend_list"),
-        db.rpc("karden_room_invites"),
       ]);
       if (profile.error) throw profile.error;
       if (list.error) throw list.error;
-      if (invites.error) throw invites.error;
-      setRoomInvites((invites.data?.incoming ?? []) as RoomInvite[]);
       setMyCode((profile.data as Profile).friendCode ?? "");
       setFriends(list.data as FriendList);
     } catch (e) {
@@ -75,21 +70,6 @@ export function ClubTools({ displayName, avatar }: { displayName: string; avatar
     } finally { setBusy(false); }
   }
 
-  async function respondRoomInvite(invite:RoomInvite, accept:boolean) {
-    setBusy(true); setError(""); setMessage("");
-    try {
-      if (accept) {
-        const {data,error} = await supabase().rpc("karden_join_room",{p_code:invite.roomCode,p_name:displayName.trim() || "Player",p_avatar:avatar});
-        if (error) throw error;
-        const {error:responseError} = await supabase().rpc("karden_respond_room_invite",{p_invite_id:invite.id,p_accept:true});
-        if (responseError) throw responseError;
-        window.location.assign("/room/" + (data?.code ?? invite.roomCode)); return;
-      }
-      const {error} = await supabase().rpc("karden_respond_room_invite",{p_invite_id:invite.id,p_accept:false});
-      if (error) throw error; setMessage("Invitation declined."); await load();
-    } catch(e) { setError(e instanceof Error ? e.message : "Could not respond to the room invitation."); }
-    finally { setBusy(false); }
-  }
   async function invite() {
     const inviteText = `Join me on KARDEN — The Private Card Club. Add me with friend code ${myCode}: ${window.location.origin}`;
     try {
@@ -140,17 +120,6 @@ export function ClubTools({ displayName, avatar }: { displayName: string; avatar
           </div>
         </div>
 
-        {roomInvites.length > 0 && <div>
-          <p className="eyebrow mb-2">Invitations to play</p>
-          <div className="space-y-2">{roomInvites.map((invite) => <div key={invite.id} className="rounded-xl border border-[#c9a96e]/25 bg-[#c9a96e]/[.06] p-3">
-            <p className="text-sm"><strong>{invite.inviterName}</strong> invited you to a KARDEN table</p>
-            <p className="muted text-[10px] mt-1 tracking-wider">ROOM {invite.roomCode}</p>
-            <div className="grid grid-cols-2 gap-2 mt-3">
-              <button type="button" disabled={busy} onClick={() => void respondRoomInvite(invite,true)} className="primary text-xs">Accept &amp; join</button>
-              <button type="button" disabled={busy} onClick={() => void respondRoomInvite(invite,false)} className="secondary text-xs">Decline</button>
-            </div>
-          </div>)}</div>
-        </div>}
         {friends.incoming.length > 0 && <div>
           <p className="eyebrow mb-2">Friend requests</p>
           <div className="space-y-2">{friends.incoming.map((f) => <div key={f.userId} className="flex items-center gap-2 rounded-lg bg-white/[.035] p-2">
