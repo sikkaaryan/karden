@@ -59,15 +59,16 @@ export function ClubTools({ displayName, avatar }: { displayName: string; avatar
         // Upgrade the current guest session in place so its profile, friend code,
         // friendships and game history remain attached to the same user ID.
         await ensureGuest();
-        const { data, error } = await db.auth.updateUser({
-          email: normalizedEmail,
-          password,
+        const { error } = await db.functions.invoke("karden-set-credentials", {
+          body: { email: normalizedEmail, password },
         });
         if (error) throw error;
-        if (!data.user || data.user.is_anonymous) {
-          throw new Error("KARDEN could not convert this guest profile. Check that email confirmation is disabled in Supabase Auth.");
+        const { data: refreshed, error: refreshError } = await db.auth.refreshSession();
+        if (refreshError) throw refreshError;
+        if (!refreshed.user || refreshed.user.is_anonymous) {
+          throw new Error("KARDEN could not finish converting this guest profile. Please contact support before signing out.");
         }
-        setMessage("Account created. Your KARDEN profile is now saved and you can sign in on any device.");
+        setMessage("Account created. Your KARDEN profile is saved and you can sign in on any device.");
         setPassword("");
       } else {
         const { error: signOutError } = await db.auth.signOut();
