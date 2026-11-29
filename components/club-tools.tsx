@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check, Copy, LockKeyhole, UserPlus, Users, Share2 } from "lucide-react";
 import { ensureGuest, supabase } from "@/lib/supabase";
+import { toCharacterAvatar, toStoredAvatar } from "@/components/character-avatar";
+import { AvatarPicker, uploadProfileAvatar } from "@/components/avatar-picker";
 
 type Friend = { userId: string; name: string; avatar: string; friendCode: string };
 type FriendList = { friends: Friend[]; incoming: Friend[]; outgoing: Friend[] };
@@ -16,6 +18,9 @@ export function ClubTools({ displayName, avatar }: { displayName: string; avatar
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authMode, setAuthMode] = useState<"create" | "signin">("create");
+  const [accountName, setAccountName] = useState(displayName);
+  const [accountAvatar, setAccountAvatar] = useState(toCharacterAvatar(avatar));
+  const [accountAvatarFile, setAccountAvatarFile] = useState<File | null>(null);
   const [friends, setFriends] = useState<FriendList>({ friends: [], incoming: [], outgoing: [] });
   const [roomInvites, setRoomInvites] = useState<RoomInvite[]>([]);
   const [message, setMessage] = useState("");
@@ -61,6 +66,7 @@ export function ClubTools({ displayName, avatar }: { displayName: string; avatar
       }
 
       if (authMode === "create") {
+        if (!accountName.trim() || accountName.trim().length > 24) throw new Error("Choose a display name (1–24 characters).");
         // Upgrade the current guest session in place so its profile, friend code,
         // friendships and game history remain attached to the same user ID.
         await ensureGuest();
@@ -79,7 +85,10 @@ export function ClubTools({ displayName, avatar }: { displayName: string; avatar
         if (!authenticated.user || authenticated.user.is_anonymous) {
           throw new Error("Account created, but KARDEN could not confirm the new session. Choose Sign in and use the same email and password.");
         }
-        setMessage("Account created. Your KARDEN profile is saved and you can sign in on any device.");
+        const finalAvatar = accountAvatarFile ? await uploadProfileAvatar(accountAvatarFile) : accountAvatar;
+        const { error: profileError } = await db.rpc("karden_update_profile", { p_display_name: accountName.trim(), p_avatar: toStoredAvatar(finalAvatar) });
+        if (profileError) throw profileError;
+        setMessage("Account created. Your name and avatar are saved with your profile.");
         setPassword("");
       } else {
         const { error: signOutError } = await db.auth.signOut();
@@ -221,6 +230,7 @@ export function ClubTools({ displayName, avatar }: { displayName: string; avatar
             <button type="button" onClick={() => setAuthMode("signin")} className={`rounded-lg py-2 text-xs ${authMode === "signin" ? "bg-[#c9a96e] text-black" : "bg-white/5 muted"}`}>Sign in</button>
           </div>
           <div className="space-y-2">
+            {authMode === "create" && <><div><label className="label" htmlFor="karden-account-name">Display name</label><input id="karden-account-name" className="field w-full" maxLength={24} value={accountName} onChange={e => setAccountName(e.target.value)} placeholder="What should friends call you?"/></div><AvatarPicker avatar={accountAvatar} onChange={setAccountAvatar} file={accountAvatarFile} onFileChange={setAccountAvatarFile}/></>}
             <div>
               <label className="label" htmlFor="karden-account-email">Email address</label>
               <input id="karden-account-email" className="field w-full" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)}/>
