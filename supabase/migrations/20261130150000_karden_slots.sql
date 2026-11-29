@@ -45,6 +45,7 @@ declare
   v_multiplier bigint;
   v_best bigint;
   v_best_symbol text;
+  v_best_length integer;
   v_wins jsonb := '[]'::jsonb;
   v_way_payout bigint;
   v_reference uuid := gen_random_uuid();
@@ -77,7 +78,7 @@ begin
   for v_a in 1..3 loop for v_b in 1..3 loop for v_c in 1..3 loop
   for v_d in 1..3 loop for v_e in 1..3 loop
     v_positions := array[v_a,v_b,v_c,v_d,v_e];
-    v_best := 0; v_best_symbol := null; v_length := 0;
+    v_best := 0; v_best_symbol := null; v_best_length := 0; v_length := 0;
     foreach v_target in array array['A','K','Q','J','10'] loop
       v_length := 0;
       for v_reel in 1..5 loop
@@ -94,14 +95,14 @@ begin
           when 'J' then case v_length when 3 then 225 when 4 then 750 else 2000 end
           else case v_length when 3 then 200 when 4 then 500 else 1500 end
         end;
-        if v_multiplier > v_best then v_best := v_multiplier; v_best_symbol := v_target; end if;
+        if v_multiplier > v_best then v_best := v_multiplier; v_best_symbol := v_target; v_best_length := v_length; end if;
       end if;
     end loop;
     if v_best > 0 then
       v_payout := v_payout + v_best;
       v_count := v_count + 1;
       v_wins := v_wins || jsonb_build_array(jsonb_build_object(
-        'way',v_count,'symbol',v_best_symbol,'count',v_length,'payout',v_best,
+        'way',v_count,'symbol',v_best_symbol,'count',v_best_length,'payout',v_best,
         'rows',v_positions));
     end if;
   end loop; end loop; end loop; end loop; end loop;
