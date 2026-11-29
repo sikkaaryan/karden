@@ -422,3 +422,50 @@ button:not(:disabled):active{transform:scale(.975)}
   height:8px!important;
   margin-left:-4px!important;
 }
+
+/* Keep the draw/open piles clear of the opponent seat row on portrait phones */
+@media (max-width: 600px) and (orientation: portrait){
+  .karden-room .karden-table>.table-center{
+    top:54%!important;
+    transform:translate(-50%,-50%)!important;
+    gap:3px!important;
+    padding:0!important;
+  }
+  .karden-room .karden-table>.table-center .table-piles{
+    gap:8px!important;
+    margin:0!important;
+  }
+  .karden-room .karden-table>.table-center .pile-wrap{
+    gap:3px!important;
+  }
+  .karden-room .karden-table>.table-center .table-deck,
+  .karden-room .karden-table>.table-center .table-open-card{
+    width:44px!important;
+    height:62px!important;
+    padding:4px!important;
+    font-size:17px!important;
+  }
+  .karden-room .karden-table>.table-center .table-open-card span{
+    font-size:20px!important;
+  }
+  .karden-room .karden-table>.table-center .pile-caption{
+    font-size:8px!important;
+    line-height:1.1!important;
+  }
+  .karden-room .karden-table>.table-center .turn-pill{
+    min-width:142px!important;
+    padding:4px 10px!important;
+    font-size:15px!important;
+  }
+  .karden-room .karden-table>.table-center .turn-pill b{
+    font-size:11px!important;
+  }
+  .karden-room .karden-table>.table-center .call-placeholder{
+    height:18px!important;
+    font-size:10px!important;
+  }
+  .karden-room .karden-table>.table-center .call-hint{
+    font-size:8px!important;
+    margin:0!important;
+  }
+}
