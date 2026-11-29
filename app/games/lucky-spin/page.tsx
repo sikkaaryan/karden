@@ -17,7 +17,7 @@ const prizes: { key: PrizeKey; label: string; short: string; chance: number; col
   { key: "50000", label: "50,000", short: "50,000", chance: 5, color: "#a21f32" },
 ];
 const money = (n: number) => Number(n || 0).toLocaleString("en-IN");
-const midpoint: Record<PrizeKey, number> = { none: 72, "1000": 189, "5000": 266.4, "10000": 320.4, "50000": 351 };
+const midpoint: Record<PrizeKey, number> = { none: 36, "1000": 108, "5000": 180, "10000": 252, "50000": 324 };
 const prizeName = (key: PrizeKey) => prizes.find(p => p.key === key)?.label ?? "No Prize";
 
 export default function LuckySpinPage() {
@@ -72,7 +72,7 @@ export default function LuckySpinPage() {
     }
   };
 
-  const gradient = "conic-gradient(from 0deg, #25272b 0deg 144deg, #1260a1 144deg 234deg, #16833d 234deg 298.8deg, #7026a9 298.8deg 342deg, #a21f32 342deg 360deg)";
+  const gradient = "conic-gradient(from 0deg, #25272b 0deg 72deg, #1260a1 72deg 144deg, #16833d 144deg 216deg, #7026a9 216deg 288deg, #a21f32 288deg 360deg)";
   return (
     <main className="lucky-page min-h-screen text-[#f1eee6]">
       <div className="lucky-atmosphere" />
