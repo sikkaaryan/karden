@@ -24,7 +24,7 @@ export function CharacterAvatar({avatar=DEFAULT_AVATAR,name="Player",size=44,cla
  const reactId=useId().replace(/:/g,"");
  const normalizedAvatar=toCharacterAvatar(avatar);
  if(normalizedAvatar.startsWith("https://"))return <Image src={normalizedAvatar} alt={`${name} avatar`} width={size} height={size} unoptimized className={`block rounded-full object-cover ${className}`} style={{width:size,height:size,flexShrink:0}}/>;
- const parsedIndex=Number(normalizedAvatar.match(/^character-(\\d{2})$/)?.[1] ?? 1)-1;
+ const parsedIndex=Number(normalizedAvatar.slice("character-".length))-1;
  const index=Number.isFinite(parsedIndex)&&parsedIndex>=0?parsedIndex:0;
  const look=looks[index%looks.length];
  const id=`karden-avatar-${reactId}`;
