@@ -609,30 +609,38 @@ export default function Room() {
                       </div>
                     </div>
                     <section className="karden-table table-felt">
-                      <div className="table-players">
+                      <div className="table-players" data-player-count={room.players.filter((p) => p.id !== room.me.id && !p.eliminated).length + 1}>
                         {room.players
                           .filter((p) => p.id !== room.me.id && !p.eliminated)
-                          .map((p) => (
-                            <div key={p.id} className={`table-seat ${p.id === room.currentPlayerId ? "active-seat" : ""}`}>
-                              <div className="seat-avatar">
-                                <CharacterAvatar avatar={p.avatar} name={p.name} size={44} />
-                                {p.isHost && (
-                                  <span className="seat-crown">
-                                    <Crown size={11} />
-                                  </span>
-                                )}
+                          .map((p, index, opponents) => {
+                            const angle = (opponents.length === 1 ? 270 : 135 + (270 * index) / (opponents.length - 1)) * Math.PI / 180;
+                            const left = 50 + 40 * Math.cos(angle);
+                            const top = 50 + 25 * Math.sin(angle);
+                            return (
+                              <div
+                                key={p.id}
+                                className={`table-seat ${p.id === room.currentPlayerId ? "active-seat" : ""}`}
+                                style={{ left: `${left}%`, top: `${top}%` }}
+                                aria-label={`${p.name}, score ${p.score}`}
+                              >
+                                <div className="seat-avatar">
+                                  <CharacterAvatar avatar={p.avatar} name={p.name} size={40} />
+                                  {p.isHost && (
+                                    <span className="seat-crown">
+                                      <Crown size={10} />
+                                    </span>
+                                  )}
+                                </div>
+                                <span className="seat-name">{p.name}</span>
+                                <span className="seat-score">{p.score}</span>
+                                <div className="seat-cards">
+                                  {Array.from({ length: Math.min(p.cardCount, 5) }).map((_, i) => (
+                                    <span className="mini-cardback" key={i} />
+                                  ))}
+                                </div>
                               </div>
-                              <span className="seat-name">{p.name}</span>
-                              <span className="seat-score">{p.score}</span>
-                              <div className="seat-cards">
-                                {Array.from({
-                                  length: Math.min(p.cardCount, 5),
-                                }).map((_, i) => (
-                                  <span className="mini-cardback" key={i} />
-                                ))}
-                              </div>
-                            </div>
-                          ))}
+                            );
+                          })}
                       </div>
                       <div className="table-center">
                         <div className="table-piles">
