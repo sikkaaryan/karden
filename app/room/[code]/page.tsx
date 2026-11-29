@@ -609,7 +609,7 @@ export default function Room() {
                       </div>
                     </div>
                     <section className="karden-table table-felt">
-                      <div className="table-players">
+                      <div className={`table-players ${room.players.filter((p) => p.id !== room.me.id && !p.eliminated).length >= 6 ? "dense-seats" : room.players.filter((p) => p.id !== room.me.id && !p.eliminated).length >= 4 ? "compact-seats" : ""}`}>
                         {room.players
                           .filter((p) => p.id !== room.me.id && !p.eliminated)
                           .map((p) => (
