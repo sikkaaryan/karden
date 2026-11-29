@@ -248,13 +248,13 @@ export default function Room() {
     <div className="mt-5 rounded-2xl border border-[#c9a96e]/30 bg-[#c9a96e]/[.06] p-4 text-left">
       <div className="flex items-center justify-between gap-3">
         <p className="eyebrow">Next game</p>
-        <span className="gold text-xs tabular-nums">{room.rematch.votesCount}/{room.rematch.totalPlayers} ready</span>
+        <span className="gold text-xs tabular-nums">{room.rematch.votesCount ?? 0}/{room.rematch.totalPlayers ?? room.players.length} ready</span>
       </div>
       {room.rematch.newRoomCode ? (
         <p className="text-sm mt-2">{room.rematch.included ? "Opening the new table…" : "The host continued alone. You can stay here or start another table."}</p>
       ) : (
         <>
-          <p className="text-sm mt-2">{room.rematch.waitingNames?.length ? `Waiting for ${room.rematch.waitingNames.join(", ")}` : "Everyone is ready. Starting the next game…"}</p>
+          <p className="text-sm mt-2">{room.rematch.allReady || (room.rematch.totalPlayers > 0 && room.rematch.votesCount === room.rematch.totalPlayers) ? "Everyone is ready. Starting the next game…" : room.rematch.waitingNames?.length ? `Waiting for ${room.rematch.waitingNames.join(", ")}` : "Waiting for the remaining players to respond…"}</p>
           <p className="muted text-xs mt-2">The table waits 30 seconds from the first rematch vote. If anyone is still missing, the host continues alone with the same settings.</p>
           {room.rematch.deadline && <p className="gold text-xs mt-2 tabular-nums">{Math.max(0,Math.ceil((Date.parse(room.rematch.deadline)-now)/1000))} seconds remaining</p>}
         </>
@@ -413,7 +413,7 @@ export default function Room() {
               </>
             ) : (
               <>
-                {room.status === "finished" && room.phase !== "round_result" ? (
+                {room.status === "finished" ? (
                   <section className="panel p-6 text-center mb-4">
                     <div className="overall-outro-hero">
                       <div className="outro-trophy">♛</div>
