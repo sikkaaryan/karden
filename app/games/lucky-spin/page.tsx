@@ -62,7 +62,10 @@ export default function LuckySpinPage() {
       if (error) throw error;
       const outcome = data as SpinResult;
       setState({ balance: outcome.balance, used: outcome.used, remaining: outcome.remaining, date: outcome.date });
-      const next = rotation + 360 * 7 + (360 - midpoint[outcome.prize]);
+      const currentAngle = ((rotation % 360) + 360) % 360;
+      const targetAngle = (360 - midpoint[outcome.prize]) % 360;
+      const alignmentDelta = (targetAngle - currentAngle + 360) % 360;
+      const next = rotation + 360 * 7 + alignmentDelta;
       setRotation(next);
       spinTimer.current = setTimeout(() => { setResult(outcome); setBusy(false); }, 7200);
     } catch (e) {
