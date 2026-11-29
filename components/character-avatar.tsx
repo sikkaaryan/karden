@@ -1,36 +1,61 @@
 "use client";
 import Image from "next/image";
+
 export const DEFAULT_AVATAR="character-01";
 export const CHARACTER_AVATARS=Array.from({length:8},(_,i)=>`character-${String(i+1).padStart(2,"0")}`);
 const STORED_AVATARS=["ace","♠","♥","♦","♣","🦊","🐺","🦅"];
 export function toStoredAvatar(avatar:string){const index=CHARACTER_AVATARS.indexOf(avatar);return index>=0?STORED_AVATARS[index]:avatar;}
 export function toCharacterAvatar(avatar:string){if(avatar.startsWith("https://"))return avatar;const characterIndex=CHARACTER_AVATARS.indexOf(avatar);if(characterIndex>=0)return avatar;const storedIndex=STORED_AVATARS.indexOf(avatar);return storedIndex>=0?CHARACTER_AVATARS[storedIndex]:DEFAULT_AVATAR;}
 
-const looks=[
- {skin:"#D99B72",hair:"#24201F",shirt:"#B58A50",hairPath:"M18 29Q18 8 40 8Q62 8 62 31L57 27Q53 18 40 19Q26 18 23 31Z"},
- {skin:"#F0C49B",hair:"#6D3D2A",shirt:"#557A67",hairPath:"M18 31Q17 8 40 8Q63 8 62 32L56 23Q51 15 39 16Q27 16 22 27Z"},
- {skin:"#9B6248",hair:"#17191D",shirt:"#718AA8",hairPath:"M17 30Q15 8 40 8Q65 8 63 31L57 24Q53 17 40 18Q26 17 22 25Z"},
- {skin:"#E8B98D",hair:"#B77B39",shirt:"#9A6B8D",hairPath:"M17 34Q13 9 40 8Q67 9 63 34L57 25Q54 16 40 16Q26 16 23 26Z"},
- {skin:"#C78360",hair:"#292A32",shirt:"#4F7779",hairPath:"M17 32Q17 7 40 8Q63 7 63 32L56 23Q51 18 40 18Q28 18 23 25Z"},
- {skin:"#F2C9A8",hair:"#3C2A27",shirt:"#A36B59",hairPath:"M17 33Q14 8 40 8Q66 8 63 33L57 25Q52 17 40 17Q27 17 22 26Z"},
- {skin:"#A86C50",hair:"#171717",shirt:"#A28C55",hairPath:"M18 32Q15 8 40 8Q65 8 62 32L56 25Q51 17 40 18Q28 17 23 25Z"},
- {skin:"#DCA77F",hair:"#5B3828",shirt:"#786B9A",hairPath:"M17 32Q15 8 40 8Q65 8 63 32L57 24Q51 17 40 17Q28 17 22 25Z"}
+type Look={skin:string;hair:string;shirt:string;coat:string;hairPath:string;part?:string;beard?:boolean;glasses?:boolean;turban?:boolean;earrings?:boolean;};
+const looks:Look[]=[
+ {skin:"#D99B72",hair:"#24201F",shirt:"#E5D6C1",coat:"#263A32",hairPath:"M13 39Q8 10 34 5Q60 0 68 27L65 43Q60 25 49 20Q33 13 21 30L18 49Z",part:"M37 9Q32 22 25 27"},
+ {skin:"#F0C49B",hair:"#6D3D2A",shirt:"#F1E6D5",coat:"#7A4B3B",hairPath:"M12 42Q7 9 34 5Q65 2 69 34L65 60Q58 43 57 31Q44 17 26 26Q19 34 16 58Z",earrings:true},
+ {skin:"#9B6248",hair:"#17191D",shirt:"#211F22",coat:"#783E35",hairPath:"M11 39Q8 8 36 5Q65 3 69 34L65 45Q60 23 49 19Q30 12 17 36Z",beard:true,glasses:true},
+ {skin:"#E8B98D",hair:"#2B211E",shirt:"#E9D8B8",coat:"#263D32",hairPath:"M12 40Q8 8 36 5Q66 4 69 35L64 57Q60 34 54 24Q36 15 19 31Z",earrings:true,part:"M40 8Q45 20 55 25"},
+ {skin:"#C78360",hair:"#292A32",shirt:"#E9E1D7",coat:"#343D50",hairPath:"M11 42Q7 8 37 5Q65 3 69 35L64 49Q58 24 48 20Q30 14 17 36Z",beard:true,turban:true},
+ {skin:"#F2C9A8",hair:"#3C2A27",shirt:"#F1E4D4",coat:"#713C42",hairPath:"M12 39Q8 9 35 5Q63 3 69 34L65 61Q57 42 56 27Q39 14 22 28L16 54Z",earrings:true},
+ {skin:"#A86C50",hair:"#171717",shirt:"#E5D9C7",coat:"#283A43",hairPath:"M12 39Q7 9 36 5Q65 3 69 34L65 49Q58 25 48 20Q28 13 17 36Z",glasses:true},
+ {skin:"#DCA77F",hair:"#5B3828",shirt:"#EDE2D0",coat:"#55466A",hairPath:"M12 39Q8 8 36 5Q65 3 69 34L64 59Q59 39 57 27Q41 14 21 29L16 55Z",earrings:true}
 ];
 
 export function CharacterAvatar({avatar=DEFAULT_AVATAR,name="Player",size=44,className=""}:{avatar?:string;name?:string;size?:number;className?:string}){
  if(avatar.startsWith("https://"))return <Image src={avatar} alt={`${name} avatar`} width={size} height={size} unoptimized className={`rounded-full object-cover ${className}`}/>;
- const index=Number(avatar.match(/character-(\d+)/)?.[1]??1)-1;
+ const index=Number(avatar.match(/character-(\\d+)/)?.[1]??1)-1;
  const look=looks[((index%looks.length)+looks.length)%looks.length];
- return <svg role="img" aria-label={`${name} character avatar`} width={size} height={size} viewBox="0 0 80 80" className={className} style={{flexShrink:0}}>
-  <circle cx="40" cy="40" r="39" fill="#183a2c"/><circle cx="25" cy="22" r="25" fill="#ffffff" opacity=".035"/>
-  <path d="M11 80Q13 57 40 57Q67 57 69 80Z" fill={look.shirt}/>
-  <path d="M25 36Q15 25 19 43Q21 51 28 48M55 36Q65 25 61 43Q59 51 52 48" fill={look.skin} stroke="#3A2924" strokeWidth="1.5"/>
-  <ellipse cx="40" cy="39" rx="21" ry="24" fill={look.skin}/>
-  <path d={look.hairPath} fill={look.hair}/>
-  <path d="M30 39Q34 36 37 39M44 39Q48 36 51 39" fill="none" stroke="#38251F" strokeWidth="2" strokeLinecap="round"/>
-  <ellipse cx="34" cy="43" rx="2" ry="2.8" fill="#241D1B"/><ellipse cx="47" cy="43" rx="2" ry="2.8" fill="#241D1B"/>
-  <path d="M36 52Q40 55 45 51" fill="none" stroke="#8C4F43" strokeWidth="1.8" strokeLinecap="round"/>
-  <circle cx="26" cy="49" r="3" fill="#E78F83" opacity=".35"/><circle cx="54" cy="49" r="3" fill="#E78F83" opacity=".35"/>
-  <circle cx="40" cy="40" r="38.5" fill="none" stroke="#C9A96E" strokeOpacity=".6"/>
+ const id=`karden-avatar-${index}`;
+ return <svg role="img" aria-label={`${name} illustrated avatar`} width={size} height={size} viewBox="0 0 80 80" className={className} style={{flexShrink:0}}>
+  <defs>
+   <clipPath id={`${id}-clip`}><circle cx="40" cy="40" r="38.5"/></clipPath>
+   <radialGradient id={`${id}-bg`} cx="35%" cy="22%" r="85%"><stop offset="0" stopColor="#355443"/><stop offset="1" stopColor="#101D19"/></radialGradient>
+   <linearGradient id={`${id}-skin`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#F8D2B0"/><stop offset=".45" stopColor={look.skin}/><stop offset="1" stopColor="#8D5542"/></linearGradient>
+   <linearGradient id={`${id}-coat`} x1="0" y1="0" x2="1" y2="1"><stop stopColor={look.coat}/><stop offset="1" stopColor="#101B19"/></linearGradient>
+   <filter id={`${id}-shadow`} x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.3"/></filter>
+  </defs>
+  <g clipPath={`url(#${id}-clip)`}>
+   <rect width="80" height="80" fill={`url(#${id}-bg)`}/>
+   <circle cx="16" cy="15" r="21" fill="#D9B778" opacity=".08"/>
+   <path d="M5 83Q7 57 25 54L40 61L55 54Q74 59 76 83Z" fill={`url(#${id}-coat)`}/>
+   <path d="M31 54L40 66L49 54L46 80H34Z" fill={look.shirt}/>
+   <path d="M34 52H46V63Q40 69 34 63Z" fill={`url(#${id}-skin)`}/>
+   <ellipse cx="17" cy="42" rx="5" ry="8" fill={`url(#${id}-skin)`}/>
+   <ellipse cx="63" cy="42" rx="5" ry="8" fill={`url(#${id}-skin)`}/>
+   <path d="M20 29Q20 12 40 12Q60 12 60 31L57 48Q53 59 40 60Q27 59 23 48Z" fill={`url(#${id}-skin)`}/>
+   <path d="M26 38Q31 35 36 38M44 38Q49 35 54 38" fill="none" stroke="#4A3028" strokeWidth="1.6" strokeLinecap="round"/>
+   <ellipse cx="32" cy="42" rx="1.7" ry="2.2" fill="#241C19"/><ellipse cx="48" cy="42" rx="1.7" ry="2.2" fill="#241C19"/>
+   <circle cx="32.5" cy="41.5" r=".55" fill="#fff"/><circle cx="48.5" cy="41.5" r=".55" fill="#fff"/>
+   <path d="M40 43L38 49Q40 51 42 49" fill="none" stroke="#9A5F4B" strokeWidth="1.1" strokeLinecap="round"/>
+   <path d="M34 54Q40 57 46 53" fill="none" stroke="#773D39" strokeWidth="1.5" strokeLinecap="round"/>
+   <path d={look.hairPath} fill={look.hair}/>
+   <path d="M19 29Q23 17 35 15" fill="none" stroke="#FFFFFF" strokeOpacity=".14" strokeWidth="2" strokeLinecap="round"/>
+   {look.part&&<path d={look.part} fill="none" stroke="#B58A68" strokeOpacity=".45" strokeWidth="1.2"/>}
+   {look.beard&&<path d="M24 48Q27 61 40 63Q53 61 56 48Q52 53 47 52Q40 57 33 52Q28 53 24 48Z" fill={look.hair} opacity=".94"/>}
+   {look.turban&&<><path d="M14 29Q17 7 40 7Q64 7 67 29Q53 22 40 23Q26 22 14 29Z" fill="#733D42"/><path d="M17 22Q39 15 63 23" fill="none" stroke="#C18B69" strokeWidth="1.3" opacity=".8"/><path d="M40 9V24" stroke="#C18B69" strokeWidth="1.2"/></>}
+   {look.glasses&&<><rect x="23" y="36" width="17" height="12" rx="4" fill="#17201E" fillOpacity=".18" stroke="#1A1C1B" strokeWidth="2"/><rect x="42" y="36" width="16" height="12" rx="4" fill="#17201E" fillOpacity=".18" stroke="#1A1C1B" strokeWidth="2"/><path d="M40 40H42" stroke="#1A1C1B" strokeWidth="2"/></>}
+   {look.earrings&&<><path d="M17 47Q13 54 18 57" fill="none" stroke="#D9B778" strokeWidth="1.5"/><path d="M63 47Q67 54 62 57" fill="none" stroke="#D9B778" strokeWidth="1.5"/><circle cx="18" cy="58" r="2" fill="#D9B778"/><circle cx="62" cy="58" r="2" fill="#D9B778"/></>}
+   <path d="M39 68L40 72L41 68" fill="none" stroke="#D9B778" strokeWidth="1" opacity=".9"/>
+  </g>
+  <circle cx="40" cy="40" r="38.5" fill="none" stroke="#D9B778" strokeWidth="1.4" strokeOpacity=".85"/>
+  <circle cx="40" cy="40" r="36.2" fill="none" stroke="#F6E6C6" strokeWidth=".45" strokeOpacity=".4"/>
  </svg>;
 }
