@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check, Copy, UserPlus, Users, Share2 } from "lucide-react";
 import { ensureGuest, supabase } from "@/lib/supabase";
+import { toStoredAvatar } from "@/components/character-avatar";
 
 type Friend = { userId: string; name: string; avatar: string; friendCode: string };
 type FriendList = { friends: Friend[]; incoming: Friend[]; outgoing: Friend[] };
@@ -26,7 +27,7 @@ export function ClubTools({ displayName, avatar }: { displayName: string; avatar
       if (displayName.trim()) {
         const { error: profileError } = await db.rpc("karden_update_profile", {
           p_display_name: displayName.trim(),
-          p_avatar: avatar,
+          p_avatar: toStoredAvatar(avatar),
         });
         if (profileError) throw profileError;
       }
