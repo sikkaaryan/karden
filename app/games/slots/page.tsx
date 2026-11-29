@@ -26,6 +26,7 @@ export default function SlotsPage() {
   const [error, setError] = useState("");
   const [showPaytable, setShowPaytable] = useState(false);
   const [reveal, setReveal] = useState(false);
+  const [stoppedReels, setStoppedReels] = useState(0);
 
   const refresh = useCallback(async () => {
     const { data, error } = await supabase().rpc("karden_slots_snapshot");
@@ -50,7 +51,7 @@ export default function SlotsPage() {
 
   const spin = async () => {
     if (busy || !ready || (balance ?? 0) < 1000) return;
-    setBusy(true); setError(""); setResult(null); setReveal(false);
+    setBusy(true); setError(""); setResult(null); setReveal(false); setStoppedReels(0);
     setGrid(Array.from({ length: 3 }, () => Array(5).fill("?")));
     try {
       const { data, error } = await supabase().rpc("karden_slots_spin");
@@ -59,13 +60,18 @@ export default function SlotsPage() {
       setBalance(outcome.balance - outcome.payout);
       const filler = Array.from({ length: 3 }, () => Array.from({ length: 5 }, () => symbols[Math.floor(Math.random() * symbols.length)]));
       setGrid(filler);
-      window.setTimeout(() => {
-        setGrid(outcome.grid);
-        setReveal(true);
-        setBalance(outcome.balance);
-        setResult(outcome);
-        setBusy(false);
-      }, 6000);
+      // Roll and lock each server-result reel from left to right.
+      for (let reel = 0; reel < 5; reel += 1) {
+        await new Promise<void>((resolve) => window.setTimeout(resolve, 900));
+        setGrid((current) => current.map((row, rowIndex) =>
+          row.map((symbol, reelIndex) => reelIndex === reel ? outcome.grid[rowIndex][reel] : symbol)
+        ));
+        setStoppedReels(reel + 1);
+      }
+      setReveal(true);
+      setBalance(outcome.balance);
+      setResult(outcome);
+      setBusy(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Spin could not be completed.");
       setBusy(false);
@@ -101,12 +107,17 @@ export default function SlotsPage() {
           </div>
           <div className={"slots-reel-frame " + (busy ? "is-spinning" : "")}>
             <div className="slots-reel-grid">
-              {grid.map((row, ri) => row.map((symbol, ci) => {
-                const isWin = reveal && winningCells.has(ri + ":" + ci);
-                return <div key={ri + "-" + ci} className={"slots-symbol " + (symbol === "W" ? "wild" : "") + (isWin ? " is-win" : "") + (busy ? " reel-moving" : "")}>
-                  <span>{symbol === "?" ? "✦" : label(symbol)}</span>
-                </div>;
-              }))}
+              {Array.from({ length: 5 }, (_, ci) => (
+                <div key={ci} className={"slots-reel-column " + (busy && ci >= stoppedReels ? "is-rolling" : "is-stopped")}>
+                  {grid.map((row, ri) => {
+                    const symbol = row[ci];
+                    const isWin = reveal && winningCells.has(ri + ":" + ci);
+                    return <div key={ri + "-" + ci} className={"slots-symbol " + (symbol === "W" ? "wild" : "") + (isWin ? " is-win" : "")}>
+                      <span>{symbol === "?" ? "✦" : label(symbol)}</span>
+                    </div>;
+                  })}
+                </div>
+              ))}
             </div>
             <div className="slots-reel-sheen"/>
           </div>
