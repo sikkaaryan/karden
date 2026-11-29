@@ -481,7 +481,18 @@ export default function Room() {
                       })}
                     </div>
                     {room.roundResult.winnerId ? (
-                      <p className="text-center gold serif text-2xl mt-5">Winner: {room.players.find((p) => p.id === room.roundResult?.winnerId)?.name}</p>
+                      <>
+                        <p className="text-center gold serif text-2xl mt-5">Round winner: {room.players.find((p) => p.id === room.roundResult?.winnerId)?.name}</p>
+                        {room.status === "finished" && (
+                          <div className="overall-outro-hero mt-6">
+                            <div className="outro-trophy">♛</div>
+                            <p className="eyebrow mb-2">The final hand has been played</p>
+                            <h2 className="serif text-4xl gold">The Champion</h2>
+                            <p className="overall-winner-name">{room.players.find((p) => p.id === room.roundResult?.winnerId)?.name}</p>
+                            <p className="muted text-xs mt-2">KARDEN · Overall winner</p>
+                          </div>
+                        )}
+                      </>
                     ) : room.roundResult.tie ? (
                       <p className="text-center gold mt-5">It&apos;s a tie</p>
                     ) : (
