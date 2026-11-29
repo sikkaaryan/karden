@@ -126,6 +126,7 @@ export default function SlotsPage() {
           <button className="slots-spin-button" disabled={!ready || busy || (balance ?? 0) < 1000} onClick={() => void spin()}>
             <RotateCw size={21} className={busy ? "animate-spin" : ""}/>{busy ? "REELS IN MOTION" : (balance ?? 0) < 1000 ? "NOT ENOUGH CHIPS" : "SPIN · 1,000"}
           </button>
+          {result && result.payout > 0 && <div className="slots-win-banner" role="status" aria-live="polite"><Sparkles size={22}/><div><strong>{result.payout >= 10000 ? "MEGA WIN!" : "YOU WON!"}</strong><span>+{money(result.payout)} CHIPS</span></div><Sparkles size={22}/></div>}
           <p className="slots-footnote">VIRTUAL CHIPS ONLY · NO REAL-MONEY VALUE</p>
         </section>
 
@@ -138,7 +139,7 @@ export default function SlotsPage() {
 
         <section className="slots-paytable">
           <button className="slots-paytable-toggle" onClick={() => setShowPaytable(v => !v)}><span><Info size={16}/> PAYTABLE · CHIPS PER WINNING WAY</span><b>{showPaytable ? "−" : "+"}</b></button>
-          {showPaytable && <div className="slots-table-wrap"><table><thead><tr><th>SYMBOL</th><th>3 OF A KIND</th><th>4 OF A KIND</th><th>5 OF A KIND</th></tr></thead><tbody>{payouts.map(row => <tr key={row[0]}><td>{row[0]}</td><td>{row[1]}</td><td>{row[2]}</td><td>{row[3]}</td></tr>)}</tbody></table><p>Wild substitutes for A, K, Q, J or 10. It has no separate payout.</p></div>}
+          {showPaytable && <div className="slots-table-wrap"><table><thead><tr><th>SYMBOL</th><th>3 OF A KIND</th><th>4 OF A KIND</th><th>5 OF A KIND</th></tr></thead><tbody>{payouts.map(row => <tr key={row[0]}><td>{row[0]}</td><td>{row[1]}</td><td>{row[2]}</td><td>{row[3]}</td></tr>)}</tbody></table><p>Wild is its own symbol. It does not substitute for other symbols and has no payout.</p></div>}
         </section>
 
         <div className="slots-rules"><b>HOW TO WIN</b><p>Match 3, 4 or 5 symbols from the leftmost reel across adjacent reels. Each of the 243 row combinations is evaluated. Multiple winning ways add together; the highest-paying symbol is counted once per way.</p></div>
