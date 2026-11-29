@@ -41,6 +41,7 @@ try {
       assert.equal(await page.locator('button[aria-label="Draw a card from the deck"]').isEnabled(), true);
       assert.equal(await page.locator('button[aria-label^="Pick open"]').isEnabled(), true);
       await page.locator('button[aria-label="Draw a card from the deck"]').click();
+      await page.waitForFunction(() => { const b = document.querySelector('button[aria-label^="Pick open"]'); return !!b && !b.disabled; });
       await page.locator('button[aria-label^="Pick open"]').click();
       assert.deepEqual(rpcCalls.filter((x) => x.name === "karden_take_card").map((x) => x.payload.p_source), ["draw", "open"]);
       console.log(`PASS ${viewport.name} ${viewport.width}x${viewport.height} — seat, hand, actions, CALL and both piles`);

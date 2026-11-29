@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint app components lib",
     "typecheck": "tsc --noEmit",
-    "test:mobile": "node scripts/mobile-layout-test.mjs"
+    "test:mobile": "bash scripts/test-mobile.sh"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.119.2",
