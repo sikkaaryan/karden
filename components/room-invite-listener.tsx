@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, Check, X } from "lucide-react";
 import { ensureGuest, supabase } from "@/lib/supabase";
@@ -14,18 +14,6 @@ export function RoomInviteListener() {
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
   const [dismissed,setDismissed] = useState<string[]>([]);
-
-  const load = useCallback(async () => {
-    try {
-      await ensureGuest();
-      const {data,error} = await supabase().rpc("karden_room_invites");
-      if (error) throw error;
-      const incoming = (data?.incoming ?? []) as RoomInvite[];
-      setInvites(incoming.filter(invite => !dismissed.includes(invite.id)));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not check game invitations.");
-    }
-  },[dismissed]);
 
   useEffect(() => {
     let active = true;
