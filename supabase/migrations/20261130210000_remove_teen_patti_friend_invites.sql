@@ -1,0 +1,9 @@
+drop function if exists public.teen_patti_send_invite(text,uuid);
+drop function if exists public.teen_patti_invites();
+drop function if exists public.teen_patti_respond_invite(uuid,boolean);
+drop function if exists public.teen_patti_friend_list();
+drop function if exists karden_private.teen_patti_send_invite(text,uuid);
+drop function if exists karden_private.teen_patti_invites();
+drop function if exists karden_private.teen_patti_respond_invite(uuid,boolean);
+drop function if exists karden_private.teen_patti_friend_list();
+drop table if exists public.teen_patti_invites;
