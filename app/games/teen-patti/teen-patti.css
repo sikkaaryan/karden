@@ -168,3 +168,28 @@
 .tp-special-action .tp-secondary-button{min-height:44px}
 .tp-your-hand .tp-real-card{pointer-events:none}
 @media(max-width:390px){.tp-table-meta{gap:7px;font-size:7px;padding:8px 6px}.tp-bet-stepper button{width:38px;height:38px}.tp-actions-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.tp-actions-grid button{min-height:72px}}
+
+
+/* Winner reveal, table chat and balance */
+.tp-winner-celebration{position:relative;overflow:hidden;padding:15px 10px 12px;border:1px solid #f4d58e66;border-radius:16px;background:radial-gradient(ellipse at 50% 0%,#77501e88,#15291b 65%);box-shadow:0 0 30px #d7a84b24}
+.tp-win-rays{position:absolute;top:0;left:0;right:0;color:#f6d98e;letter-spacing:1.1em;opacity:.75;animation:tp-win-sparkle 1.4s ease-in-out infinite alternate}
+.tp-winner-celebration>svg{filter:drop-shadow(0 0 10px #ffd66f);animation:tp-win-pop .65s cubic-bezier(.2,1.5,.4,1) both}
+.tp-winner-celebration strong{padding:5px 13px;border:1px solid #f2d18a;border-radius:999px;background:#3d2b13;color:#ffe6a8;font:700 11px Cinzel,Georgia,serif;letter-spacing:.12em;text-transform:uppercase;animation:tp-win-pop .7s .15s both}
+.tp-winning-cards{display:flex;justify-content:center;gap:8px;margin:8px 0 2px;animation:tp-win-cards .8s .12s both}
+.tp-winning-cards .tp-real-card{width:54px;height:77px;font-size:20px}
+.tp-winning-cards .tp-real-card span{font-size:21px}
+@keyframes tp-win-pop{from{opacity:0;transform:translateY(12px) scale(.82)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes tp-win-cards{0%{opacity:0;transform:translateY(22px) rotate(-4deg)}100%{opacity:1;transform:translateY(0) rotate(0)}}
+@keyframes tp-win-sparkle{from{opacity:.35;transform:translateY(-3px)}to{opacity:1;transform:translateY(3px)}}
+.tp-chat-panel{margin-top:14px}
+.tp-chat-feed{display:flex;flex-direction:column;gap:8px;max-height:230px;overflow:auto;padding:10px 3px}
+.tp-chat-message{align-self:flex-start;display:grid;grid-template-columns:1fr auto;gap:3px 10px;max-width:88%;padding:8px 10px;border:1px solid #b9955a55;border-radius:11px 11px 11px 3px;background:#17170f;color:#f1e2c4}
+.tp-chat-message.mine{align-self:flex-end;border-color:#d7b56b88;border-radius:11px 11px 3px 11px;background:#263b29}
+.tp-chat-message b{font-size:9px;color:#e8c77e}
+.tp-chat-message span{grid-column:1/-1;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+.tp-chat-message small{grid-column:2;grid-row:1;color:#9d927b;font-size:7px}
+.tp-chat-empty{margin:15px 0;text-align:center;color:#9f9277;font-size:10px}
+.tp-chat-compose{display:flex;gap:7px;padding-top:9px;border-top:1px solid #c69a4d33}
+.tp-chat-compose input{flex:1;min-width:0;height:42px;padding:0 12px;border:1px solid #98744088;border-radius:11px;background:#080a08;color:#f5e6c8;font-size:11px;outline:none}
+.tp-chat-compose button{min-width:65px;border:1px solid #f1d18c;border-radius:11px;background:linear-gradient(135deg,#f3d58f,#ad7735);color:#1b1208;font-size:9px;font-weight:900;letter-spacing:.1em}
+.tp-chat-compose button:disabled{opacity:.4}
