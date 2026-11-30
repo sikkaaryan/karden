@@ -138,7 +138,7 @@ begin
  select id into nextid from public.uno_players where room_id=r.id and seat>seatno order by seat limit 1;
  if dir=-1 then select id into nextid from public.uno_players where room_id=r.id and seat<seatno order by seat desc limit 1; end if;
  if nextid is null then select id into nextid from public.uno_players where room_id=r.id order by case when dir=1 then seat end,case when dir=-1 then seat end desc limit 1; end if;
- if v='Reverse' then dir:=-dir; st:=jsonb_set(st,'{direction}',to_jsonb(dir)); if (select count(*) from public.uno_players where room_id=r.id)=2 then nextid:=pid; end if;
+ if v='Reverse' then dir:=-dir; st:=jsonb_set(st,'{direction}',to_jsonb(dir)); nextid:=karden_private.uno_advance(r.id,seatno,dir); if (select count(*) from public.uno_players where room_id=r.id)=2 then nextid:=pid; end if;
  elsif v='Skip' then select seat into nextseat from public.uno_players where id=nextid; nextid:=karden_private.uno_advance(r.id,nextseat,dir);
  elsif v='Draw 2' then penalty:=2;
  elsif v='Draw 4' then st:=jsonb_set(st,'{pendingChallenge}', 'true'); st:=jsonb_set(st,'{challengeBy}',to_jsonb(nextid::text)); st:=jsonb_set(st,'{wildFourPlayer}',to_jsonb(pid::text)); st:=jsonb_set(st,'{wildFourHadColor}',to_jsonb(exists(select 1 from jsonb_array_elements(st->'players'->idx->'hand') x where x->>'color'=prev_active)));
@@ -223,7 +223,7 @@ begin
   st:=jsonb_set(st,array['players',idx::text,'hand'],hand);st:=jsonb_set(st,'{drawPile}',pile);
   nextid:=karden_private.uno_advance(r.id,seatno,coalesce((st->>'direction')::int,1));st:=jsonb_set(st,'{lastAction}',to_jsonb('Challenge failed — draw six'::text));
  end if;
- st:=st-'pendingChallenge'-'challengeBy'-'wildFourPlayer'-'wildFourHadColor'; st:=jsonb_set(st,'{unoPending}','null'::jsonb); st:=jsonb_set(st,'{unoPending}','null'::jsonb);
+ st:=st-'pendingChallenge'-'challengeBy'-'wildFourPlayer'-'wildFourHadColor'; st:=jsonb_set(st,'{unoPending}','null'::jsonb); st:=jsonb_set(st,'{unoPending}','null'::jsonb); st:=jsonb_set(st,'{unoPending}','null'::jsonb);
  update karden_private.uno_state set state=st where room_id=r.id; update public.uno_rooms set current_player_id=nextid where id=r.id;
  return jsonb_build_object('challenged',true);
 end $$;
@@ -258,7 +258,7 @@ begin
   st:=jsonb_set(st,array['players',idx::text,'hand'],hand);st:=jsonb_set(st,'{drawPile}',pile);
   nextid:=karden_private.uno_advance(r.id,seatno,coalesce((st->>'direction')::int,1));st:=jsonb_set(st,'{lastAction}',to_jsonb('Challenge failed — draw six'::text));
  end if;
- st:=st-'pendingChallenge'-'challengeBy'-'wildFourPlayer'-'wildFourHadColor'; st:=jsonb_set(st,'{unoPending}','null'::jsonb);
+ st:=st-'pendingChallenge'-'challengeBy'-'wildFourPlayer'-'wildFourHadColor'; st:=jsonb_set(st,'{unoPending}','null'::jsonb); st:=jsonb_set(st,'{unoPending}','null'::jsonb);
  update karden_private.uno_state set state=st where room_id=r.id; update public.uno_rooms set current_player_id=nextid where id=r.id;
  return jsonb_build_object('challenged',true);
 end $$;
@@ -272,7 +272,7 @@ begin
  select ordinality-1,value->'hand' into idx,hand from jsonb_array_elements(st->'players') with ordinality where value->>'id'=me::text;
  pile:=st->'drawPile'; for i in 1..4 loop if jsonb_array_length(pile)>0 then hand:=hand||jsonb_build_array(pile->0);pile:=pile-0;end if;end loop;
  st:=jsonb_set(st,array['players',idx::text,'hand'],hand);st:=jsonb_set(st,'{drawPile}',pile);
- st:=st-'pendingChallenge'-'challengeBy'-'wildFourPlayer'-'wildFourHadColor'; st:=jsonb_set(st,'{unoPending}','null'::jsonb);
+ st:=st-'pendingChallenge'-'challengeBy'-'wildFourPlayer'-'wildFourHadColor'; st:=jsonb_set(st,'{unoPending}','null'::jsonb); st:=jsonb_set(st,'{unoPending}','null'::jsonb);
  st:=jsonb_set(st,'{lastAction}',to_jsonb('Draw Four accepted — four cards'::text));
  update karden_private.uno_state set state=st where room_id=r.id;
  nxt:=karden_private.uno_advance(r.id,seatno,coalesce((st->>'direction')::int,1));
