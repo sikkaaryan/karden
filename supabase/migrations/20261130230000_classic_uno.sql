@@ -63,7 +63,7 @@ begin
  if r.status<>'lobby' then raise exception 'Game already started'; end if;
  select count(*) into cnt from public.uno_players where room_id=r.id;
  if cnt<2 then raise exception 'At least two players required'; end if;
- deck:=karden_private.uno_deck();
+ select coalesce(jsonb_agg(value order by random()),'[]'::jsonb) into deck from jsonb_array_elements(karden_private.uno_deck()) as t(value);
  for p in select * from public.uno_players where room_id=r.id order by seat loop
   st:=jsonb_build_object('id',p.id,'hand','[]'::jsonb);
   for i in 1..7 loop st:=jsonb_set(st,'{hand}',(st->'hand')||jsonb_build_array(deck->0)); deck:=deck-0; end loop;
@@ -108,7 +108,9 @@ begin
  pile:=st->'drawPile'; discard:=st->'discardPile';
  if jsonb_array_length(pile)=0 then
   if jsonb_array_length(discard)<2 then raise exception 'No cards left'; end if;
-  pile:='[]'::jsonb;
+  select coalesce(jsonb_agg(value order by random()),'[]'::jsonb) into pile from jsonb_array_elements(discard-(jsonb_array_length(discard)-1)) as t(value);
+  discard:=jsonb_build_array(discard->(jsonb_array_length(discard)-1));
+  st:=jsonb_set(st,'{discardPile}',discard);
  end if;
  card:=pile->0; pile:=pile-0; hand:=hand||jsonb_build_array(card); st:=jsonb_set(st,'{drawnBy}',to_jsonb(pid::text)); st:=jsonb_set(st,'{drawnCard}',to_jsonb(card->>'id')); st:=jsonb_set(st,'{drawnBy}',to_jsonb(pid::text)); st:=jsonb_set(st,'{drawnCard}',to_jsonb(card->>'id'));
  st:=jsonb_set(st,array['players',idx::text,'hand'],hand); st:=jsonb_set(st,'{drawPile}',pile); st:=jsonb_set(st,'{lastAction}',to_jsonb('Card drawn'));
