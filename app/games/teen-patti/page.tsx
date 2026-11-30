@@ -1,83 +1,60 @@
 "use client";
-
-import {useState} from "react";
 import Link from "next/link";
-import {ArrowLeft,ArrowRight,Shuffle,Crown,Dices,Check,Users,Coins,Eye,Layers,RotateCcw} from "lucide-react";
+import {useCallback,useEffect,useMemo,useState} from "react";
+import {ArrowLeft,ArrowRight,Shuffle,Crown,Dices,Check,Users,Coins,Eye,Layers,RotateCcw,Copy,LogOut,Play,Hand,EyeOff,Spade,Heart,Diamond,Club} from "lucide-react";
+import {ensureGuest,supabase} from "@/lib/supabase";
 import "./teen-patti.css";
 
-type Variation={id:string;name:string;desc:string;detail:string};
-const variations:Variation[]=[
- {id:"classic",name:"Classic",desc:"Standard Teen Patti",detail:"Three cards are dealt to every player."},
- {id:"ak47",name:"AK47",desc:"A, K, 4 and 7 are jokers",detail:"Every A, K, 4 and 7 is a joker, across all suits."},
- {id:"1942",name:"1942 Love",desc:"A, 9, 4, 2 + all Hearts",detail:"A, 9, 4 and 2 are jokers in every suit. Every Heart is also a joker."},
- {id:"discard",name:"4 Cards · Discard One",desc:"Deal four, keep three",detail:"Each player receives four cards and discards one before play."},
- {id:"assume",name:"Assume the Third",desc:"Deal two, choose your own third",detail:"Each player chooses the rank and suit of their own assumed third card."},
- {id:"muflis",name:"Muflis",desc:"Lowest-ranked hand wins",detail:"Hand order is reversed: the weakest traditional hand wins."},
- {id:"highest",name:"Highest Card Joker",desc:"Highest rank in your hand is joker",detail:"The highest rank present in each player's hand becomes that player's joker rank."},
- {id:"lowest",name:"Lowest Set Joker",desc:"Lowest rank in your hand is joker",detail:"The lowest rank present in each player's hand becomes that player's joker rank."},
- {id:"display",name:"Display Cards Joker",desc:"Reveal 1–5 random cards as jokers",detail:"The dealer chooses how many random display cards are revealed; their ranks become jokers."},
-];
+type Card={rank:string;suit:string;hidden?:boolean};
+type Player={user_id:string;seat:number;name:string;avatar:string;cards:Card[];assumed_card:Card|null;seen:boolean;folded:boolean;connected:boolean;bet_total:number};
+type Snap={id:string;code:string;status:string;phase:string;variation:string;variation_config:Record<string,unknown>;dealer_seat:number;turn_seat:number|null;round:number;boot:number;current_bet:number;pot:number;winner_id:string|null;players:Player[];balance:number;my_seat:number;is_dealer:boolean};
+const variations=[["classic","Classic","Standard three-card Teen Patti"],["ak47","AK47","A, K, 4 and 7 are jokers"],["1942","1942 Love","A, 9, 4, 2 and all Hearts are jokers"],["discard","4 Cards · Discard One","Deal four cards, discard one"],["assume","Assume the Third","Two dealt cards plus one assumed card"],["muflis","Muflis","Lowest-ranked hand wins"],["highest","Highest Card Joker","Your highest rank becomes joker"],["lowest","Lowest Set Joker","Your lowest rank becomes joker"],["display","Display Cards Joker","Reveal 1–5 cards; matching ranks are jokers"]] as const;
 const ranks=["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
 const suits=[{id:"S",symbol:"♠",name:"Spades"},{id:"H",symbol:"♥",name:"Hearts"},{id:"D",symbol:"♦",name:"Diamonds"},{id:"C",symbol:"♣",name:"Clubs"}];
-const deck = ranks.flatMap(rank=>suits.map(suit=>({rank,suit:suit.id,symbol:suit.symbol,red:suit.id==="H"||suit.id==="D"})));
-
-function PlayingCard({rank,suit}:{rank:string;suit:string}){const s=suits.find(x=>x.id===suit)!;return <div className={`tp-playing-card ${suit==="H"||suit==="D"?"is-red":""}`}><b>{rank}</b><span>{s.symbol}</span></div>}
-export default function TeenPattiSetup(){
- const [step,setStep]=useState(1);const [variation,setVariation]=useState("classic");const [assumedRank,setAssumedRank]=useState("7");const [assumedSuit,setAssumedSuit]=useState("H");const [displayCount,setDisplayCount]=useState(5);const [randomCards,setRandomCards]=useState(()=>deck.slice(0,5));
- const chosen=variations.find(v=>v.id===variation)!;
- const drawDisplayCards=()=>{const shuffled=[...deck].sort(()=>Math.random()-.5);setRandomCards(shuffled.slice(0,displayCount));};
- const selectRandom=()=>{const v=variations[Math.floor(Math.random()*variations.length)];setVariation(v.id);};
- const needsConfig=variation==="assume"||variation==="display";
- const readyLabel=variation==="assume"?"Confirm Assumed Card":variation==="display"?"Reveal Display Cards":"Continue";
- const goNext=()=>{if(variation==="display")drawDisplayCards();setStep(2);};
- return <main className="teen-patti-setup min-h-screen text-[#f5eddd]">
-  <div className="tp-glow"/>
-  <div className="tp-shell">
-   <header className="tp-header"><Link href="/" aria-label="Back to lobby" className="tp-back"><ArrowLeft size={19}/></Link><div className="tp-brand"><span>♠</span> KARDEN</div><div className="tp-header-right"><span><Users size={14}/> 2–6 PLAYERS</span><span><Coins size={14}/> 100 BOOT</span></div></header>
-   <div className="tp-title"><div className="tp-title-cards"><span>A♠</span><span className="red">K♥</span><span>Q♣</span></div><p>GAME 3</p><h1>TEEN PATTI</h1><small>THE PRIVATE TABLE</small></div>
-   <div className="tp-progress"><div className={step>=1?"current":""}><b>1</b><span>VARIATION</span></div><i/><div className={step>=2?"current":""}><b>2</b><span>SETUP</span></div><i/><div className={step>=3?"current":""}><b>3</b><span>CONFIRM</span></div></div>
-   {step===1&&<section className="tp-panel tp-variation-panel">
-    <div className="tp-section-title"><Dices size={21}/><div><h2>Select Variation</h2><p>Dealer chooses the game for this round</p></div></div>
-    <button className="tp-random" onClick={selectRandom}><span className="tp-random-icon"><Shuffle size={26}/></span><span><b>RANDOM VARIATION</b><small>Pick a random game variation</small></span><span className="tp-shuffle-round"><Shuffle size={19}/></span></button>
-    <div className="tp-variation-grid">{variations.map((v,i)=><button key={v.id} onClick={()=>setVariation(v.id)} className={`tp-variation ${variation===v.id?"selected":""}`}><span className="tp-variation-mark">{["A♠","AK47","1942","4×","A?","⇵","↑","↓","🂠"][i]}</span><b>{v.name}</b><small>{v.desc}</small>{variation===v.id&&<span className="tp-selected-check"><Check size={13}/></span>}</button>)}</div>
-    <div className="tp-selected-note"><span>SELECTED</span><b>{chosen.name}</b><small>{chosen.detail}</small></div>
-    <button className="tp-primary" onClick={goNext}>Next <ArrowRight size={18}/></button>
+const money=(n:number)=>Number(n||0).toLocaleString("en-IN");
+function CardFace({card,small=false,selected=false,onClick}:{card:Card;small?:boolean;selected?:boolean;onClick?:()=>void}){if(card.hidden)return <div className={"tp-card-back "+(small?"small":"")}><Spade size={small?14:22}/></div>;const red=card.suit==="H"||card.suit==="D";return <button type="button" onClick={onClick} disabled={!onClick} className={"tp-real-card "+(red?"red ":"")+(small?"small ":"")+(selected?"selected":"")}><b>{card.rank}</b><span>{suits.find(s=>s.id===card.suit)?.symbol}</span></button>}
+export default function TeenPattiPage(){
+ const [uid,setUid]=useState("");const [name,setName]=useState("Player");const [avatar,setAvatar]=useState("ace");const [roomCode,setRoomCode]=useState("");const [joinCode,setJoinCode]=useState("");const [snap,setSnap]=useState<Snap|null>(null);const [variation,setVariation]=useState("classic");const [displayCount,setDisplayCount]=useState(1);const [selectedDiscard,setSelectedDiscard]=useState<number|null>(null);const [assumedRank,setAssumedRank]=useState("7");const [assumedSuit,setAssumedSuit]=useState("H");const [busy,setBusy]=useState(false);const [error,setError]=useState("");const [notice,setNotice]=useState("");const [copied,setCopied]=useState(false);
+ const me=snap?.players.find(p=>p.user_id===uid);const isTurn=!!snap&&snap.turn_seat===me?.seat&&!me?.folded;const isDealer=!!snap&&snap.dealer_seat===me?.seat;const live=snap?.players.filter(p=>!p.folded)||[];const myCards=me?.cards||[];const variationName=variations.find(v=>v[0]===snap?.variation)?.[1]||snap?.variation;
+ const refresh=useCallback(async(code:string)=>{const {data,error}=await supabase().rpc("teen_patti_snapshot",{p_code:code});if(error)throw error;setSnap(data as Snap);setRoomCode(code);setJoinCode(code);},[]);
+ useEffect(()=>{let live=true;void(async()=>{try{const user=await ensureGuest();if(!live)return;setUid(user.id);const {data,error}=await supabase().rpc("karden_my_profile");if(error)throw error;if(data?.displayName)setName(data.displayName);if(data?.avatar)setAvatar(data.avatar);}catch(e){if(live)setError(e instanceof Error?e.message:"Could not connect.");}})();return()=>{live=false}},[]);
+ useEffect(()=>{if(!snap?.code)return;let active=true;const db=supabase();const tick=()=>{if(active)void refresh(snap.code).catch(()=>{});};const timer=window.setInterval(tick,2500);const channel=db.channel("teen-patti:"+snap.id).on("postgres_changes",{event:"*",schema:"public",table:"teen_patti_rooms",filter:"id=eq."+snap.id},tick).subscribe();const heartbeat=window.setInterval(()=>{void db.rpc("teen_patti_heartbeat",{p_code:snap.code}).then(({data,error})=>{if(!error&&active)setSnap(data as Snap);},()=>{});},12000);return()=>{active=false;window.clearInterval(timer);window.clearInterval(heartbeat);void db.removeChannel(channel);};},[snap?.id,snap?.code,refresh]);
+ const rpc=async(fn:string,args:Record<string,unknown>)=>{setBusy(true);setError("");setNotice("");try{const {data,error}=await supabase().rpc(fn,args);if(error)throw error;if(data&&typeof data==="object"&&"players"in data){setSnap(data as Snap);setRoomCode((data as Snap).code);return data;}if(fn==="teen_patti_create"||fn==="teen_patti_join"){const code=String(data?.code||"");await refresh(code);return data;}if(snap?.code)await refresh(snap.code);return data;}catch(e){setError(e instanceof Error?e.message:"Action failed.");return null;}finally{setBusy(false)}};
+ const create=async()=>{const d=await rpc("teen_patti_create",{p_name:name,p_avatar:avatar});if(d?.code)await refresh(d.code);};
+ const join=async()=>{const d=await rpc("teen_patti_join",{p_code:joinCode,p_name:name,p_avatar:avatar});if(d?.code)await refresh(d.code);};
+ const start=async()=>{const d=await rpc("teen_patti_start",{p_code:snap?.code,p_variation:variation,p_display_count:displayCount});if(d)setSnap(d as Snap);};
+ const action=async(a:string,extra:Record<string,unknown>={})=>{if(!snap)return;const d=await rpc("teen_patti_action",{p_code:snap.code,p_action:a,...extra});if(d)setSnap(d as Snap);};
+ const leave=async()=>{if(!snap)return;await rpc("teen_patti_leave",{p_code:snap.code});setSnap(null);setRoomCode("");};
+ const copy=async()=>{try{await navigator.clipboard.writeText(snap?.code||"");setCopied(true);window.setTimeout(()=>setCopied(false),1500);}catch{setError("Clipboard unavailable.");}};
+ const nextDealer=snap?.players.filter(p=>p.connected).sort((a,b)=>a.seat-b.seat).find(p=>p.seat>(snap?.dealer_seat||0))||snap?.players.filter(p=>p.connected).sort((a,b)=>a.seat-b.seat)[0];
+ const isWaiting=snap?.phase==="lobby"||snap?.phase==="settled";
+ const winner=snap?.players.find(p=>p.user_id===snap.winner_id);
+ return <main className="teen-patti-setup min-h-screen text-[#f5eddd]"><div className="tp-glow"/><div className="tp-shell">
+  <header className="tp-header"><Link href="/" aria-label="Back to lobby" className="tp-back"><ArrowLeft size={19}/></Link><div className="tp-brand"><span>♠</span> KARDEN</div><div className="tp-header-right"><span><Users size={14}/> 2–6 PLAYERS</span><span><Coins size={14}/> SHARED WALLET</span></div></header>
+  {!snap?<><div className="tp-title"><div className="tp-title-cards"><span>A♠</span><span className="red">K♥</span><span>Q♣</span></div><p>GAME 3</p><h1>TEEN PATTI</h1><small>THE PRIVATE TABLE</small></div><section className="tp-panel tp-home-panel"><div className="tp-section-title"><Crown size={21}/><div><h2>Take your seat</h2><p>Play with 2–6 people at a private table</p></div></div><label className="tp-label">Display name</label><input className="tp-input" maxLength={24} value={name} onChange={e=>setName(e.target.value)}/><button className="tp-primary" disabled={busy||name.trim().length<2} onClick={()=>void create()}>Create a table <ArrowRight size={18}/></button><div className="tp-or">OR JOIN YOUR FRIENDS</div><input className="tp-input tp-code-input" maxLength={6} placeholder="ENTER 6-CHARACTER CODE" value={joinCode} onChange={e=>setJoinCode(e.target.value.toUpperCase())}/><button className="tp-secondary-button" disabled={busy||joinCode.length!==6||name.trim().length<2} onClick={()=>void join()}>Join table</button></section></>:<>
+   <div className="tp-room-bar"><div><small>PRIVATE TABLE</small><b>#{snap.code}</b></div><button onClick={()=>void copy()}><Copy size={15}/>{copied?"COPIED":"COPY CODE"}</button><div><small>ROUND</small><b>{snap.round||"—"}</b></div><button className="tp-leave" onClick={()=>void leave()} disabled={busy}><LogOut size={15}/></button></div>
+   <div className="tp-status-line"><span className={snap.phase==="betting"?"live":""}/>{snap.phase==="lobby"?"WAITING FOR PLAYERS":snap.phase==="settled"?"ROUND COMPLETE":snap.phase.toUpperCase()} · POT {money(snap.pot)}</div>
+   <section className="tp-table">
+    <div className="tp-table-top"><span>DEALER</span><b>{snap.players.find(p=>p.seat===snap.dealer_seat)?.name||"—"}</b><small>SEAT {snap.dealer_seat}</small></div>
+    <div className="tp-seats">{snap.players.map(p=><div key={p.user_id} className={"tp-seat "+(snap.turn_seat===p.seat&&snap.phase==="betting"?"active":"")+(p.user_id===uid?" yours":"")+(p.folded?" folded":"")}><div className="tp-seat-avatar">{p.seat===snap.dealer_seat?<Crown size={13}/>:<Users size={13}/>}</div><b>{p.name}{p.user_id===uid?" (YOU)":""}</b><small>{p.folded?"FOLDED":p.seen?"SEEN":p.connected?"ONLINE":"RECONNECTING"}</small><div className="tp-opponent-cards">{(p.cards||[]).slice(0,p.cards.length||3).map((card,i)=><CardFace key={i} card={p.user_id===uid||snap.phase==="settled"?card:{hidden:true}} small/>)}</div><small>BET {money(p.bet_total)}</small></div>)}</div>
+    <div className="tp-pot"><div className="tp-pot-glow"/><span>♠</span><b>{money(snap.pot)}</b><small>CHIPS IN POT</small></div>
+    <div className="tp-game-meta"><span>{variationName}</span><span>BOOT {money(snap.boot)}</span><span>STAKE {money(snap.current_bet)}</span></div>
+   </section>
+   {isWaiting&&<section className="tp-panel tp-round-panel">
+    {snap.phase==="settled"?<div className="tp-winner"><Crown size={24}/><b>{winner?.name||"Winner"} wins {money(snap.pot)} chips</b><small>Dealer moves clockwise to {nextDealer?.name||"the next player"}.</small></div>:<><div className="tp-section-title"><Dices size={21}/><div><h2>Choose this round's variation</h2><p>Only the dealer starts the next hand</p></div></div><div className="tp-variation-grid">{variations.map(v=><button key={v[0]} className={"tp-variation "+(variation===v[0]?"selected":"")} onClick={()=>setVariation(v[0])}><b>{v[1]}</b><small>{v[2]}</small>{variation===v[0]&&<Check size={14}/>}</button>)}</div>{variation==="display"&&<div className="tp-count-row">{[1,2,3,4,5].map(n=><button className={displayCount===n?"active":""} key={n} onClick={()=>setDisplayCount(n)}>{n}</button>)}</div>}</>}
+    <button className="tp-primary" disabled={busy||!isDealer||snap.players.length<2} onClick={()=>void start()}>{snap.phase==="settled"?"Start next round":"Deal cards"} <Play size={17}/></button>{!isDealer&&<p className="tp-helper">Waiting for the dealer to start. Dealer rotates after each completed round.</p>}
    </section>}
-   {step===2&&<section className="tp-panel tp-config-panel">
-    <div className="tp-config-heading"><button className="tp-back-inline" onClick={()=>setStep(1)}><ArrowLeft size={16}/> Variations</button><span>ROUND SETUP</span></div>
-    <div className="tp-variation-pill"><Crown size={16}/>{chosen.name}</div>
-    {variation==="assume"?<div className="tp-assume-config">
-      <div className="tp-section-title"><Layers size={21}/><div><h2>Assume the Third</h2><p>Choose your own assumed card</p></div></div>
-      <div className="tp-deal-preview"><PlayingCard rank="A" suit="S"/><PlayingCard rank="K" suit="D"/><div className="tp-assumed-placeholder"><span>?</span><small>YOUR 3RD</small></div></div>
-      <p className="tp-helper">You receive two cards. Select both the rank and suit of your assumed third card.</p>
-      <label className="tp-label">Choose rank</label><div className="tp-rank-scroller">{ranks.map(r=><button key={r} onClick={()=>setAssumedRank(r)} className={assumedRank===r?"active":""}>{r}</button>)}</div>
-      <label className="tp-label">Choose suit</label><div className="tp-suit-grid">{suits.map(s=><button key={s.id} onClick={()=>setAssumedSuit(s.id)} className={`${assumedSuit===s.id?"active":""} ${s.id==="H"||s.id==="D"?"red":""}`}><b>{s.symbol}</b><span>{s.name}</span></button>)}</div>
-      <div className="tp-assumed-result"><span>YOUR ASSUMED CARD</span><PlayingCard rank={assumedRank} suit={assumedSuit}/><b>{assumedRank}{suits.find(s=>s.id===assumedSuit)?.symbol}</b></div>
-      <button className="tp-primary" onClick={()=>setStep(3)}>Confirm Assumed Card <ArrowRight size={18}/></button>
-    </div>:variation==="display"?<div className="tp-display-config">
-      <div className="tp-section-title"><Eye size={21}/><div><h2>Display Cards Joker</h2><p>Choose how many random cards are revealed</p></div></div>
-      <div className="tp-count-row">{[1,2,3,4,5].map(n=><button key={n} onClick={()=>setDisplayCount(n)} className={displayCount===n?"active":""}>{n}</button>)}</div>
-      <div className="tp-joker-preview-title">RANDOM DISPLAY CARDS <b>{displayCount}</b></div>
-      <div className={`tp-joker-cards count-${displayCount}`}>{randomCards.slice(0,displayCount).map((c,i)=><PlayingCard key={i} rank={c.rank} suit={c.suit}/>)}</div>
-      <p className="tp-helper">The cards are selected randomly. All cards matching the displayed ranks become jokers for this round.</p>
-      <button className="tp-secondary-button" onClick={drawDisplayCards}><RotateCcw size={16}/> Shuffle display cards</button>
-      <button className="tp-primary" onClick={()=>setStep(3)}>Confirm {displayCount} Display Cards <ArrowRight size={18}/></button>
-    </div>:<div className="tp-basic-config">
-      <div className="tp-section-title"><Check size={21}/><div><h2>{chosen.name}</h2><p>{chosen.detail}</p></div></div>
-      {variation==="discard"&&<div className="tp-info-callout">Each player gets 4 cards and discards 1 before the hand begins.</div>}
-      <div className="tp-rule-summary"><div><Users/> <span>Players</span><b>2–6</b></div><div><Coins/> <span>Initial boot</span><b>100 chips</b></div><div><Eye/> <span>Initial blind / chaal</span><b>100 / 200</b></div></div>
-      <button className="tp-primary" onClick={()=>setStep(3)}>Confirm Variation <ArrowRight size={18}/></button>
-    </div>}
+   {snap.phase==="betting"&&me&&!me.folded&&<section className="tp-panel tp-action-panel">
+    {snap.variation==="discard"&&myCards.length===4&&<div className="tp-special-action"><h3>Discard one card</h3><p>Select the card you want to throw away, then confirm.</p><div className="tp-hand">{myCards.map((c,i)=><CardFace key={i} card={c} selected={selectedDiscard===i} onClick={()=>setSelectedDiscard(i)}/>)}</div><button className="tp-secondary-button" disabled={busy||selectedDiscard===null} onClick={()=>{void action("discard",{p_amount:selectedDiscard});setSelectedDiscard(null)}}>Discard selected card</button></div>}
+    {snap.variation==="assume"&&!me.assumed_card&&<div className="tp-special-action"><h3>Assume your third card</h3><p>You were dealt two cards. Choose the third card you want to assume.</p><div className="tp-select-row"><select value={assumedRank} onChange={e=>setAssumedRank(e.target.value)}>{ranks.map(r=><option key={r}>{r}</option>)}</select><select value={assumedSuit} onChange={e=>setAssumedSuit(e.target.value)}>{suits.map(s=><option key={s.id} value={s.id}>{s.symbol} {s.name}</option>)}</select></div><button className="tp-secondary-button" disabled={busy} onClick={()=>void action("assume",{p_assumed:{rank:assumedRank,suit:assumedSuit}})}>Lock assumed card</button></div>}
+    <div className="tp-turn-banner">{isTurn?<><span className="tp-turn-dot"/> YOUR TURN</>:<>WAITING FOR {snap.players.find(p=>p.seat===snap.turn_seat)?.name||"PLAYER"}</>}</div>
+    <div className="tp-actions-grid"><button disabled={busy||!isTurn} onClick={()=>void action("blind")}><EyeOff/><b>BLIND</b><small>{money(snap.current_bet)}</small></button><button disabled={busy||!isTurn} onClick={()=>void action("chaal")}><Eye/><b>CHAAL</b><small>{money(snap.current_bet*2)}</small></button><button disabled={busy||!isTurn} onClick={()=>void action("see")}><Eye/><b>SEE CARDS</b><small>FREE</small></button><button className="fold" disabled={busy||!isTurn} onClick={()=>void action("fold")}><LogOut/><b>FOLD</b><small>LEAVE HAND</small></button></div>
+    {live.length===2&&<button className="tp-show-button" disabled={busy||!isTurn} onClick={()=>void action("show")}>SHOW HAND · {money(me.seen?snap.current_bet*2:snap.current_bet)}</button>}
+    <div className="tp-your-hand"><div><span>YOUR CARDS</span>{me.seen&&<small>SEEN</small>}</div><div className="tp-hand">{myCards.map((c,i)=><CardFace key={i} card={c}/>) }{me.assumed_card&&<CardFace card={me.assumed_card}/>}</div>{snap.variation==="display"&&<p className="tp-helper">Jokers: {String((snap.variation_config.joker_ranks as string[]||[]).join(", "))}</p>}</div>
    </section>}
-   {step===3&&<section className="tp-panel tp-confirm-panel">
-    <div className="tp-confirm-icon"><Check size={30}/></div><p className="tp-kicker">ROUND VARIATION CONFIRMED</p><h2>{chosen.name}</h2><p className="tp-confirm-copy">{chosen.detail}</p>
-    {variation==="assume"&&<div className="tp-final-card"><span>Your assumed third card</span><PlayingCard rank={assumedRank} suit={assumedSuit}/></div>}
-    {variation==="display"&&<div className="tp-joker-cards final-cards">{randomCards.slice(0,displayCount).map((c,i)=><PlayingCard key={i} rank={c.rank} suit={c.suit}/>)}</div>}
-    <div className="tp-rule-summary"><div><Users/><span>Seats</span><b>6 fixed seats</b></div><div><Coins/><span>Boot</span><b>100 chips / player</b></div><div><Eye/><span>Blind / Chaal</span><b>100 / 200</b></div></div>
-    <p className="tp-demo-note">This is the variation setup UI preview. Multiplayer dealing, betting and round settlement will be connected in the gameplay implementation.</p>
-    <button className="tp-primary" onClick={()=>{setStep(1);}}>Done <Check size={18}/></button>
-   </section>}
-   <footer className="tp-footer">KARDEN · TEEN PATTI · PLAY THE TABLE</footer>
-  </div>
- </main>;
+   {snap.phase==="settled"&&<div className="tp-settled-info"><b>ROUND FINISHED</b><p>Winner: {winner?.name||"—"} · {money(snap.pot)} chips awarded</p></div>}
+  </>}
+  {error&&<p className="tp-error">{error}</p>}{notice&&<p className="tp-helper">{notice}</p>}
+  <footer className="tp-footer">KARDEN · TEEN PATTI · PLAY THE TABLE</footer>
+ </div></main>;
 }
