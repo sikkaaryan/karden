@@ -210,3 +210,21 @@
 .tp-discard-bet small{font-size:8px;color:#c5aa76;letter-spacing:.16em;font-weight:800}
 .tp-discard-bet b{font:700 18px Cinzel,Georgia,serif;color:#f4d18a}
 @media(max-width:390px){.tp-display-jokers{top:26%;padding:5px 7px}.tp-display-jokers .tp-real-card{width:28px;height:40px;font-size:12px}}
+
+
+/* Direct friend invitations */
+.tp-friends-panel{margin:12px 0}
+.tp-friends-panel .tp-section-title{display:flex;align-items:center;gap:10px}
+.tp-friends-panel .tp-section-title>div{flex:1;min-width:0}
+.tp-friends-panel .tp-section-title h2{font-size:12px}
+.tp-friends-panel .tp-section-title p{font-size:9px;color:#a99a7d;margin-top:3px}
+.tp-friends-panel .tp-section-title>button{min-height:34px;margin:0;padding:0 12px;font-size:9px}
+.tp-friends-list{display:flex;flex-direction:column;gap:7px;margin-top:12px}
+.tp-friend-row{display:flex;align-items:center;gap:8px;padding:9px;border:1px solid #b9955a33;border-radius:10px;background:#080e0a}
+.tp-friend-row b{flex:1;min-width:0;font-size:11px;color:#f1e4c8}
+.tp-friend-row small{font-size:8px;letter-spacing:.08em;color:#9e9277}
+.tp-friend-row button{min-height:30px;padding:0 11px;border:1px solid #d9b66c88;border-radius:8px;background:#392b16;color:#f5d58f;font-size:8px;font-weight:900;letter-spacing:.12em}
+.tp-friend-row button:disabled{opacity:.45}
+.tp-presence-dot{width:8px;height:8px;border-radius:50%;flex:none}
+.tp-presence-dot.online{background:#45d58b;box-shadow:0 0 8px #45d58b99}
+.tp-presence-dot.offline{background:#766e5d}
