@@ -16,6 +16,8 @@ create table if not exists karden_private.uno_state(
 alter table public.uno_rooms enable row level security;
 alter table public.uno_players enable row level security;
 alter table karden_private.uno_state enable row level security;
+revoke all on public.uno_rooms,public.uno_players from anon,authenticated;
+revoke all on karden_private.uno_state from anon,authenticated;
 revoke all on public.uno_rooms,public.uno_players,karden_private.uno_state from anon,authenticated;
 create or replace function karden_private.uno_deck() returns jsonb language plpgsql volatile set search_path='' as $$
 declare d jsonb:='[]'; c text; v text; n int; i int;
