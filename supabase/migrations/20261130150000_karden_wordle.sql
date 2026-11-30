@@ -28,24 +28,25 @@ revoke all on function karden_private.wordle_answer(date) from public,anon,authe
 
 create or replace function karden_private.wordle_feedback(g text,a text)
 returns text language plpgsql immutable security definer set search_path=''
-as $$
-declare outp text:=''; left_chars text[]:=array_fill('',array[5]); i int; j int;
+as $
+declare outp text:=''; remaining text:=a; i int; j int;
 begin
  for i in 1..5 loop
-  if substr(g,i,1)=substr(a,i,1) then left_chars[i]:='G'; else left_chars[i]:=''; end if;
+  if substr(g,i,1)=substr(a,i,1) then
+   outp:=outp||'G';
+   remaining:=overlay(remaining placing '.' from i for 1);
+  else outp:=outp||'B'; end if;
  end loop;
  for i in 1..5 loop
-  if left_chars[i]='G' then continue; end if;
-  for j in 1..5 loop
-   if substr(a,j,1)=substr(g,i,1) and (left_chars[j]='' or j=i) then
-    left_chars[i]:='Y'; left_chars[j]:=case when j=i then 'Y' else 'U' end; exit;
-   end if;
-  end loop;
-  if left_chars[i]='' then left_chars[i]:='B'; end if;
+  if substr(outp,i,1)='G' then continue; end if;
+  j:=position(substr(g,i,1) in remaining);
+  if j>0 then
+   outp:=overlay(outp placing 'Y' from i for 1);
+   remaining:=overlay(remaining placing '.' from j for 1);
+  end if;
  end loop;
- for i in 1..5 loop outp:=outp||case when left_chars[i]='U' then 'B' else left_chars[i] end; end loop;
  return outp;
-end $$;
+end $;
 revoke all on function karden_private.wordle_feedback(text,text) from public,anon,authenticated;
 
 create or replace function karden_private.karden_wordle_snapshot()
