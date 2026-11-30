@@ -15,7 +15,7 @@ revoke all on public.karden_wordle_daily from anon,authenticated;
 
 create or replace function karden_private.wordle_answer(p_date date)
 returns text language sql immutable security definer set search_path=''
-as $$
+as $function$
  select (array[
  'APPLE','BRAVE','CLOUD','DREAM','EARTH','FLAME','GRACE','HEART','JUICE','KNIFE',
  'LIGHT','MAGIC','NIGHT','OCEAN','PEACE','QUEEN','RIVER','SMILE','TIGER','WATER',
@@ -23,7 +23,7 @@ as $$
  'PLANT','QUIET','SHARP','STONE','TRAIN','VOICE','WATCH','BROWN','CROWN','FIELD',
  'GHOST','HAPPY','LASER','MONEY','NORTH','PRIDE','SHEEP','THINK','UNITY','WRITE'
  ])[((p_date-date '2026-01-01')%50)+1];
-$$;
+$function$;
 revoke all on function karden_private.wordle_answer(date) from public,anon,authenticated;
 
 create or replace function karden_private.wordle_feedback(g text,a text)
@@ -51,7 +51,7 @@ revoke all on function karden_private.wordle_feedback(text,text) from public,ano
 
 create or replace function karden_private.karden_wordle_snapshot()
 returns jsonb language plpgsql security definer set search_path=''
-as $$
+as $function$
 declare d date:=(now() at time zone 'Asia/Kolkata')::date; r public.karden_wordle_daily; a text;
 begin
  if auth.uid() is null then raise exception 'Guest session required'; end if;
@@ -61,16 +61,16 @@ begin
  'feedback',case when r.user_id is null then '[]'::jsonb else coalesce((select jsonb_agg(karden_private.wordle_feedback(g,a) order by n) from unnest(r.guesses) with ordinality x(g,n)),'[]'::jsonb) end,
  'solved',coalesce(r.solved,false),'finished',coalesce(r.solved,false) or coalesce(cardinality(r.guesses),0)>=6,
  'answer',case when coalesce(r.solved,false) or coalesce(cardinality(r.guesses),0)>=6 then a else null end);
-end $$;
+end $function$;
 revoke all on function karden_private.karden_wordle_snapshot() from public,anon;
 grant execute on function karden_private.karden_wordle_snapshot() to authenticated;
-create or replace function public.karden_wordle_snapshot() returns jsonb language sql set search_path='' as $$ select karden_private.karden_wordle_snapshot(); $$;
+create or replace function public.karden_wordle_snapshot() returns jsonb language sql set search_path='' as $function$ select karden_private.karden_wordle_snapshot(); $function$;
 revoke all on function public.karden_wordle_snapshot() from public,anon;
 grant execute on function public.karden_wordle_snapshot() to authenticated;
 
 create or replace function karden_private.karden_wordle_guess(p_guess text)
 returns jsonb language plpgsql security definer set search_path=''
-as $$
+as $function$
 declare d date:=(now() at time zone 'Asia/Kolkata')::date; a text; r public.karden_wordle_daily; nm text;
 begin
  if auth.uid() is null then raise exception 'Guest session required'; end if;
@@ -88,16 +88,16 @@ begin
  'feedback',(select jsonb_agg(karden_private.wordle_feedback(g,a) order by n) from unnest(r.guesses) with ordinality x(g,n)),
  'solved',r.solved,'finished',r.solved or cardinality(r.guesses)>=6,
  'answer',case when r.solved or cardinality(r.guesses)>=6 then a else null end);
-end $$;
+end $function$;
 revoke all on function karden_private.karden_wordle_guess(text) from public,anon;
 grant execute on function karden_private.karden_wordle_guess(text) to authenticated;
-create or replace function public.karden_wordle_guess(p_guess text) returns jsonb language sql set search_path='' as $$ select karden_private.karden_wordle_guess(p_guess); $$;
+create or replace function public.karden_wordle_guess(p_guess text) returns jsonb language sql set search_path='' as $function$ select karden_private.karden_wordle_guess(p_guess); $function$;
 revoke all on function public.karden_wordle_guess(text) from public,anon;
 grant execute on function public.karden_wordle_guess(text) to authenticated;
 
 create or replace function karden_private.karden_wordle_leaderboard(p_period text default 'all')
 returns jsonb language plpgsql security definer set search_path=''
-as $$
+as $function$
 declare d date:=(now() at time zone 'Asia/Kolkata')::date; res jsonb;
 begin
  if auth.uid() is null then raise exception 'Guest session required'; end if;
@@ -109,9 +109,9 @@ begin
   from (select user_id,max(display_name) display_name,count(*) games,count(*) filter(where solved) wins,round(avg(cardinality(guesses)) filter(where solved),2) avg_attempts from public.karden_wordle_daily group by user_id order by count(*) filter(where solved) desc,avg(cardinality(guesses)) filter(where solved) asc limit 100) q;
  else raise exception 'Invalid leaderboard period'; end if;
  return res;
-end $$;
+end $function$;
 revoke all on function karden_private.karden_wordle_leaderboard(text) from public,anon;
 grant execute on function karden_private.karden_wordle_leaderboard(text) to authenticated;
-create or replace function public.karden_wordle_leaderboard(p_period text default 'all') returns jsonb language sql set search_path='' as $$ select karden_private.karden_wordle_leaderboard(p_period); $$;
+create or replace function public.karden_wordle_leaderboard(p_period text default 'all') returns jsonb language sql set search_path='' as $function$ select karden_private.karden_wordle_leaderboard(p_period); $function$;
 revoke all on function public.karden_wordle_leaderboard(text) from public,anon;
 grant execute on function public.karden_wordle_leaderboard(text) to authenticated;
