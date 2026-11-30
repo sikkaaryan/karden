@@ -85,3 +85,21 @@
 .tp-settled-info{margin-top:13px;padding:13px;border:1px solid #d7b56b77;border-radius:13px;background:#15291b;text-align:center}.tp-settled-info b{color:#f2d28b;font:700 12px Cinzel,Georgia,serif}.tp-settled-info p{margin:4px 0 0;color:#d7c6a4;font-size:10px}
 .tp-error{margin:12px 0;padding:10px 12px;border:1px solid #9c443e88;border-radius:10px;background:#4c1e1b55;color:#ffb9ad;font-size:11px}
 @media(max-width:390px){.tp-room-bar{gap:5px;padding:8px}.tp-room-bar button{padding:8px 6px;font-size:7px}.tp-table{padding-left:6px;padding-right:6px}.tp-seats{gap:7px 4px}.tp-seat{padding:6px 2px}.tp-actions-grid{gap:4px}.tp-actions-grid button{min-height:74px}.tp-actions-grid button b{font-size:8px}.tp-real-card{width:55px;height:80px}.tp-hand{gap:6px}}
+
+
+/* Circular felt table with seats distributed around its perimeter */
+.tp-table{height:430px;min-height:430px;position:relative;overflow:visible;border-radius:50% / 47%;padding:0}
+.tp-table:before{inset:9px;border-radius:50% / 47%}
+.tp-table-top{position:absolute;z-index:2;top:5%;left:0;right:0;display:flex;gap:6px}
+.tp-seats{position:absolute;inset:0;display:block;margin:0;pointer-events:none}
+.tp-seat{position:absolute;width:29%;min-height:84px;padding:6px 3px;transform:translate(-50%,-50%);pointer-events:auto;z-index:2}
+.tp-seat-avatar{width:23px;height:23px}
+.tp-seat>b{font-size:9px}
+.tp-seat>small{font-size:6px}
+.tp-opponent-cards{height:24px}
+.tp-pot{position:absolute;z-index:1;top:50%;left:50%;transform:translate(-50%,-50%);margin:0;width:112px;height:84px}
+.tp-game-meta{position:absolute;left:8px;right:8px;bottom:7%;z-index:2;gap:8px;font-size:7px}
+.tp-wait-dealer{min-height:145px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;text-align:center;color:#e9cb87}
+.tp-wait-dealer b{font:700 17px Cinzel,Georgia,serif}
+.tp-wait-dealer small{max-width:250px;color:#b9a98a;font-size:10px;line-height:1.5}
+@media(max-width:390px){.tp-table{height:390px;min-height:390px}.tp-seat{width:30%;min-height:78px}.tp-pot{width:98px;height:75px}.tp-pot>b{font-size:17px}}
