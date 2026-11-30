@@ -8,6 +8,7 @@ import { toStoredAvatar } from "@/components/character-avatar";
 type Friend = { userId: string; name: string; avatar: string; friendCode: string };
 type FriendList = { friends: Friend[]; incoming: Friend[]; outgoing: Friend[] };
 type Profile = { friendCode: string };
+type TeenPattiInvite = { id:string; roomCode:string; inviterName:string; inviterAvatar:string; createdAt:string };
 
 export function ClubTools({ displayName, avatar }: { displayName: string; avatar: string }) {
   const [expanded, setExpanded] = useState(false);
@@ -17,6 +18,7 @@ export function ClubTools({ displayName, avatar }: { displayName: string; avatar
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [tableInvites, setTableInvites] = useState<TeenPattiInvite[]>([]);
 
   const load = useCallback(async () => {
     try {
@@ -44,6 +46,12 @@ export function ClubTools({ displayName, avatar }: { displayName: string; avatar
 
   useEffect(() => { if (!expanded) return; void load(); const poll = window.setInterval(() => void load(), 12000); return () => window.clearInterval(poll); }, [expanded, load]);
 
+
+  const loadTableInvites = useCallback(async () => {
+    try { const {data,error}=await supabase().rpc("teen_patti_invites"); if(!error)setTableInvites((data?.incoming||[]) as TeenPattiInvite[]); } catch {}
+  }, []);
+  useEffect(()=>{void loadTableInvites();const timer=window.setInterval(()=>void loadTableInvites(),7000);return()=>window.clearInterval(timer);},[loadTableInvites]);
+  async function respondTableInvite(id:string,accept:boolean){setBusy(true);setError("");try{const {data,error}=await supabase().rpc("teen_patti_respond_invite",{p_invite_id:id,p_accept:accept});if(error)throw error;setTableInvites(v=>v.filter(i=>i.id!==id));if(accept&&data?.roomCode)window.location.assign("/games/teen-patti?room="+data.roomCode);else setMessage("Invitation declined.");}catch(e){setError(e instanceof Error?e.message:"Could not respond to invitation.");}finally{setBusy(false);}}
 
   async function addFriend() {
     setBusy(true); setError(""); setMessage("");
@@ -99,9 +107,10 @@ export function ClubTools({ displayName, avatar }: { displayName: string; avatar
   return (
     <section className="panel w-full max-w-md mt-4">
       <button type="button" onClick={() => setExpanded((v) => !v)} className="w-full flex items-center justify-between p-4 text-left">
-        <span className="flex items-center gap-2 text-sm"><Users size={16} className="gold"/> Friends</span>
+        <span className="flex items-center gap-2 text-sm"><Users size={16} className="gold"/> Friends {tableInvites.length>0&&<span className="rounded-full bg-emerald-400/15 px-2 py-0.5 text-[10px] text-emerald-300">{tableInvites.length} invite{tableInvites.length===1?"":"s"}</span>}</span>
         <span className="gold text-xs">{expanded ? "Close" : "Open"}</span>
       </button>
+      {tableInvites.length>0&&<div className="mx-4 mb-3 rounded-xl border border-[#c9a96e]/30 bg-[#c9a96e]/[.06] p-3"><p className="eyebrow mb-2">Teen Patti invitations</p><div className="space-y-2">{tableInvites.map(invite=><div key={invite.id} className="flex items-center gap-2"><span className="min-w-0 flex-1 text-sm"><b>{invite.inviterName}</b> invited you to room <b>{invite.roomCode}</b></span><button type="button" disabled={busy} onClick={()=>void respondTableInvite(invite.id,true)} className="primary !px-3 !py-2 text-xs">Accept</button><button type="button" disabled={busy} onClick={()=>void respondTableInvite(invite.id,false)} className="secondary !px-2 !py-2 text-xs">Decline</button></div>)}</div></div>}
       {expanded && <div className="px-4 pb-4 space-y-4">
         <div className="rounded-xl border border-[var(--line)] bg-white/[.025] p-3">
           <p className="eyebrow mb-2">Your KARDEN friend code</p>
