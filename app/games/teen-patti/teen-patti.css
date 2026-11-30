@@ -193,3 +193,8 @@
 .tp-chat-compose input{flex:1;min-width:0;height:42px;padding:0 12px;border:1px solid #98744088;border-radius:11px;background:#080a08;color:#f5e6c8;font-size:11px;outline:none}
 .tp-chat-compose button{min-width:65px;border:1px solid #f1d18c;border-radius:11px;background:linear-gradient(135deg,#f3d58f,#ad7735);color:#1b1208;font-size:9px;font-weight:900;letter-spacing:.1em}
 .tp-chat-compose button:disabled{opacity:.4}
+
+
+.tp-discard-blind{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;padding:9px;border:1px solid #d2ad6866;border-radius:11px;background:#11170f}
+.tp-discard-blind .tp-secondary-button{min-height:39px;margin:0;padding:0 13px}
+.tp-discard-blind small{color:#c6b38d;font-size:8px;text-align:right}
