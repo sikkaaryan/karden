@@ -7,6 +7,9 @@ begin
  v := replace(v,
    $a$case when (s.user_id=u and (s.is_seen or t.phase='discard')) or t.phase='settled' then s.cards$a$,
    $b$case when (s.user_id=u and s.is_seen) or t.phase='settled' then s.cards$b$);
+ v := replace(v,
+   $a$jsonb_build_array(jsonb_build_object('hidden',true),jsonb_build_object('hidden',true),jsonb_build_object('hidden',true))$a$,
+   $b$(select coalesce(jsonb_agg(jsonb_build_object('hidden',true)), '[]'::jsonb) from generate_series(1,jsonb_array_length(s.cards)))$b$);
  execute v;
 
  v := pg_get_functiondef('karden_private.tp_action(text,text,bigint,jsonb)'::regprocedure);
