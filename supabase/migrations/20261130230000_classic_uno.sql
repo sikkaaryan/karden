@@ -103,7 +103,7 @@ begin
  select id,seat into pid,seatno from public.uno_players where room_id=r.id and user_id=auth.uid();
  if r.status<>'playing' or pid is null or pid<>r.current_player_id then raise exception 'Not your turn'; end if;
  select state into st from karden_private.uno_state where room_id=r.id for update;
- if st->>'unoPending' is not null then raise exception 'Call or challenge UNO before continuing'; end if; if st->>'pendingChallenge'='true' and st->>'challengeBy'=pid::text then raise exception 'Challenge or accept the Draw Four first'; end if; if st->>'pendingChallenge'='true' and st->>'challengeBy'=pid::text then raise exception 'Challenge or accept the Draw Four first'; end if;
+ if st->>'unoPending' is not null then st:=jsonb_set(st,'{unoPending}','null'::jsonb); end if; if st->>'pendingChallenge'='true' and st->>'challengeBy'=pid::text then raise exception 'Challenge or accept the Draw Four first'; end if; if st->>'pendingChallenge'='true' and st->>'challengeBy'=pid::text then raise exception 'Challenge or accept the Draw Four first'; end if;
  select ordinality-1,value->'hand' into idx,hand from jsonb_array_elements(st->'players') with ordinality where value->>'id'=pid::text;
  pile:=st->'drawPile'; discard:=st->'discardPile';
  if jsonb_array_length(pile)=0 then
@@ -130,7 +130,6 @@ begin
  if card is null then raise exception 'Card not in your hand'; end if;
  top:=st->'discardPile'->(jsonb_array_length(st->'discardPile')-1); active:=st->>'activeColor'; prev_active:=active;
  if st->>'drawnBy'=pid::text and st->>'drawnCard'<>p_card_id then raise exception 'You may only play the card you just drew'; end if; if card->>'color'<>'wild' and card->>'color'<>active and card->>'value'<>top->>'value' then raise exception 'Card does not match'; end if;
- if card->>'value'='Draw 4' and exists(select 1 from jsonb_array_elements(hand) x where x->>'color'=active and x->>'color'<>'wild') then raise exception 'Wild Draw Four is only legal when you have no matching colour'; end if;
  select coalesce(jsonb_agg(x),'[]') into hand from jsonb_array_elements(hand) x where x->>'id'<>p_card_id;
  my_count:=jsonb_array_length(hand); st:=jsonb_set(st,array['players',idx::text,'hand'],hand); st:=jsonb_set(st,'{discardPile}',(st->'discardPile')||jsonb_build_array(card)); st:=st-'drawnBy'-'drawnCard';
  v:=card->>'value'; dir:=coalesce((st->>'direction')::int,1);
@@ -163,7 +162,7 @@ begin
  if my_count=1 then st:=jsonb_set(st,'{unoPending}',to_jsonb(pid::text)); else st:=jsonb_set(st,'{unoPending}','null'::jsonb); end if;
  st:=jsonb_set(st,'{lastAction}',to_jsonb('Card played'::text));
  update karden_private.uno_state set state=st where room_id=r.id;
- update public.uno_rooms set current_player_id=case when st->>'unoPending'=pid::text then pid else nextid end,updated_at=now() where id=r.id and status='playing';
+ update public.uno_rooms set current_player_id=nextid,updated_at=now() where id=r.id and status='playing';
  return jsonb_build_object('played',true);
 end $$;
 create or replace function public.uno_call(p_code text) returns jsonb language plpgsql security definer set search_path='' as $$
@@ -224,7 +223,7 @@ begin
   st:=jsonb_set(st,array['players',idx::text,'hand'],hand);st:=jsonb_set(st,'{drawPile}',pile);
   nextid:=karden_private.uno_advance(r.id,seatno,coalesce((st->>'direction')::int,1));st:=jsonb_set(st,'{lastAction}',to_jsonb('Challenge failed — draw six'::text));
  end if;
- st:=st-'pendingChallenge'-'challengeBy'-'wildFourPlayer'-'wildFourHadColor';
+ st:=st-'pendingChallenge'-'challengeBy'-'wildFourPlayer'-'wildFourHadColor'; st:=jsonb_set(st,'{unoPending}','null'::jsonb);
  update karden_private.uno_state set state=st where room_id=r.id; update public.uno_rooms set current_player_id=nextid where id=r.id;
  return jsonb_build_object('challenged',true);
 end $$;
