@@ -1,0 +1,1 @@
+create index if not exists teen_patti_chat_user_created_idx on public.teen_patti_chat(user_id,created_at desc);
