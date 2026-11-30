@@ -276,7 +276,6 @@ begin
  st:=jsonb_set(st,'{lastAction}',to_jsonb('Draw Four accepted — four cards'::text));
  update karden_private.uno_state set state=st where room_id=r.id;
  nxt:=karden_private.uno_advance(r.id,seatno,coalesce((st->>'direction')::int,1));
- nxt:=karden_private.uno_advance(r.id,(select seat from public.uno_players where id=nxt),coalesce((st->>'direction')::int,1));
  update public.uno_rooms set current_player_id=nxt where id=r.id;
  return jsonb_build_object('accepted',true);
 end $$;
