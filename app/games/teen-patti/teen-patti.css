@@ -198,3 +198,15 @@
 .tp-discard-blind{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;padding:9px;border:1px solid #d2ad6866;border-radius:11px;background:#11170f}
 .tp-discard-blind .tp-secondary-button{min-height:39px;margin:0;padding:0 13px}
 .tp-discard-blind small{color:#c6b38d;font-size:8px;text-align:right}
+
+/* Table-centred display jokers and raised blind controls */
+.tp-display-jokers{position:absolute;z-index:5;left:50%;top:27%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:5px;padding:7px 10px;border:1px solid #e4c47799;border-radius:12px;background:linear-gradient(145deg,#1c2e20ee,#080d09ee);box-shadow:0 0 18px #d9b45a44;pointer-events:none}
+.tp-display-jokers>small{font-size:7px;font-weight:900;letter-spacing:.18em;color:#f4d58f}
+.tp-display-jokers>div{display:flex;justify-content:center;gap:4px}
+.tp-display-jokers .tp-real-card{width:33px;height:47px;padding:4px;font-size:14px;border-radius:5px}
+.tp-display-jokers .tp-real-card span{font-size:15px}
+.tp-discard-bet{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;padding:9px 11px;border:1px solid #c9a15f77;border-radius:12px;background:linear-gradient(120deg,#241b10,#0c100c)}
+.tp-discard-bet>div:first-child{display:flex;flex-direction:column;gap:3px}
+.tp-discard-bet small{font-size:8px;color:#c5aa76;letter-spacing:.16em;font-weight:800}
+.tp-discard-bet b{font:700 18px Cinzel,Georgia,serif;color:#f4d18a}
+@media(max-width:390px){.tp-display-jokers{top:26%;padding:5px 7px}.tp-display-jokers .tp-real-card{width:28px;height:40px;font-size:12px}}
