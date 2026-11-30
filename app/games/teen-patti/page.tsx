@@ -5,7 +5,7 @@ import {ArrowLeft,ArrowRight,Shuffle,Crown,Dices,Check,Users,Coins,Eye,Copy,LogO
 import {ensureGuest,supabase} from "@/lib/supabase";
 import "./teen-patti.css";
 
-type Card={rank:string;suit:string;hidden?:boolean};
+type Card={rank?:string;suit?:string;hidden?:boolean};
 type Player={user_id:string;seat:number;name:string;avatar:string;cards:Card[];assumed_card:Card|null;seen:boolean;folded:boolean;connected:boolean;bet_total:number};
 type Snap={id:string;code:string;status:string;phase:string;variation:string;variation_config:Record<string,unknown>;dealer_seat:number;turn_seat:number|null;round:number;boot:number;current_bet:number;pot:number;winner_id:string|null;players:Player[];balance:number;my_seat:number;is_dealer:boolean};
 const variations=[["classic","Classic","Standard three-card Teen Patti"],["ak47","AK47","A, K, 4 and 7 are jokers"],["1942","1942 Love","A, 9, 4, 2 and all Hearts are jokers"],["discard","4 Cards · Discard One","Deal four cards, discard one"],["assume","Assume the Third","Two dealt cards plus one assumed card"],["muflis","Muflis","Lowest-ranked hand wins"],["highest","Highest Card Joker","Your highest rank becomes joker"],["lowest","Lowest Set Joker","Your lowest rank becomes joker"],["display","Display Cards Joker","Reveal 1–5 cards; matching ranks are jokers"]] as const;
