@@ -103,3 +103,45 @@
 .tp-wait-dealer b{font:700 17px Cinzel,Georgia,serif}
 .tp-wait-dealer small{max-width:250px;color:#b9a98a;font-size:10px;line-height:1.5}
 @media(max-width:390px){.tp-table{height:390px;min-height:390px}.tp-seat{width:30%;min-height:78px}.tp-pot{width:98px;height:75px}.tp-pot>b{font-size:17px}}
+
+
+/* Teen Patti Stage 1 — premium room creation */
+.tp-create-hero{text-align:center;padding:22px 0 15px;position:relative}
+.tp-create-cards{height:62px;display:flex;align-items:center;justify-content:center}
+.tp-create-cards span{width:43px;height:58px;display:grid;place-items:center;margin:0 -6px;border:1px solid #e8d9bd;border-radius:7px;background:linear-gradient(145deg,#fff9e9,#d9c9a9);color:#1b1712;font:700 23px Georgia;box-shadow:0 7px 18px #0009;transform:rotate(-14deg)}
+.tp-create-cards span:nth-child(2){transform:translateY(-7px) rotate(0);color:#a52828;z-index:1}
+.tp-create-cards span:nth-child(3){transform:rotate(14deg);color:#a52828}
+.tp-create-kicker{margin-top:12px;color:#c99b50;font-size:8px;font-weight:800;letter-spacing:.3em}
+.tp-create-hero h1{margin:3px 0 2px;color:#f4dca6;font:800 clamp(29px,8vw,38px) Cinzel,Georgia,serif;letter-spacing:.07em;text-shadow:0 3px 22px #d49c4655}
+.tp-create-hero p{margin:4px 0 0;color:#d4c3a4;font-size:11px}
+.tp-entry-tabs{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:4px;margin:7px 0 12px;border:1px solid #c69a4d66;border-radius:999px;background:#080907;box-shadow:inset 0 1px 7px #000}
+.tp-entry-tabs button{height:39px;border-radius:999px;color:#e9dfca;font-size:12px;font-weight:700}
+.tp-entry-tabs button.active{background:linear-gradient(135deg,#ffe4a1,#c18b3c);color:#1a1208;box-shadow:0 3px 13px #e0a84355,inset 0 1px #fff9}
+.tp-create-panel{padding:15px 12px 13px;border:1px solid #a77d43a8;border-radius:19px;background:linear-gradient(145deg,#1c1710f5,#080907 78%);box-shadow:inset 0 1px #fff2,0 16px 36px #0009}
+.tp-create-section-head{display:flex;align-items:center;gap:9px;color:#e8bf69}
+.tp-create-section-head>div{display:flex;flex-direction:column;gap:2px}
+.tp-create-section-head b{font:700 13px Cinzel,Georgia,serif;color:#f3dfb8}
+.tp-create-section-head small{font-size:9px;color:#bca982}
+.tp-create-random{width:100%;display:flex;align-items:center;gap:10px;margin:11px 0 9px;padding:10px 12px;border:1px solid #e7b75d;border-radius:13px;background:linear-gradient(105deg,#503317,#24170d 60%,#110e09);color:#f8e7c4;text-align:left;box-shadow:0 0 17px #d59c3b30,inset 0 1px #fff3}
+.tp-create-random>span:nth-child(2){flex:1;display:flex;flex-direction:column;gap:2px}
+.tp-create-random b{font:700 13px Cinzel,Georgia,serif}
+.tp-create-random small{font-size:9px;color:#d0b88d}
+.tp-create-icon{width:39px;height:39px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(145deg,#ffe5a6,#b77a2d);color:#1a1208;font-size:26px}
+.tp-create-random>svg{color:#f5d28b}
+.tp-create-variation-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.tp-create-variation-grid button{min-height:73px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:7px 4px;border:1px solid #87643a80;border-radius:12px;background:linear-gradient(145deg,#1a1711,#090a08);color:#eee2cb;text-align:center}
+.tp-create-variation-grid button.selected{border-color:#f3c56b;background:linear-gradient(145deg,#553718,#21160d);box-shadow:0 0 0 1px #f0c16a66,0 0 16px #d49c3b35}
+.tp-create-variation-icon{height:25px;display:grid;place-items:center;color:#f2d28a;font:700 17px Georgia,serif;letter-spacing:.03em}
+.tp-create-variation-grid button b{font-size:9px;line-height:1.15;font-weight:700}
+.tp-create-display-count{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding:9px 10px;border:1px solid #9e794650;border-radius:11px;color:#e6d4b1;font-size:10px}
+.tp-create-display-count>div{display:flex;gap:5px}
+.tp-create-display-count button{width:29px;height:29px;border:1px solid #9c7847;border-radius:8px;color:#f3e5c8;background:#14110c}
+.tp-create-display-count button.active{background:linear-gradient(145deg,#f5d68f,#b77d35);color:#171006;border-color:#ffe4a0}
+.tp-settings-head{margin:15px 0 10px;padding-top:13px;border-top:1px solid #c69a4d33}
+.tp-create-label{display:block;margin:0 0 6px 2px;color:#cdb98f;font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.tp-create-name{width:100%;height:43px;padding:0 13px;border:1px solid #9e79466b;border-radius:11px;outline:none;background:#080907;color:#fff0d0;font-size:13px}
+.tp-create-name:focus{border-color:#e5b75e;box-shadow:0 0 0 2px #e5b75e22}
+.tp-create-code{text-align:center;font-weight:800;letter-spacing:.22em}
+.tp-create-submit{width:100%;height:49px;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;border:1px solid #ffe3a0;border-radius:999px;background:linear-gradient(135deg,#ffe6a5 0%,#e7b653 45%,#b87b2d 100%);color:#1a1106;font-size:14px;font-weight:900;box-shadow:inset 0 1px #fff9,0 6px 20px #d49a3b44}
+.tp-create-submit:disabled{opacity:.45;filter:grayscale(.5)}
+@media(max-width:390px){.tp-shell{padding-left:11px;padding-right:11px}.tp-create-hero{padding-top:15px}.tp-create-panel{padding:13px 10px}.tp-create-variation-grid{gap:5px}.tp-create-variation-grid button{min-height:68px}.tp-create-variation-grid button b{font-size:8px}.tp-create-icon{width:35px;height:35px}}
