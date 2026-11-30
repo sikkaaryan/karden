@@ -1,0 +1,91 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowLeft, Copy, RotateCcw, Share2, ShieldCheck, Users, Timer, Check } from "lucide-react";
+import { ensureGuest, supabase } from "@/lib/supabase";
+import "./rock-paper-scissors.css";
+
+type Choice = "rock" | "paper" | "scissors";
+type Match = {
+  id:string; code:string; hostId:string; player1Name:string; player2Id:string|null; player2Name:string|null;
+  status:"waiting"|"playing"|"finished"; roundNumber:number; player1Score:number; player2Score:number;
+  myChoice:Choice|null; opponentLocked:boolean; opponentChoice:Choice|null;
+  player1Choice:Choice|null; player2Choice:Choice|null; roundDeadline:string|null;
+  roundWinner:string|null; roundResult:string|null; winnerId:string|null; rematchVotes:string[]; myId:string;
+};
+const choices:{id:Choice;label:string;symbol:string;beats:Choice;hint:string}[]=[
+ {id:"rock",label:"ROCK",symbol:"✊",beats:"scissors",hint:"Crushes scissors"},
+ {id:"paper",label:"PAPER",symbol:"✋",beats:"rock",hint:"Covers rock"},
+ {id:"scissors",label:"SCISSORS",symbol:"✌️",beats:"paper",hint:"Cuts paper"},
+];
+
+export default function RockPaperScissorsPage(){
+ const [name,setName]=useState("Player"),[uid,setUid]=useState(""),[joinCode,setJoinCode]=useState("");
+ const [match,setMatch]=useState<Match|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
+ const [copied,setCopied]=useState(false),[now,setNow]=useState(Date.now());
+ const matchRef=useRef<Match|null>(null);
+ useEffect(()=>{matchRef.current=match},[match]);
+ const refresh=useCallback(async(code:string)=>{
+  const {data,error}=await supabase().rpc("karden_game5_snapshot",{p_code:code});
+  if(error)throw error;setMatch(data as Match);
+ },[]);
+ useEffect(()=>{let live=true;void(async()=>{try{const user=await ensureGuest();if(!live)return;setUid(user.id);
+  const {data,error}=await supabase().rpc("karden_my_profile");if(error)throw error;
+  if(live&&data?.displayName)setName(data.displayName);
+ }catch(e){if(live)setError(e instanceof Error?e.message:"Could not connect to KARDEN.");}})();return()=>{live=false}},[]);
+ useEffect(()=>{const t=window.setInterval(()=>setNow(Date.now()),200);return()=>window.clearInterval(t)},[]);
+ useEffect(()=>{if(!match?.code)return;const code=match.code;const poll=window.setInterval(()=>{void refresh(code).catch(e=>setError(e.message))},1100);return()=>window.clearInterval(poll)},[match?.code,refresh]);
+ const run=async(fn:string,args:Record<string,unknown>)=>{setBusy(true);setError("");try{const {data,error}=await supabase().rpc(fn,args);if(error)throw error;if(data?.code)await refresh(data.code);else if(match?.code)await refresh(match.code);return data}catch(e){setError(e instanceof Error?e.message:"Action could not be completed.");return null}finally{setBusy(false)}};
+ const create=async()=>{const r=await run("karden_game5_create",{p_name:name.trim()});if(r?.code)await refresh(r.code)};
+ const join=async()=>{const r=await run("karden_game5_join",{p_code:joinCode.trim().toUpperCase(),p_name:name.trim()});if(r?.code)await refresh(r.code)};
+ const pick=(choice:Choice)=>{if(match&&!match.myChoice&&match.status==="playing")void run("karden_game5_pick",{p_code:match.code,p_choice:choice})};
+ const rematch=()=>{if(match)void run("karden_game5_rematch",{p_code:match.code})};
+ const copy=async()=>{if(!match)return;try{await navigator.clipboard.writeText(match.code);setCopied(true);window.setTimeout(()=>setCopied(false),1500)}catch{setError("Clipboard unavailable. Share the code manually.")}};
+ const isHost=!!match&&match.hostId===uid;
+ const myScore=match?(isHost?match.player1Score:match.player2Score):0;
+ const theirScore=match?(isHost?match.player2Score:match.player1Score):0;
+ const opponent=match?(isHost?match.player2Name:match.player1Name)||"Waiting for player":"";
+ const remaining=match?.roundDeadline?Math.max(0,Math.ceil((new Date(match.roundDeadline).getTime()-now)/1000)):15;
+ const myRevealed=match?(isHost?match.player1Choice:match.player2Choice):null;
+ const theirRevealed=match?(isHost?match.player2Choice:match.player1Choice):null;
+ const bothRevealed=!!myRevealed&&!!theirRevealed;
+ const myWon=!!match?.roundWinner&&match.roundWinner===uid;
+ const voted=!!match?.rematchVotes.includes(uid);
+ const choiceLabel=(c:Choice|null)=>choices.find(x=>x.id===c)?.label||"—";
+ return <main className="rps-page"><div className="rps-shell">
+  <header className="rps-header"><Link href="/" className="rps-back" aria-label="Back to KARDEN"><ArrowLeft size={19}/></Link><Link href="/" className="rps-brand"><span>♠</span>KARDEN</Link><span className="rps-tag">MINI GAME 05</span></header>
+  {!match?<section className="rps-lobby">
+   <div className="rps-emblem"><span>✊</span><i>VS</i><b>✌️</b></div><p className="rps-eyebrow">TWO PLAYER SHOWDOWN</p><h1>Rock Paper Scissors</h1><p className="rps-sub">Read your rival. Lock your move. Reveal together.</p>
+   <div className="rps-panel"><label htmlFor="rps-name">YOUR DISPLAY NAME</label><input id="rps-name" value={name} maxLength={24} onChange={e=>setName(e.target.value)} placeholder="Your name"/>
+    <button className="rps-primary" disabled={busy||!name.trim()||name.trim()==="Player"} onClick={()=>void create()}>{busy?"CREATING…":"CREATE A MATCH"} <span>↗</span></button>
+    <div className="rps-or"><i/> OR JOIN A FRIEND <i/></div><div className="rps-join"><input aria-label="Room code" value={joinCode} onChange={e=>setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6))} maxLength={6} placeholder="6-CHAR CODE"/><button disabled={busy||joinCode.length!==6||!name.trim()} onClick={()=>void join()}>JOIN</button></div>
+    <p className="rps-hint"><ShieldCheck size={13}/> Private room · Exactly two players · No leaderboard</p>
+   </div>{error&&<p className="rps-error" role="alert">{error}</p>}
+  </section>:<section className="rps-game">
+   <div className="rps-game-heading"><div><p className="rps-eyebrow">PRIVATE MATCH</p><h1>Rock Paper Scissors</h1></div><button className="rps-code" onClick={()=>void copy()}><small>ROOM CODE</small><b>{match.code}</b><span><Copy size={11}/>{copied?" COPIED":" COPY"}</span></button></div>
+   <div className="rps-scoreboard">
+    <div className="rps-player"><span className="rps-avatar">{isHost?"♠":"♦"}</span><b>{isHost?match.player1Name:match.player2Name||"You"}</b><small>YOU</small><strong>{myScore}</strong></div>
+    <div className="rps-score-mid"><span>ROUND</span><b>{Math.min(match.roundNumber,5)}<i>/5</i></b><small>FIRST TO 3</small></div>
+    <div className="rps-player opponent"><span className="rps-avatar">{isHost?"♦":"♠"}</span><b>{opponent}</b><small>{match.player2Id?"OPPONENT":"WAITING"}</small><strong>{theirScore}</strong></div>
+   </div>
+   {match.status==="waiting"?<div className="rps-wait"><div className="rps-wait-icon"><Users size={26}/></div><h2>Waiting for your opponent</h2><p>Share your room code. The 15-second rounds begin when your friend joins.</p><button onClick={()=>void copy()}><Share2 size={16}/>{copied?"CODE COPIED":"INVITE A FRIEND"}</button></div>:match.status==="finished"?<div className="rps-result">
+    <div className="rps-trophy">{match.winnerId===uid?"🏆":"✦"}</div><p className="rps-eyebrow">MATCH COMPLETE</p><h2>{match.winnerId===uid?"VICTORY":match.winnerId?"MATCH LOST":"IT'S A DRAW"}</h2><p>{match.winnerId===uid?"You won the best of five.":match.winnerId?opponent+" takes the match.":"Neither player reached three wins."}</p>
+    <div className="rps-final-score"><b>{myScore}</b><span>—</span><b>{theirScore}</b></div>
+    <button className="rps-primary" disabled={busy||voted} onClick={rematch}><RotateCcw size={16}/>{voted?"WAITING FOR OPPONENT":"REMATCH"}</button><p className="rps-rematch-note">{voted?"Your rematch vote is in.":"Both players must agree to start again."}</p><Link href="/" className="rps-back-home">BACK TO MINI GAMES</Link>
+   </div>:<div className="rps-round">
+    <div className="rps-round-top"><span>ROUND {match.roundNumber}</span><span className={remaining<=5?"urgent":""}><Timer size={14}/>{remaining}s</span></div>
+    {match.roundResult?<div className="rps-reveal">
+      <p className="rps-eyebrow">ROUND RESULT</p><h2>{match.roundResult}</h2>
+      <div className="rps-reveal-row"><div><span>{choices.find(c=>c.id===myRevealed)?.symbol||"✊"}</span><b>{choiceLabel(myRevealed)}</b><small>YOU</small></div><i>VS</i><div><span>{choices.find(c=>c.id===theirRevealed)?.symbol||"✊"}</span><b>{choiceLabel(theirRevealed)}</b><small>OPPONENT</small></div></div>
+      <p className="rps-next">Next round starts automatically</p>
+    </div>:<><div className="rps-status"><div className={match.myChoice?"locked":""}><span>{match.myChoice?"✓":"●"}</span><b>{match.myChoice?"YOUR MOVE LOCKED":"MAKE YOUR MOVE"}</b></div><div className={match.opponentLocked?"locked":""}><span>{match.opponentLocked?"✓":"●"}</span><b>{match.opponentLocked?"OPPONENT LOCKED":"OPPONENT CHOOSING"}</b></div></div>
+     <div className="rps-choice-title">{match.myChoice?"Your move is locked":"CHOOSE YOUR MOVE"}</div><div className="rps-choices">{choices.map(c=><button key={c.id} className={"rps-choice "+(match.myChoice===c.id?"selected":"")} disabled={busy||!!match.myChoice||remaining<=0} onClick={()=>pick(c.id)}><span>{c.symbol}</span><b>{c.label}</b><small>{c.hint}</small></button>)}</div>
+     <p className="rps-secret">Your choice stays hidden until both players lock in.</p>
+    </>}
+   </div>}
+   {error&&<p className="rps-error" role="alert">{error}</p>}
+  </section>}
+  <footer className="rps-footer">BEST OF 5 <i>·</i> 15 SECOND TIMER <i>·</i> NO LEADERBOARD</footer>
+ </div></main>;
+}
