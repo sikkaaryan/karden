@@ -28,7 +28,7 @@ revoke all on function karden_private.wordle_answer(date) from public,anon,authe
 
 create or replace function karden_private.wordle_feedback(g text,a text)
 returns text language plpgsql immutable security definer set search_path=''
-as $
+as $function$
 declare outp text:=''; remaining text:=a; i int; j int;
 begin
  for i in 1..5 loop
@@ -46,7 +46,7 @@ begin
   end if;
  end loop;
  return outp;
-end $;
+end $function$;
 revoke all on function karden_private.wordle_feedback(text,text) from public,anon,authenticated;
 
 create or replace function karden_private.karden_wordle_snapshot()
