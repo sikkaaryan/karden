@@ -2,7 +2,7 @@
 import {useEffect,useState} from "react";
 import {useRouter} from "next/navigation";
 import Link from "next/link";
-import {Crown,Bell,Gamepad2,Users,Trophy,UserRound,LockKeyhole,ArrowRight,Plus,Zap,ScanLine,Spade,Heart,Club,Diamond,Target,Dice5,Puzzle,CircleDot,Rocket} from "lucide-react";
+import {Crown,Bell,Gamepad2,Users,UserRound,LockKeyhole,ArrowRight,Plus,Zap,ScanLine,Spade,Heart,Club,Diamond,Target,Dice5,Puzzle,CircleDot,Rocket} from "lucide-react";
 import {supabase} from "@/lib/supabase";
 import {ClubTools} from "@/components/club-tools";
 import {CharacterAvatar,DEFAULT_AVATAR,toCharacterAvatar} from "@/components/character-avatar";
@@ -16,7 +16,7 @@ export default function Home(){
  const enter=()=>router.push("/games/karden");
  return <main className="karden-lobby min-h-screen overflow-hidden text-[#f1eee6]"><div className="karden-atmosphere"/><div className="relative mx-auto max-w-xl px-4 pb-8 pt-5 safe-area lobby-shell">
  <header className="lobby-header flex items-center justify-between pb-4"><Link href="/" className="flex items-center gap-2 text-[#d7bd83]"><span className="lobby-brand-icon"><Crown size={21}/></span><span className="serif text-2xl tracking-[.13em]">KARDEN</span></Link><div className="flex items-center gap-3"><button aria-label="Notifications" className="karden-icon"><Bell size={18}/></button><Link href="/profile" aria-label="Profile" className="karden-avatar"><CharacterAvatar avatar={avatar} name={displayName} size={38}/></Link></div></header>
- <nav className="karden-nav mt-4 grid grid-cols-4"><a className="active" href="#lobby"><Crown size={15}/>Lobby</a><a href="#games"><Gamepad2 size={15}/>Games</a><a href="#friends"><Users size={15}/>Friends</a><a href="#leaderboard"><Trophy size={15}/>Ranks</a></nav>
+ <nav className="karden-nav mt-4 grid grid-cols-4"><a className="active" href="#lobby"><Crown size={15}/>Lobby</a><a href="#games"><Gamepad2 size={15}/>Games</a><a href="#friends"><Users size={15}/>Friends</a><a href="#leaderboard">Ranks</a></nav>
  <section id="lobby" className="karden-hero lobby-hero"><p className="eyebrow">Welcome to</p><h1 className="serif">KARDEN</h1><p className="tracking-[.22em] text-[10px] text-[#d9cfbb]/70">MULTIPLAYER GAME CLUB</p><div className="hero-cards"><span>A♣</span><span className="red">A♥</span><span className="back"><Spade size={48}/></span><span>A♠</span><span className="red">A♦</span></div></section>
  {error&&<p className="mb-3 rounded-xl bg-red-400/10 p-3 text-xs text-red-200">{error}</p>}
  <section id="games" className="space-y-3"><button onClick={enter} className="karden-feature group w-full text-left"><span className="feature-tag"><Crown size={12}/> FEATURED</span><div className="feature-inner"><div className="feature-copy lobby-feature-copy"><h2 className="serif">KARDEN</h2><p>MULTIPLAYER CARD GAME</p><span className="gold-button">Play Now <ArrowRight size={16}/></span></div><div className="feature-cards lobby-feature-art"><span>K♠</span><span className="red">Q♥</span><span>A♠</span></div></div></button>
