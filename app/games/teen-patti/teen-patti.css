@@ -145,3 +145,26 @@
 .tp-create-submit{width:100%;height:49px;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;border:1px solid #ffe3a0;border-radius:999px;background:linear-gradient(135deg,#ffe6a5 0%,#e7b653 45%,#b87b2d 100%);color:#1a1106;font-size:14px;font-weight:900;box-shadow:inset 0 1px #fff9,0 6px 20px #d49a3b44}
 .tp-create-submit:disabled{opacity:.45;filter:grayscale(.5)}
 @media(max-width:390px){.tp-shell{padding-left:11px;padding-right:11px}.tp-create-hero{padding-top:15px}.tp-create-panel{padding:13px 10px}.tp-create-variation-grid{gap:5px}.tp-create-variation-grid button{min-height:68px}.tp-create-variation-grid button b{font-size:8px}.tp-create-icon{width:35px;height:35px}}
+
+
+/* Teen Patti gameplay corrections */
+.tp-table-meta{position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;z-index:auto!important;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:12px 4px 9px;padding:9px 10px;border:1px solid #c79e5a55;border-radius:11px;background:linear-gradient(90deg,#15130e,#21190f,#15130e);color:#e4ca91;font-size:8px;letter-spacing:.12em}
+.tp-table{margin-top:0}
+.tp-table-top{top:3.5%;font-size:7px;opacity:.88}
+.tp-seat{z-index:3}
+.tp-pot{z-index:1}
+.tp-bet-control{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;padding:11px 12px;border:1px solid #c9a15f77;border-radius:13px;background:linear-gradient(120deg,#241b10,#0c100c);box-shadow:inset 0 1px #fff1}
+.tp-bet-control>div:first-child{display:flex;flex-direction:column;gap:3px}
+.tp-bet-control small{color:#c5aa76;font-size:8px;letter-spacing:.16em;font-weight:800}
+.tp-bet-control b{color:#f4d18a;font:700 20px Cinzel,Georgia,serif}
+.tp-bet-control span{color:#968668;font-size:7px;letter-spacing:.12em}
+.tp-bet-stepper{display:flex;gap:7px}
+.tp-bet-stepper button{width:42px;height:42px;border:1px solid #d7b56f;border-radius:11px;background:linear-gradient(145deg,#533a1b,#21170d);color:#f5d58f;font-size:24px;font-weight:700;box-shadow:inset 0 1px #fff2}
+.tp-bet-stepper button:disabled{opacity:.3}
+.tp-actions-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tp-actions-grid button{min-height:79px}
+.tp-actions-grid button:nth-child(4){grid-column:auto}
+.tp-join-label{margin-top:14px}
+.tp-special-action .tp-secondary-button{min-height:44px}
+.tp-your-hand .tp-real-card{pointer-events:none}
+@media(max-width:390px){.tp-table-meta{gap:7px;font-size:7px;padding:8px 6px}.tp-bet-stepper button{width:38px;height:38px}.tp-actions-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.tp-actions-grid button{min-height:72px}}
