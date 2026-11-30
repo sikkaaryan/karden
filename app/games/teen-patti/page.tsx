@@ -1,8 +1,8 @@
 "use client";
 
-import {useMemo,useState} from "react";
+import {useState} from "react";
 import Link from "next/link";
-import {ArrowLeft,ArrowRight,Shuffle,Spade,Heart,Diamond,Club,Crown,Dices,Check,Users,Coins,Eye,Layers,RotateCcw} from "lucide-react";
+import {ArrowLeft,ArrowRight,Shuffle,Crown,Dices,Check,Users,Coins,Eye,Layers,RotateCcw} from "lucide-react";
 import "./teen-patti.css";
 
 type Variation={id:string;name:string;desc:string;detail:string};
