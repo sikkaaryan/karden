@@ -12,6 +12,8 @@ create table if not exists public.karden_game5_rooms (
  player2_score integer not null default 0 check(player2_score between 0 and 3),
  player1_choice text check(player1_choice in ('rock','paper','scissors')),
  player2_choice text check(player2_choice in ('rock','paper','scissors')),
+ player1_reveal text check(player1_reveal in ('rock','paper','scissors')),
+ player2_reveal text check(player2_reveal in ('rock','paper','scissors')),
  round_deadline timestamptz,
  round_winner uuid references auth.users(id) on delete set null,
  round_result text,
@@ -69,7 +71,7 @@ begin
  update public.karden_game5_rooms set
   player1_score=player1_score+case when v_winner=host_id then 1 else 0 end,
   player2_score=player2_score+case when v_winner=player2_id then 1 else 0 end,
-  round_winner=v_winner,round_result=v_result,
+  round_winner=v_winner,round_result=v_result,player1_reveal=r.player1_choice,player2_reveal=r.player2_choice,
   status=case when player1_score+case when v_winner=host_id then 1 else 0 end>=3
     or player2_score+case when v_winner=player2_id then 1 else 0 end>=3 then 'finished' else 'playing' end,
   winner_id=case when player1_score+case when v_winner=host_id then 1 else 0 end>=3 then host_id
@@ -100,9 +102,9 @@ begin
   'player2Id',r.player2_id,'player2Name',r.player2_name,'status',r.status,'roundNumber',r.round_number,
   'player1Score',r.player1_score,'player2Score',r.player2_score,
   'myChoice',mine,'opponentLocked',other is not null,
-  'opponentChoice',case when r.player1_choice is not null and r.player2_choice is not null or r.round_result is not null then other else null end,
-  'player1Choice',case when r.player1_choice is not null and r.player2_choice is not null or r.round_result is not null then r.player1_choice else null end,
-  'player2Choice',case when r.player1_choice is not null and r.player2_choice is not null or r.round_result is not null then r.player2_choice else null end,
+  'opponentChoice',case when r.round_result is not null then case when me=r.host_id then r.player2_reveal else r.player1_reveal end else null end,
+  'player1Choice',case when r.round_result is not null then r.player1_reveal else null end,
+  'player2Choice',case when r.round_result is not null then r.player2_reveal else null end,
   'roundDeadline',r.round_deadline,'roundWinner',r.round_winner,'roundResult',r.round_result,
   'winnerId',r.winner_id,'rematchVotes',to_jsonb(r.rematch_votes),'myId',me);
 end $$;
@@ -150,10 +152,10 @@ begin
  if now()>=r.round_deadline then perform karden_private.game5_resolve(r.id); raise exception 'Selection time expired'; end if;
  if auth.uid()=r.host_id then
   if r.player1_choice is not null then raise exception 'Your selection is already locked'; end if;
-  update public.karden_game5_rooms set player1_choice=p_choice,updated_at=now() where id=r.id;
+  update public.karden_game5_rooms set player1_choice=p_choice,round_result=null,player1_reveal=null,player2_reveal=null,updated_at=now() where id=r.id;
  elsif auth.uid()=r.player2_id then
   if r.player2_choice is not null then raise exception 'Your selection is already locked'; end if;
-  update public.karden_game5_rooms set player2_choice=p_choice,updated_at=now() where id=r.id;
+  update public.karden_game5_rooms set player2_choice=p_choice,round_result=null,player1_reveal=null,player2_reveal=null,updated_at=now() where id=r.id;
  else raise exception 'You are not a player in this match'; end if;
  select * into r from public.karden_game5_rooms where id=r.id;
  if r.player1_choice is not null and r.player2_choice is not null then perform karden_private.game5_resolve(r.id); end if;
