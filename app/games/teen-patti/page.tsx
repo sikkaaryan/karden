@@ -53,7 +53,7 @@ export default function TeenPattiPage(){
     {live.length===2&&<button className="tp-show-button" disabled={busy||!isTurn} onClick={()=>void action("show")}>SHOW HAND · {money(me.seen?snap.current_bet*2:snap.current_bet)}</button>}
     </>}
     {snap.phase==="discard"&&<p className="tp-helper">Every player must see their four cards and discard one before betting begins.</p>}
-    <div className="tp-your-hand"><div><span>YOUR CARDS</span>{me.seen&&<small>SEEN</small>}</div><div className="tp-hand">{myCards.map((card,i)=><CardFace key={i} card={card.hidden?card:me.seen||snap.phase==="settled"?card:{hidden:true}/>) }{me.assumed_card&&<CardFace card={me.assumed_card}/>}</div>{snap.variation==="display"&&<p className="tp-helper">Jokers: {String((snap.variation_config.joker_ranks as string[]||[]).join(", "))}</p>}</div>
+    <div className="tp-your-hand"><div><span>YOUR CARDS</span>{me.seen&&<small>SEEN</small>}</div><div className="tp-hand">{myCards.map((card,i)=><CardFace key={i} card={card.hidden?card:me.seen||snap.phase==="settled"?card:{hidden:true}}/>) }{me.assumed_card&&<CardFace card={me.assumed_card}/>}</div>{snap.variation==="display"&&<p className="tp-helper">Jokers: {String((snap.variation_config.joker_ranks as string[]||[]).join(", "))}</p>}</div>
    </section>}
    {snap.phase==="settled"&&<div className="tp-settled-info"><b>ROUND FINISHED</b><p>Winner: {winner?.name||"—"} · {money(snap.pot)} chips awarded</p></div>}
   </>}
