@@ -73,13 +73,13 @@ begin
   player2_score=player2_score+case when v_winner=player2_id then 1 else 0 end,
   round_winner=v_winner,round_result=v_result,player1_reveal=r.player1_choice,player2_reveal=r.player2_choice,
   status=case when player1_score+case when v_winner=host_id then 1 else 0 end>=3
-    or player2_score+case when v_winner=player2_id then 1 else 0 end>=3 then 'finished' else 'playing' end,
+    or player2_score+case when v_winner=player2_id then 1 else 0 end>=3 or round_number>=5 then 'finished' else 'playing' end,
   winner_id=case when player1_score+case when v_winner=host_id then 1 else 0 end>=3 then host_id
     when player2_score+case when v_winner=player2_id then 1 else 0 end>=3 then player2_id else null end,
   round_deadline=case when player1_score+case when v_winner=host_id then 1 else 0 end>=3
-    or player2_score+case when v_winner=player2_id then 1 else 0 end>=3 then null else now()+interval '15 seconds' end,
+    or player2_score+case when v_winner=player2_id then 1 else 0 end>=3 or round_number>=5 then null else now()+interval '15 seconds' end,
   round_number=case when player1_score+case when v_winner=host_id then 1 else 0 end>=3
-    or player2_score+case when v_winner=player2_id then 1 else 0 end>=3 then round_number else round_number+1 end,
+    or player2_score+case when v_winner=player2_id then 1 else 0 end>=3 or round_number>=5 then round_number else round_number+1 end,
   player1_choice=null,player2_choice=null,updated_at=now()
  where id=r.id;
 end $$;
