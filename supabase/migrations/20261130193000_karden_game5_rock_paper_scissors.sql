@@ -96,6 +96,9 @@ begin
  if me<>r.host_id and me is distinct from r.player2_id then raise exception 'You are not in this match'; end if;
  perform karden_private.game5_resolve(r.id);
  select * into r from public.karden_game5_rooms where id=r.id;
+ if r.status='playing' and r.round_result is not null and r.updated_at<now()-interval '2 seconds' then
+  update public.karden_game5_rooms set round_result=null,player1_reveal=null,player2_reveal=null,updated_at=now() where id=r.id returning * into r;
+ end if;
  mine:=case when me=r.host_id then r.player1_choice else r.player2_choice end;
  other:=case when me=r.host_id then r.player2_choice else r.player1_choice end;
  return jsonb_build_object('id',r.id,'code',r.code,'hostId',r.host_id,'player1Name',r.player1_name,
