@@ -798,3 +798,5 @@ button:not(:disabled):active{transform:scale(.975)}
  .karden-lobby .karden-action,.karden-lobby .karden-create{font-size:9px;gap:3px}
 }
 @media(prefers-reduced-motion:reduce){.lobby-mini-tile{transition:none}}
+
+.wordle-mini-art{width:42px;height:42px;display:grid;place-items:center;border:2px solid #c9a96e;border-radius:5px;background:#538d62;color:#fff;font:800 27px Arial,sans-serif;box-shadow:0 3px 12px #538d6244}
