@@ -192,8 +192,8 @@ begin
  return jsonb_build_object('burst',true);
 end $$;
 revoke all on function karden_private.uno_deck() from public,anon,authenticated;
-revoke all on function public.uno_create_room(text,int,int),public.uno_join_room(text,text),public.uno_start(text),public.uno_snapshot(text),public.uno_draw(text),public.uno_play(text,text,text),public.uno_call(text),public.uno_burst(text,uuid),public.uno_pass(text),public.uno_challenge(text) from public,anon;
-grant execute on function public.uno_create_room(text,int,int),public.uno_join_room(text,text),public.uno_start(text),public.uno_snapshot(text),public.uno_draw(text),public.uno_play(text,text,text),public.uno_call(text),public.uno_burst(text,uuid),public.uno_pass(text),public.uno_challenge(text) to authenticated;
+revoke all on function public.uno_create_room(text,int,int),public.uno_join_room(text,text),public.uno_start(text),public.uno_snapshot(text),public.uno_draw(text),public.uno_play(text,text,text),public.uno_call(text),public.uno_burst(text,uuid) from public,anon;
+grant execute on function public.uno_create_room(text,int,int),public.uno_join_room(text,text),public.uno_start(text),public.uno_snapshot(text),public.uno_draw(text),public.uno_play(text,text,text),public.uno_call(text),public.uno_burst(text,uuid) to authenticated;
 create or replace function public.uno_pass(p_code text) returns jsonb language plpgsql security definer set search_path='' as $$
 declare r public.uno_rooms; st jsonb; pid uuid; seatno int; nxt uuid;
 begin
