@@ -51,7 +51,7 @@ export function ClubTools({ displayName, avatar }: { displayName: string; avatar
     try { const {data,error}=await supabase().rpc("teen_patti_invites"); if(!error)setTableInvites((data?.incoming||[]) as TeenPattiInvite[]); } catch {}
   }, []);
   useEffect(()=>{void loadTableInvites();const timer=window.setInterval(()=>void loadTableInvites(),7000);return()=>window.clearInterval(timer);},[loadTableInvites]);
-  async function respondTableInvite(id:string,accept:boolean){setBusy(true);setError("");try{const {data,error}=await supabase().rpc("teen_patti_respond_invite",{p_invite_id:id,p_accept:accept});if(error)throw error;setTableInvites(v=>v.filter(i=>i.id!==id));if(accept&&data?.roomCode)window.location.assign("/games/teen-patti?room="+data.roomCode);else setMessage("Invitation declined.");}catch(e){setError(e instanceof Error?e.message:"Could not respond to invitation.");}finally{setBusy(false);}}
+  async function respondTableInvite(id:string,accept:boolean){setBusy(true);setError("");try{const {data,error}=await supabase().rpc("teen_patti_respond_invite",{p_invite_id:id,p_accept:accept});if(error)throw error;setTableInvites(v=>v.filter(i=>i.id!==id));if(accept&&data?.roomCode)window.location.assign("/games/teen-patti?room="+data.roomCode+"&accept=1");else setMessage("Invitation declined.");}catch(e){setError(e instanceof Error?e.message:"Could not respond to invitation.");}finally{setBusy(false);}}
 
   async function addFriend() {
     setBusy(true); setError(""); setMessage("");
