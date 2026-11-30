@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Copy, Crown, RotateCcw, Share2, Sparkles, Users } from "lucide-react";
+import { ArrowLeft, Copy, RotateCcw, Share2, Sparkles, Users } from "lucide-react";
 import { ensureGuest, supabase } from "@/lib/supabase";
 import "./tic-tac-toe.css";
 
