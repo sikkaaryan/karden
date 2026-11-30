@@ -223,7 +223,7 @@ begin
   st:=jsonb_set(st,array['players',idx::text,'hand'],hand);st:=jsonb_set(st,'{drawPile}',pile);
   nextid:=karden_private.uno_advance(r.id,seatno,coalesce((st->>'direction')::int,1));st:=jsonb_set(st,'{lastAction}',to_jsonb('Challenge failed — draw six'::text));
  end if;
- st:=st-'pendingChallenge'-'challengeBy'-'wildFourPlayer'-'wildFourHadColor'; st:=jsonb_set(st,'{unoPending}','null'::jsonb);
+ st:=st-'pendingChallenge'-'challengeBy'-'wildFourPlayer'-'wildFourHadColor'; st:=jsonb_set(st,'{unoPending}','null'::jsonb); st:=jsonb_set(st,'{unoPending}','null'::jsonb);
  update karden_private.uno_state set state=st where room_id=r.id; update public.uno_rooms set current_player_id=nextid where id=r.id;
  return jsonb_build_object('challenged',true);
 end $$;
@@ -258,7 +258,7 @@ begin
   st:=jsonb_set(st,array['players',idx::text,'hand'],hand);st:=jsonb_set(st,'{drawPile}',pile);
   nextid:=karden_private.uno_advance(r.id,seatno,coalesce((st->>'direction')::int,1));st:=jsonb_set(st,'{lastAction}',to_jsonb('Challenge failed — draw six'::text));
  end if;
- st:=st-'pendingChallenge'-'challengeBy'-'wildFourPlayer'-'wildFourHadColor';
+ st:=st-'pendingChallenge'-'challengeBy'-'wildFourPlayer'-'wildFourHadColor'; st:=jsonb_set(st,'{unoPending}','null'::jsonb);
  update karden_private.uno_state set state=st where room_id=r.id; update public.uno_rooms set current_player_id=nextid where id=r.id;
  return jsonb_build_object('challenged',true);
 end $$;
@@ -272,7 +272,7 @@ begin
  select ordinality-1,value->'hand' into idx,hand from jsonb_array_elements(st->'players') with ordinality where value->>'id'=me::text;
  pile:=st->'drawPile'; for i in 1..4 loop if jsonb_array_length(pile)>0 then hand:=hand||jsonb_build_array(pile->0);pile:=pile-0;end if;end loop;
  st:=jsonb_set(st,array['players',idx::text,'hand'],hand);st:=jsonb_set(st,'{drawPile}',pile);
- st:=st-'pendingChallenge'-'challengeBy'-'wildFourPlayer'-'wildFourHadColor';
+ st:=st-'pendingChallenge'-'challengeBy'-'wildFourPlayer'-'wildFourHadColor'; st:=jsonb_set(st,'{unoPending}','null'::jsonb);
  st:=jsonb_set(st,'{lastAction}',to_jsonb('Draw Four accepted — four cards'::text));
  update karden_private.uno_state set state=st where room_id=r.id;
  nxt:=karden_private.uno_advance(r.id,seatno,coalesce((st->>'direction')::int,1));
