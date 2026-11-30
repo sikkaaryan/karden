@@ -119,7 +119,7 @@ begin
  return jsonb_build_object('drawn',true);
 end $$;
 create or replace function public.uno_play(p_code text,p_card_id text,p_chosen_color text default null) returns jsonb language plpgsql security definer set search_path='' as $$
-declare r public.uno_rooms; st jsonb; pid uuid; seatno int; idx int; hand jsonb; card jsonb; top jsonb; active text; prev_active text; nextid uuid; dir int; v text; penalty int:=0; nextseat int; challenger uuid;
+declare r public.uno_rooms; st jsonb; pid uuid; seatno int; idx int; hand jsonb; card jsonb; top jsonb; active text; prev_active text; nextid uuid; dir int; v text; penalty int:=0; nextseat int; challenger uuid; my_count int;
 begin
  select * into r from public.uno_rooms where code=upper(trim(p_code)) for update;
  select id,seat into pid,seatno from public.uno_players where room_id=r.id and user_id=auth.uid();
@@ -129,10 +129,10 @@ begin
  select value into card from jsonb_array_elements(hand) where value->>'id'=p_card_id;
  if card is null then raise exception 'Card not in your hand'; end if;
  top:=st->'discardPile'->(jsonb_array_length(st->'discardPile')-1); active:=st->>'activeColor'; prev_active:=active;
- if st->>'drawnBy'=pid::text and st->>'drawnCard'<>p_card_id then raise exception 'You may only play the card you just drew'; end if; if st->>'drawnBy'=pid::text and st->>'drawnCard'<>p_card_id then raise exception 'You may only play the card you just drew'; end if; if card->>'color'<>'wild' and card->>'color'<>active and card->>'value'<>top->>'value' then raise exception 'Card does not match'; end if;
+ if st->>'drawnBy'=pid::text and st->>'drawnCard'<>p_card_id then raise exception 'You may only play the card you just drew'; end if; if card->>'color'<>'wild' and card->>'color'<>active and card->>'value'<>top->>'value' then raise exception 'Card does not match'; end if;
  if card->>'value'='Draw 4' and exists(select 1 from jsonb_array_elements(hand) x where x->>'color'=active and x->>'color'<>'wild') then raise exception 'Wild Draw Four is only legal when you have no matching colour'; end if;
  select coalesce(jsonb_agg(x),'[]') into hand from jsonb_array_elements(hand) x where x->>'id'<>p_card_id;
- my_count:=jsonb_array_length(hand); st:=jsonb_set(st,array['players',idx::text,'hand'],hand); st:=jsonb_set(st,'{discardPile}',(st->'discardPile')||jsonb_build_array(card)); st:=st-'drawnBy'-'drawnCard'; st:=st-'drawnBy'-'drawnCard';
+ my_count:=jsonb_array_length(hand); st:=jsonb_set(st,array['players',idx::text,'hand'],hand); st:=jsonb_set(st,'{discardPile}',(st->'discardPile')||jsonb_build_array(card)); st:=st-'drawnBy'-'drawnCard';
  v:=card->>'value'; dir:=coalesce((st->>'direction')::int,1);
  if card->>'color'='wild' then if p_chosen_color not in ('red','yellow','green','blue') then raise exception 'Choose a colour'; end if; active:=p_chosen_color; else active:=card->>'color'; end if;
  st:=jsonb_set(st,'{activeColor}',to_jsonb(active));
@@ -142,7 +142,7 @@ begin
  if v='Reverse' then dir:=-dir; st:=jsonb_set(st,'{direction}',to_jsonb(dir)); if (select count(*) from public.uno_players where room_id=r.id)=2 then nextid:=pid; end if;
  elsif v='Skip' then select seat into nextseat from public.uno_players where id=nextid; nextid:=karden_private.uno_advance(r.id,nextseat,dir);
  elsif v='Draw 2' then penalty:=2;
- elsif v='Draw 4' then st:=jsonb_set(st,'{pendingChallenge}', 'true'); st:=jsonb_set(st,'{challengeBy}',to_jsonb(nextid::text)); st:=jsonb_set(st,'{wildFourPlayer}',to_jsonb(pid::text)); st:=jsonb_set(st,'{wildFourHadColor}',to_jsonb(exists(select 1 from jsonb_array_elements(st->'players'->idx->'hand') x where x->>'color'=active)));
+ elsif v='Draw 4' then st:=jsonb_set(st,'{pendingChallenge}', 'true'); st:=jsonb_set(st,'{challengeBy}',to_jsonb(nextid::text)); st:=jsonb_set(st,'{wildFourPlayer}',to_jsonb(pid::text)); st:=jsonb_set(st,'{wildFourHadColor}',to_jsonb(exists(select 1 from jsonb_array_elements(st->'players'->idx->'hand') x where x->>'color'=prev_active)));
  end if;
  if penalty>0 then
   for idx in select ordinality-1 from jsonb_array_elements(st->'players') with ordinality where value->>'id'=nextid::text loop
