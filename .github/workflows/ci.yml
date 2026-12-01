@@ -23,3 +23,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run build
+      - name: Install Chromium for mobile browser tests
+        run: npx playwright install --with-deps chromium
+      - name: Test KARDEN mobile layouts (2–8 players)
+        run: npm run test:mobile
