@@ -847,3 +847,7 @@ button:not(:disabled):active{transform:scale(.975)}
  .karden-lobby .lobby-mini-tile b{font-size:8px}
  .karden-lobby .lobby-mini-tile small{font-size:6px}
 }
+
+/* Main games: KARDEN lives only in the featured card */
+.karden-lobby .lobby-main-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:390px){.karden-lobby .lobby-main-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
