@@ -112,6 +112,7 @@ export function SharedChat({
         aria-label="Table chat message"
         autoComplete="off"
         maxLength={maxLength}
+        disabled={busy || sending}
         value={draft}
         onChange={event => onDraftChange(event.target.value)}
         placeholder={placeholder}
