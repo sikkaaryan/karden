@@ -20,7 +20,7 @@ export function AvatarPicker({ avatar, onChange, file, onFileChange }: {
     setUploadError("");
     if (!next) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(next.type)) { setUploadError("Choose a JPG, PNG or WebP image."); return; }
-    if (next.size > 5 * 1024 * 1024) { setUploadError("Your photo must be 5 MB or smaller."); return; }
+    if (next.size > 2 * 1024 * 1024) { setUploadError("Your photo must be 2 MB or smaller."); return; }
     onFileChange(next);
   }
   return <div>
@@ -38,7 +38,7 @@ export function AvatarPicker({ avatar, onChange, file, onFileChange }: {
 }
 
 export async function uploadProfileAvatar(file: File): Promise<string> {
-  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) throw new Error("Choose a JPG, PNG or WebP image up to 5 MB.");
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024) throw new Error("Choose a JPG, PNG or WebP image up to 2 MB.");
   const db = supabase();
   const { data: { user }, error: userError } = await db.auth.getUser();
   if (userError || !user || user.is_anonymous) throw new Error("Sign in before uploading your profile photo.");
