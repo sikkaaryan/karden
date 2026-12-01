@@ -315,7 +315,11 @@ export default function Room() {
         p_kind: kind,
       });
       if (error) throw error;
-      await refresh();
+      try {
+        await refresh();
+      } catch {
+        setError("Message sent. Chat refresh is delayed and will update automatically.");
+      }
     } catch (e) {
       const message = e instanceof Error ? e.message : "Could not send message";
       if (kind === "reaction") setError(message);
