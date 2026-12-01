@@ -23,6 +23,16 @@ export function saveAudioPreferences(prefs: AudioPreferences) {
   if (typeof window !== "undefined") window.localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
 }
 
+export function unlockKardenAudio() {
+  if (typeof window === "undefined") return;
+  try {
+    const AudioContextConstructor = window.AudioContext;
+    if (!AudioContextConstructor) return;
+    context ??= new AudioContextConstructor();
+    if (context.state === "suspended") void context.resume().catch(() => {});
+  } catch { /* Audio unlock is best-effort and never blocks gameplay. */ }
+}
+
 export function playKardenSound(kind: "card" | "success" | "tap" = "tap") {
   if (typeof window === "undefined") return;
   const prefs = readAudioPreferences();
@@ -31,7 +41,7 @@ export function playKardenSound(kind: "card" | "success" | "tap" = "tap") {
     const AudioContextConstructor = window.AudioContext;
     if (!AudioContextConstructor) return;
     context ??= new AudioContextConstructor();
-    if (context.state === "suspended") void context.resume();
+    if (context.state === "suspended") void context.resume().catch(() => {});
     const now = context.currentTime;
     const oscillator = context.createOscillator();
     const gain = context.createGain();
