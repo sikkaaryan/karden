@@ -1,6 +1,6 @@
 -- UNO gameplay corrections, Draw Two robustness, and private table chat.
 create or replace function public.uno_draw(p_code text) returns jsonb language plpgsql security definer set search_path='' as $$
-declare r public.uno_rooms; st jsonb; pid uuid; idx int; hand jsonb; pile jsonb; discard jsonb; card jsonb; seatno int; nxt uuid; topcard jsonb; playable boolean;
+declare r public.uno_rooms; st jsonb; pid uuid; idx int; hand jsonb; pile jsonb; discard jsonb; card jsonb; seatno int; nxt uuid; topcard jsonb; playable boolean; hand_playable boolean;
 begin
  select * into r from public.uno_rooms where code=upper(trim(p_code)) for update;
  select id,seat into pid,seatno from public.uno_players where room_id=r.id and user_id=auth.uid();
@@ -20,7 +20,8 @@ begin
  st:=jsonb_set(st,array['players',idx::text,'hand'],hand); st:=jsonb_set(st,'{drawPile}',pile);
  topcard:=st->'discardPile'->(jsonb_array_length(st->'discardPile')-1);
  playable:=(card->>'color'='wild' or card->>'color'=st->>'activeColor' or card->>'value'=topcard->>'value');
- if playable then
+ select exists(select 1 from jsonb_array_elements(hand) h where h->>'color'='wild' or h->>'color'=st->>'activeColor' or h->>'value'=topcard->>'value') into hand_playable;
+ if hand_playable then
   st:=jsonb_set(st,'{drawnBy}',to_jsonb(pid::text)); st:=jsonb_set(st,'{drawnCard}',to_jsonb(card->>'id'));
   st:=jsonb_set(st,'{lastAction}',to_jsonb('Card drawn — playable card may be played now'::text));
  else
@@ -32,7 +33,7 @@ begin
   nxt:=karden_private.uno_advance(r.id,seatno,coalesce((st->>'direction')::int,1));
   update public.uno_rooms set current_player_id=nxt,updated_at=now() where id=r.id;
  end if;
- return jsonb_build_object('drawn',true,'playable',playable);
+ return jsonb_build_object('drawn',true,'playable',hand_playable);
 end $$;
 create or replace function public.uno_play(p_code text,p_card_id text,p_chosen_color text default null) returns jsonb language plpgsql security definer set search_path='' as $$
 declare r public.uno_rooms; st jsonb; pid uuid; seatno int; idx int; hand jsonb; card jsonb; top jsonb; active text; prev_active text; nextid uuid; dir int; v text; penalty int:=0; nextseat int; challenger uuid; my_count int; discard jsonb; pile jsonb;
@@ -45,7 +46,7 @@ begin
  select value into card from jsonb_array_elements(hand) where value->>'id'=p_card_id;
  if card is null then raise exception 'Card not in your hand'; end if;
  top:=st->'discardPile'->(jsonb_array_length(st->'discardPile')-1); active:=st->>'activeColor'; prev_active:=active;
- if st->>'drawnBy'=pid::text and st->>'drawnCard'<>p_card_id then raise exception 'You may only play the card you just drew'; end if; if card->>'color'<>'wild' and card->>'color'<>active and card->>'value'<>top->>'value' then raise exception 'Card does not match'; end if;
+ if card->>'color'<>'wild' and card->>'color'<>active and card->>'value'<>top->>'value' then raise exception 'Card does not match'; end if;
  select coalesce(jsonb_agg(x),'[]') into hand from jsonb_array_elements(hand) x where x->>'id'<>p_card_id;
  my_count:=jsonb_array_length(hand); st:=jsonb_set(st,array['players',idx::text,'hand'],hand); st:=jsonb_set(st,'{discardPile}',(st->'discardPile')||jsonb_build_array(card)); st:=st-'drawnBy'-'drawnCard';
  v:=card->>'value'; dir:=coalesce((st->>'direction')::int,1);
@@ -125,3 +126,5 @@ begin
 end $$;
 revoke all on function public.uno_chat_send(text,text),public.uno_chat_list(text) from public,anon;
 grant execute on function public.uno_chat_send(text,text),public.uno_chat_list(text) to authenticated;
+
+notify pgrst, 'reload schema';
