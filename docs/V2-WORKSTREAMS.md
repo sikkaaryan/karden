@@ -144,3 +144,11 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 - Added effects and music volume controls to the lobby audio settings popover. Music volume is currently a persisted preference only; no background music playback has been introduced yet.
 
 - Extended shared card-effect integration to UNO and Teen Patti. KARDEN, UNO and Teen Patti card taps now use the same preference-aware audio helper.
+
+
+### WS-03 — shared celebration engine, first implementation slice
+- Added `components/celebration.tsx`, a reusable game-result overlay with winner/draw variants and accessible live announcement semantics.
+- Added shared emerald/gold celebration styling with lightweight confetti and a reduced-motion override.
+- Integrated the shared overlay into Tic Tac Toe's finished-match state; existing result text and rematch controls remain available beneath it.
+- No game rules, RPCs, or database objects changed.
+- Scope remains partial: KARDEN round/match banners, UNO round/grand-champion flow, Teen Patti, Blackjack, RPS and the remaining mini-games still need adapter-based integration and regression QA.
