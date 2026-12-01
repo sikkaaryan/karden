@@ -190,3 +190,11 @@ The previous statement that the UNO challenge fix was not applied is superseded 
 - Legitimate successful and failed challenge flows have not yet been exercised end-to-end; keep issue #21 open until those are tested.
 - The migration was additive and did not reset tables, alter balances, or touch player/match data.
 - The broader migration drift remains unresolved (the new migration is now recorded in live history and mirrored in V2). Continue content-level reconciliation before additional schema work.
+
+
+### Wordle probe execution restriction — 2026-12-02
+- Confirmed `public.karden_wordle_probe()` had no dependent database objects and was a trivial `select 1` SECURITY INVOKER function.
+- Applied additive migration `20261201200419_restrict_wordle_probe_execution`: revoked EXECUTE from PUBLIC, anon, and authenticated; retained EXECUTE for service_role only.
+- Verified the resulting ACL is `postgres=X/postgres,service_role=X/postgres`; anon/authenticated no longer have an execution grant.
+- Mirrored the exact SQL into V2 at `supabase/migrations/20261201200419_restrict_wordle_probe_execution.sql`.
+- This resolves the exposed-function/mutable-search-path finding without deleting an object or changing application data. Confirm application code does not call this probe as an authenticated client before considering the finding closed.
