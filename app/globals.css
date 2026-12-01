@@ -966,3 +966,24 @@ button:not(:disabled):active{transform:scale(.975)}
     transition:none!important;
   }
 }
+
+/* Shared game-result celebration — non-blocking and reduced-motion aware */
+.karden-celebration{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:24px;pointer-events:none;background:radial-gradient(ellipse at center,#07150dc9 0%,#0508068c 52%,transparent 100%);animation:karden-celebration-in .32s ease-out both}
+.karden-celebration__card{position:relative;isolation:isolate;width:min(100%,340px);padding:28px 22px 25px;text-align:center;overflow:hidden;border:1px solid #d9b66e99;border-radius:26px;background:linear-gradient(145deg,#1c2d22f5,#090e0bf7);box-shadow:0 22px 70px #000b,inset 0 1px #fff2;animation:karden-celebration-pop .48s cubic-bezier(.2,.85,.25,1.15) both}
+.karden-celebration__icon{width:62px;height:62px;margin:0 auto 13px;display:grid;place-items:center;border:1px solid #e6c77b;border-radius:50%;color:#f2d48d;background:radial-gradient(circle,#70542b,#1d281e 72%);box-shadow:0 0 28px #d7b66a44}
+.karden-celebration__eyebrow{margin:0;color:#d8b66e;font-size:10px;font-weight:800;letter-spacing:.28em}
+.karden-celebration__card h2{margin:9px 0 0;color:#fff3d5;font:700 clamp(25px,7vw,34px)/1.12 Georgia,serif;text-wrap:balance}
+.karden-celebration__subtitle{margin:10px 0 0;color:#c8c0ad;font-size:13px}
+.karden-celebration__confetti{position:absolute;inset:0;z-index:-1;overflow:hidden;opacity:.8}
+.karden-celebration__confetti i{position:absolute;top:-12px;width:6px;height:11px;border-radius:2px;background:#d9b66e;left:12%;animation:karden-confetti-fall 1.6s ease-in infinite}
+.karden-celebration__confetti i:nth-child(2){left:25%;background:#f1e3bd;animation-delay:.22s}
+.karden-celebration__confetti i:nth-child(3){left:39%;animation-delay:.48s}
+.karden-celebration__confetti i:nth-child(4){left:54%;background:#9ec3a3;animation-delay:.12s}
+.karden-celebration__confetti i:nth-child(5){left:68%;animation-delay:.62s}
+.karden-celebration__confetti i:nth-child(6){left:81%;background:#f1e3bd;animation-delay:.32s}
+.karden-celebration__confetti i:nth-child(7){left:92%;animation-delay:.78s}
+.karden-celebration__confetti i:nth-child(8){left:47%;background:#9ec3a3;animation-delay:.92s}
+@keyframes karden-celebration-in{from{opacity:0}to{opacity:1}}
+@keyframes karden-celebration-pop{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes karden-confetti-fall{0%{transform:translateY(-8px) rotate(0);opacity:0}15%{opacity:1}100%{transform:translateY(230px) rotate(280deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.karden-celebration,.karden-celebration__card,.karden-celebration__confetti i{animation:none!important;transition:none!important}}
