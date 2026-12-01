@@ -200,3 +200,11 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 - Commits: shared component `fb4ceca0`, UNO `139f80fa`, Teen Patti `dcf50bef`, KARDEN room `b8d08155`, send-state race guard `3d1530a3`.
 - No database schema, RPC definitions, authorization policies, game rules, main-branch commits or production deployments were changed.
 - Remaining WS-01 work: Blackjack chat adapter/backend availability, reactions and presets parity in the shared UI, independent multi-room isolation/security tests, realtime delivery/reconnect QA, and mobile visual/accessibility testing. These code changes have not yet been validated on real devices; CI is the next verification gate.
+
+
+### WS-03 — Blackjack result duplication refinement
+- The shared full-screen celebration previously repeated the same per-player hand-outcome sentence already rendered in the inline ROUND RESULTS panel.
+- Kept the shared celebration headline and changed its subtitle to direct players to the existing per-seat result tags. The detailed inline result panel and per-seat outcomes remain authoritative; no game logic or settlement code changed.
+- Changed file: `app/games/blackjack/page.tsx`.
+- Commit: `2279cde9`.
+- Visual/device validation remains outstanding; CI is the verification gate for this code-only refinement.
