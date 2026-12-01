@@ -255,3 +255,39 @@ A fresh live migration listing and V2 recursive Git tree were compared by exact 
 
 ### Reconciliation conclusion
 The migration gate remains closed. Do not replay, reset, baseline, rename or apply schema migrations. The next safe reconciliation step is a content-level comparison of each live-only migration's effect against the baseline snapshot and current V2 schema/functions, using catalog definitions and source SQL. Version/name matching alone is insufficient. No live database or player data was modified during this refresh.
+
+
+### Read-only catalog and baseline reconciliation — 2026-12-02
+
+A second read-only pass compared the initial KARDEN baseline SQL with live PostgreSQL catalogs, then checked the migration file inventory against Supabase migration history.
+
+**Catalog snapshot**
+- `public`: 24 tables, 80 functions, 63 indexes, 6 triggers and 7 RLS policies.
+- `karden_private`: 2 tables and 92 functions. Across the two schemas there are 26 tables and 172 functions; 8 non-internal triggers were found across both schemas.
+- The public tables and private room-state tables have RLS enabled. This inventory is descriptive; it does not imply every table should expose direct client policies.
+
+**What the baseline demonstrably covers**
+- The baseline defines four tables: `public.karden_rooms`, `public.karden_players`, `public.karden_messages` and `karden_private.room_state`. All four exist in the live catalog.
+- It defines 32 function statements. All 32 live functions still exist with matching schema/name/signature. A normalized body comparison found 30 exact body matches.
+- The two changed bodies are `karden_private.karden_room_snapshot(text)` and its `public` wrapper. Their live versions include the rematch snapshot fields; the corresponding implementation is present in V2's `20261128223602_karden_consensus_rematch.sql`. The live history records the same migration name at version `20261128223658`, so this is a documented same-name timestamp drift, not an unexplained function replacement.
+- Both baseline indexes and all three baseline triggers are present in the live catalogs.
+- This establishes strong object-level coverage for the original KARDEN core and identifies the rematch snapshot delta. It does **not** prove that every early history marker or every later game migration is represented.
+
+**Current migration mapping**
+- Live history: 114 unique migration versions.
+- V2 source: 64 SQL files across 62 distinct version IDs.
+- Exact version overlap: 32.
+- Live history entries without an exact-version SQL file: 82.
+- V2 SQL files without an exact-version live record: 32.
+- There are 55 distinct migration names represented on both sides; 24 of those names have different timestamps. Eight distinct V2 migration names have no same-name live record. Name or timestamp similarity remains a candidate mapping, not proof of equivalent SQL.
+- Fifteen short history-marker files (111–144 bytes) are not executable source for their named change. The baseline and later migration files must be evaluated as a sequence before any marker is treated as safely represented.
+
+**Concrete source gaps**
+- V2 contains no Blackjack migration SQL file. Live history contains 13 Blackjack-named migration records, and the live catalog contains the three Blackjack tables (`blackjack_tables`, `blackjack_seats`, `blackjack_table_updates`) plus the public Blackjack RPC surface. These objects are not defined by the initial KARDEN baseline. The current repository therefore cannot be used to reconstruct the live Blackjack backend from an empty database.
+- V2 contains no Teen Patti core migration files for `teen_patti_multiplayer_core`, `teen_patti_round_rules_and_rotation` or `teen_patti_discard_phase_and_turns`. It has later Teen Patti fix files, but the live history contains 26 Teen Patti records without exact-version files, and the initial baseline does not define the live Teen Patti tables/functions. This is another material reproducibility gap.
+- UNO, Wordle, Slots, Tic Tac Toe and RPS have candidate source files, but several live records map only by a different timestamp/name or appear to be consolidated into later files. They remain unverified until each affected function/table/trigger/index definition is compared to the relevant source migration.
+
+**Gate and next action**
+- Migration replay/reset/baseline operations and all further production DDL remain blocked. Do not manufacture missing Blackjack or Teen Patti migrations from guessed definitions.
+- The next safe step is to recover the authoritative original Blackjack and Teen Patti migration SQL (for example from a verified repository history/backup or the original migration artifacts), then build a per-version effect map against the current catalogs. For same-name timestamp drift, compare the actual SQL effects before deciding whether a source file is a faithful replacement.
+- All queries in this pass were read-only. No database schema, migration history, player profile, wallet or match data was changed.
