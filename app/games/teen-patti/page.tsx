@@ -4,6 +4,7 @@ import {useCallback,useEffect,useState} from "react";
 import {ArrowLeft,ArrowRight,Shuffle,Crown,Dices,Check,Users,Coins,Eye,Copy,LogOut,Play,EyeOff,Spade,Share2} from "lucide-react";
 import {ensureGuest,supabase} from "@/lib/supabase";
 import "./teen-patti.css";
+import {SharedChat} from "@/components/shared-chat";
 
 type Card={rank?:string;suit?:string;hidden?:boolean};
 type Player={user_id:string;seat:number;name:string;avatar:string;cards:Card[];assumed_card:Card|null;seen:boolean;folded:boolean;connected:boolean;bet_total:number};
@@ -64,7 +65,7 @@ export default function TeenPattiPage(){
    </section>}
    {snap.phase==="settled"&&<div className="tp-settled-info"><b>ROUND FINISHED</b><p>Winner: {winner?.name||"—"} · {money(snap.pot)} chips awarded</p></div>}
   </>}
-  {snap&&<section className="tp-panel tp-chat-panel"><div className="tp-section-title"><Users size={18}/><div><h2>Table Chat</h2><p>Messages are visible to everyone at this table</p></div></div><div className="tp-chat-feed">{chatMessages.map(m=><div key={m.id} className={"tp-chat-message "+(m.user_id===uid?"mine":"")}><b>{m.user_id===uid?"You":m.name}</b><span>{m.message}</span><small>{new Date(m.created_at).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"})}</small></div>)}{chatMessages.length===0&&<p className="tp-chat-empty">No messages yet. Say hello to the table.</p>}</div><form className="tp-chat-compose" onSubmit={e=>{e.preventDefault();void sendChat();}}><input maxLength={300} value={chatDraft} onChange={e=>setChatDraft(e.target.value)} placeholder="Message the table…"/><button type="submit" disabled={!chatDraft.trim()}>SEND</button></form></section>}
+  {snap&&<section className="tp-panel tp-chat-panel"><div className="tp-section-title"><Users size={18}/><div><h2>Table Chat</h2><p>Messages are visible to everyone at this table</p></div></div><SharedChat messages={chatMessages.map(m=>({id:m.id,userId:m.user_id,name:m.name,body:m.message,createdAt:m.created_at}))} currentUserId={uid} draft={chatDraft} onDraftChange={setChatDraft} onSend={()=>void sendChat()} busy={busy} maxLength={300} emptyMessage="No messages yet. Say hello to the table."/></section>}
   {error&&<p className="tp-error">{error}</p>}
   <footer className="tp-footer">KARDEN · TEEN PATTI · PLAY THE TABLE</footer>
  </div></main>;
