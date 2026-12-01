@@ -239,4 +239,4 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 - Corrected the pending row's accessible label so the Sent state is announced as “Message sent”, not “Message sending”.
 - Added an accessible name to the KARDEN table-chat toggle and extended the mocked Chromium smoke test with a same-player/same-text regression case.
 - No RPC, database schema, room membership, game rules, production data or main-branch files were changed.
-- Verification is pending on the CI run triggered by this commit. The browser test uses the isolated synthetic session and mocked RPC responses; it does not constitute live multiplayer or physical-device QA.
+- Verified by [GitHub Actions #46769730879](https://github.com/sikkaaryan/karden/actions/runs/46769730879): dependency audit, lint, typecheck, production build and the mobile browser suite all passed. The suite reports **28/28 layout scenarios passed**, including the same-player/same-text chat-delivery regression case. The browser test uses the isolated synthetic session and mocked RPC responses; it does not constitute live multiplayer or physical-device QA.
