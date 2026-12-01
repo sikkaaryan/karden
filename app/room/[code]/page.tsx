@@ -5,33 +5,10 @@ import { CharacterAvatar } from "@/components/character-avatar";
 import { ArrowLeft, Copy, Crown, Shield, Users, Clock, MessageCircle, Send, Share2 } from "lucide-react";
 import { ensureGuest, supabase } from "@/lib/supabase";
 import type { Card, RoomSnapshot } from "@/lib/types";
+import { playKardenSound } from "@/lib/audio";
 
 const suitGlyph = { S: "♠", H: "♥", D: "♦", C: "♣" };
-function playCardSound() {
-  try {
-    const ctx = new AudioContext();
-    const length = Math.floor(ctx.sampleRate * 0.055);
-    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-    const samples = buffer.getChannelData(0);
-    for (let i = 0; i < length; i++) {
-      const fade = 1 - i / length;
-      samples[i] = (Math.random() * 2 - 1) * fade * fade;
-    }
-    const source = ctx.createBufferSource();
-    source.buffer = buffer;
-    const filter = ctx.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.value = 2600;
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.12, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.055);
-    source.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
-    source.onended = () => void ctx.close();
-    source.start();
-  } catch {}
-}
+function playCardSound() { playKardenSound("card"); }
 function PlayingCard({ card, selected, onClick, disabled = false }: { card: Card; selected?: boolean; onClick?: () => void; disabled?: boolean }) {
   const red = card.suit === "H" || card.suit === "D";
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
