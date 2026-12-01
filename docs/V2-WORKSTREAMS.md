@@ -165,3 +165,8 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 - Extended WS-03 celebrations to Rock Paper Scissors match completion, solved Wordle puzzles, and winning Slots spins. Existing result panels, score details, and controls remain authoritative; the shared overlay is non-interactive. No game rules, RPCs, or database objects changed. CI verification is pending.
 
 - Integrated the shared celebration overlay into Blackjack's settled-round state. The overlay summarizes each settled player's existing hand outcome; the existing round result panel and controls remain authoritative. No blackjack rules, RPCs, or database objects changed. CI verification is pending.
+
+### WS-03 coverage note
+- Shared celebration overlay now covers KARDEN, UNO, Teen Patti, Blackjack, Tic Tac Toe, Rock Paper Scissors, Wordle and winning Slots spins.
+- Lucky Spin retains its existing dedicated prize-result modal rather than stacking a second overlay; this is intentional to avoid duplicate result UI.
+- This completes the first shared celebration integration pass across the nine game experiences. Full device-level visual QA, result-state timing checks and accessibility review remain outstanding.
