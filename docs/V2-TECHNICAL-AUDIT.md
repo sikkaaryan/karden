@@ -291,3 +291,10 @@ A second read-only pass compared the initial KARDEN baseline SQL with live Postg
 - Migration replay/reset/baseline operations and all further production DDL remain blocked. Do not manufacture missing Blackjack or Teen Patti migrations from guessed definitions.
 - The next safe step is to recover the authoritative original Blackjack and Teen Patti migration SQL (for example from a verified repository history/backup or the original migration artifacts), then build a per-version effect map against the current catalogs. For same-name timestamp drift, compare the actual SQL effects before deciding whether a source file is a faithful replacement.
 - All queries in this pass were read-only. No database schema, migration history, player profile, wallet or match data was changed.
+
+
+**Source-recovery check — 2026-12-02**
+- Queried GitHub commit history for the exact Blackjack and Teen Patti core migration paths; no commits were returned for those paths.
+- Inspected the migration trees on all 16 other repository branches plus `main`; none contains a Blackjack migration file or the missing Teen Patti core files. The existing later Teen Patti fix files are present on multiple branches, but do not supply the missing core schema.
+- Searched the available Library for KARDEN SQL migrations, Supabase schema exports and database dumps; no authoritative SQL artifact was found.
+- Therefore the missing source cannot currently be recovered from the repository's reachable branch history or available Library files. The exact next step is to obtain the original Blackjack and Teen Patti SQL migration files or an authoritative Supabase schema/migration backup. Until then, keep the migration gate closed; do not infer a replacement from the current catalog.
