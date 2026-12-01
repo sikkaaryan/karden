@@ -204,3 +204,10 @@ The previous statement that the UNO challenge fix was not applied is superseded 
 - Updated `components/avatar-picker.tsx` to reject files larger than 2 MB in both the picker validation and upload helper.
 - Updated user-facing error text to 2 MB. This now matches the existing `karden-avatars` Storage bucket limit of 2,097,152 bytes; server-side policy was not weakened or changed.
 - V2 CI is running for the implementation commit; result pending.
+
+
+### Built-in avatar catalogue expansion — 2026-12-02
+- Expanded `CHARACTER_AVATARS` from 8 to 11 options and added matching stored-avatar mappings for the existing database-approved `🐉`, `🦁`, and `🦉` values.
+- Added three distinct illustrated character looks so every selectable built-in ID maps to a distinct visual rather than cycling/reusing an earlier look.
+- No database migration was needed: the existing profile RPC and avatar validation trigger already explicitly accept all 11 stored symbols.
+- V2 CI for this commit is pending.
