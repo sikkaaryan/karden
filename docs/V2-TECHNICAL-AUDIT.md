@@ -227,3 +227,10 @@ The previous statement that the UNO challenge fix was not applied is superseded 
 - Replaced the KARDEN room's per-card AudioContext/noise implementation with the shared card-effect helper.
 - Added a subtle lobby entry tap effect. Audio is opt-in at the point of interaction and failures never block gameplay.
 - Scope: this is foundational only. Game-specific sound coverage, volume controls, music playback, mobile unlock QA and reduced-motion/accessibility review remain open.
+
+
+### WS-01 — shared multiplayer chat UI foundation
+- Added `components/shared-chat.tsx`, a common message-feed and composer component with sender identity, timestamps, empty state, busy/send handling, and configurable limits.
+- Integrated it into KARDEN room chat, UNO table chat, and Teen Patti table chat while retaining each game's existing RPCs, polling, reaction controls and room authorization.
+- Composer uses a 16px input font to avoid iOS Safari focus zoom; chat message data remains scoped by the existing game-specific backend RPCs.
+- This is a shared UI slice, not yet the full WS-01 scope: optimistic-send states, richer emoji/reaction handling, consistent realtime delivery and independent room-isolation QA remain open.
