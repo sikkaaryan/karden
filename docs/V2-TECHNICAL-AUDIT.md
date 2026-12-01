@@ -234,3 +234,5 @@ The previous statement that the UNO challenge fix was not applied is superseded 
 - Integrated it into KARDEN room chat, UNO table chat, and Teen Patti table chat while retaining each game's existing RPCs, polling, reaction controls and room authorization.
 - Composer uses a 16px input font to avoid iOS Safari focus zoom; chat message data remains scoped by the existing game-specific backend RPCs.
 - This is a shared UI slice, not yet the full WS-01 scope: optimistic-send states, richer emoji/reaction handling, consistent realtime delivery and independent room-isolation QA remain open.
+
+- Added persistent effects and music volume sliders to the lobby audio settings popover. Music preference is saved but playback is not wired until the music catalogue/player slice is implemented.
