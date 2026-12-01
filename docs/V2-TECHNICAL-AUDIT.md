@@ -198,3 +198,9 @@ The previous statement that the UNO challenge fix was not applied is superseded 
 - Verified the resulting ACL is `postgres=X/postgres,service_role=X/postgres`; anon/authenticated no longer have an execution grant.
 - Mirrored the exact SQL into V2 at `supabase/migrations/20261201200419_restrict_wordle_probe_execution.sql`.
 - This resolves the exposed-function/mutable-search-path finding without deleting an object or changing application data. Confirm application code does not call this probe as an authenticated client before considering the finding closed.
+
+
+### Avatar upload limit alignment — 2026-12-02
+- Updated `components/avatar-picker.tsx` to reject files larger than 2 MB in both the picker validation and upload helper.
+- Updated user-facing error text to 2 MB. This now matches the existing `karden-avatars` Storage bucket limit of 2,097,152 bytes; server-side policy was not weakened or changed.
+- V2 CI is running for the implementation commit; result pending.
