@@ -882,3 +882,87 @@ button:not(:disabled):active{transform:scale(.975)}
 /* Keep all five mini-game artwork tiles exactly the same outer dimensions */
 .karden-lobby .lobby-mini-grid .lobby-image-tile{aspect-ratio:1/1;width:100%;height:auto;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .karden-lobby .lobby-mini-grid .lobby-complete-tile-image{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;flex:0 0 100%}
+
+
+/* V2 WS-05 — animated lobby identity, restrained and motion-safe */
+.karden-lobby .lobby-header,
+.karden-lobby .karden-nav,
+.karden-lobby .karden-hero,
+.karden-lobby #games,
+.karden-lobby .lobby-mini-section,
+.karden-lobby #friends,
+.karden-lobby footer{
+  animation:lobby-rise-in .55s var(--ease-out, cubic-bezier(.2,.75,.25,1)) both;
+}
+.karden-lobby .karden-nav{animation-delay:45ms}
+.karden-lobby .karden-hero{animation-delay:90ms}
+.karden-lobby #games{animation-delay:135ms}
+.karden-lobby .lobby-mini-section{animation-delay:180ms}
+.karden-lobby #friends{animation-delay:225ms}
+.karden-lobby footer{animation-delay:270ms}
+.karden-lobby .lobby-image-tile{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  transform:translateZ(0);
+  transition:transform 240ms var(--ease-spring, cubic-bezier(.18,.89,.32,1.22)),filter 240ms ease,box-shadow 240ms ease;
+}
+.karden-lobby .lobby-image-tile::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  opacity:0;
+  background:linear-gradient(118deg,transparent 24%,rgba(255,239,194,.2) 48%,transparent 68%);
+  transform:translateX(-115%);
+  transition:opacity 180ms ease;
+}
+.karden-lobby .lobby-image-tile:focus-visible{
+  outline:2px solid var(--gold);
+  outline-offset:4px;
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  .karden-lobby .lobby-image-tile:hover{
+    transform:translateY(-4px) scale(1.012);
+    filter:brightness(1.08) saturate(1.06);
+    box-shadow:0 14px 28px rgba(0,0,0,.38),0 0 0 1px rgba(201,169,110,.3);
+  }
+  .karden-lobby .lobby-image-tile:hover::after{
+    opacity:1;
+    animation:lobby-tile-glint 720ms ease-out both;
+  }
+  .karden-lobby .karden-feature:hover .karden-hero-banner-image{
+    filter:brightness(1.07) saturate(1.04);
+    transform:scale(1.012);
+  }
+}
+.karden-lobby .karden-hero-banner-image{
+  transition:transform 420ms var(--ease-out, cubic-bezier(.2,.75,.25,1)),filter 320ms ease;
+}
+.karden-lobby .lobby-section-heading{
+  text-shadow:0 0 18px rgba(201,169,110,.12);
+}
+@keyframes lobby-rise-in{
+  from{opacity:0;transform:translateY(12px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes lobby-tile-glint{
+  0%{transform:translateX(-115%);opacity:0}
+  20%{opacity:1}
+  100%{transform:translateX(115%);opacity:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .karden-lobby .lobby-header,
+  .karden-lobby .karden-nav,
+  .karden-lobby .karden-hero,
+  .karden-lobby #games,
+  .karden-lobby .lobby-mini-section,
+  .karden-lobby #friends,
+  .karden-lobby footer{
+    animation:none!important;
+  }
+  .karden-lobby .lobby-image-tile,
+  .karden-lobby .karden-hero-banner-image{
+    transition:none!important;
+  }
+}
