@@ -110,3 +110,7 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 - Verified the deployed function definition and ran a synthetic authenticated non-member regression probe; rejection occurred before state mutation.
 - Legitimate challenge success/failure game-flow tests remain outstanding. Issue #21 remains open pending those tests.
 - No destructive schema operation or player/game data change was performed.
+
+
+### Additional database hardening
+- Restricted `public.karden_wordle_probe()` execution to `service_role`; revoked PUBLIC, anon, and authenticated grants after confirming no dependent database objects. Verified the live ACL and mirrored the additive migration into V2.
