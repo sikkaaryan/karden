@@ -3,6 +3,7 @@ import Link from "next/link";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {Crown,Minus,Plus,Spade,Users,Copy,LogOut,Settings,Info,ChartNoAxesColumn} from "lucide-react";
 import {ensureGuest,supabase} from "@/lib/supabase";
+import { Celebration } from "@/components/celebration";
 type Card={rank:string;suit:string;value:number;hidden?:boolean};
 type Seat={user_id:string;seat:number;name:string;bet:number;hands:Card[][];active_hand:number;status:string;connected:boolean;balance:number};
 type Snapshot={id:string;code:string;status:string;phase:string;round:number;dealer:Card[];players:Seat[];balance:number;current_seat:number|null};
@@ -26,7 +27,7 @@ export default function BlackjackPage(){
  const roundFinished=!!snapshot&&snapshot.phase!=="playing"&&snapshot.players.some(p=>p.status==="settled"&&p.hands?.length);
  const handOutcome=(p:Seat)=>{const dealerTotal=total(snapshot?.dealer||[]);return (p.hands||[]).map((hand,i)=>{const playerTotal=total(hand);const result=playerTotal>21?"BUST":dealerTotal>21||playerTotal>dealerTotal?"WIN":playerTotal===dealerTotal?"PUSH":"LOSS";return (p.hands.length>1?"HAND "+(i+1)+" ":"")+result;}).join(" · ");};
  const seats=[1,2,3,4].map(s=>snapshot?.players.find(p=>p.seat===s));
- return <main className="blackjack-page bj-portrait"><div className="bj-shell">
+ return <main className="blackjack-page bj-portrait"><Celebration open={roundFinished} title="ROUND SETTLED" subtitle={snapshot?.players.filter(p=>p.status==="settled").map(p=>`${p.name}: ${handOutcome(p)}`).join(" · ")||"Dealer results are in."}/><div className="bj-shell">
  <header className="bj-topbar"><Link href="/" className="bj-brand"><span>♠</span>KARDEN</Link><nav className="bj-game-nav"><Link href="/">Game 1</Link><b>Blackjack</b><Link href="/games">Game 3</Link></nav><div className="bj-wallet"><span>◉</span><b>{money(wallet)}</b></div><div className="bj-profile"><Crown size={16}/></div></header>
  {error&&<p className="bj-error">{error}</p>}
  {phase==="home"||!snapshot?<section className="bj-lobby"><div className="bj-lobby-hero"><div className="bj-lobby-emblem"><Spade size={34}/></div><p>PRIVATE TABLE · MULTIPLAYER</p><h1>Blackjack <i>21</i></h1><small>Take your seat at the table.</small></div><div className="bj-lobby-panel"><label>DISPLAY NAME</label><input className="field" maxLength={24} value={name} onChange={e=>setName(e.target.value)}/><button className="bj-gold-button" disabled={busy||!name.trim()} onClick={()=>void create()}>CREATE TABLE　→</button><div className="bj-or">OR JOIN A TABLE</div><div className="bj-join"><input className="field" maxLength={6} placeholder="TABLE CODE" value={joinCode} onChange={e=>setJoinCode(e.target.value.toUpperCase())}/><button className="bj-outline-button" disabled={busy||joinCode.length!==6} onClick={()=>void join()}>JOIN</button></div></div></section>:<>
