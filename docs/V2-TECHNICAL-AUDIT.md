@@ -15,7 +15,7 @@ Evidence gathered:
 
 The application has a substantial game foundation, but the platform's cross-game capabilities are not yet unified. Existing KARDEN, Teen Patti and UNO chat implementations are separate; friend invitations are KARDEN-specific; profile/avatar handling is shared in part; game audio and visual effects are not provided by a common engine.
 
-The connected Supabase project is active and healthy. The live database contains 111 applied application migration records (as returned by the migration listing), while the V2 repository contains 61 migration files, including 16 small no-op/history-marker files. The repository and live migration histories use differing version identifiers and names in several places. This needs a migration reconciliation before any V2 DDL is applied.
+The connected Supabase project is active and healthy. The live database contains 111 applied application migration records (as returned by the migration listing), while the V2 repository contains 61 migration files, including 15 small no-op/history-marker files. The repository and live migration histories differ substantially: only 30 of 111 live version IDs are present in the 61-file V2 migration directory; the repository also has duplicate version timestamps. This needs a migration reconciliation before any V2 DDL is applied.
 
 ## Stack and app structure
 
@@ -70,7 +70,7 @@ The Supabase security advisor currently reports:
 ## Migration drift — blocking gate before schema work
 
 - Live migration history returns 111 applied migration entries.
-- V2 repository tree contains 61 migration files; 16 are short no-op/history marker files.
+- V2 repository tree contains 61 migration files; 15 are short no-op/history marker files.
 - Some repository migration filenames/versions do not match the live applied versions; several migration contents are represented as a baseline plus no-op markers.
 - Do not blindly replay repository migrations, regenerate a baseline, or apply V2 schema changes until a deterministic live-vs-repository reconciliation is documented.
 - First schema changes should be additive and isolated to new V2 migrations after drift is understood.
@@ -117,10 +117,12 @@ All V2 work stays on branch `V2`. Do not merge or cherry-pick into `main`, and d
 ## Follow-up read-only verification — 2026-12-02
 
 ### Migration history correction
-- A fresh call to the live Supabase migration listing returned **111 applied migration records**, spanning `20261127201514` through `20261201172349`.
-- This supersedes the earlier count of 82 in this document.
-- The live version/name pairs were retrieved in full. A complete deterministic comparison against every V2 migration file and baseline snapshot is still outstanding; the repository's 61-file count and no-op-marker classification have not yet been revalidated against a fresh complete V2 tree listing.
-- **Gate remains closed:** do not replay, reset, baseline, or apply migrations until that file-by-file comparison is completed.
+- A fresh call to the live Supabase migration listing returned **111 applied migration records**, spanning `20261127201514` through `20261201172349`. This supersedes the earlier count of 82.
+- A fresh V2 directory listing returned **61 migration files**. Version-ID comparison found only **30 exact version matches**, **81 live entries without a same-version V2 file**, and **31 V2 files without a same-version live entry**. The matching version/name pairs agree.
+- Fifteen repository files are short no-op/history markers (sizes 111–144 bytes). This supersedes the earlier 16-marker estimate.
+- The repository contains duplicate version timestamps: `20261130150000` (Slots and Wordle) and `20261130170000` (Teen Patti turn/betting rules and discard-phase chaal). Duplicate versions must be resolved before relying on standard migration ordering.
+- These counts establish substantial drift, but not yet the exact content equivalence of all live changes and the repository's baseline snapshot. A full SQL-content/baseline comparison is still required.
+- **Gate remains closed:** do not replay, reset, baseline, or apply migrations until that content-level comparison and a deterministic recovery plan are completed.
 
 ### SECURITY DEFINER function ACL and body review
 A fresh catalog query found 14 SECURITY DEFINER functions in `public`: 13 UNO RPCs and `blackjack_credit_reward`.
@@ -156,3 +158,15 @@ Required fix (not applied): explicitly reject `me IS NULL` before evaluating cha
 3. Resolve the Wordle probe advisor finding (or document why the function is retained).
 4. Obtain a successful CI run on the latest V2 commit.
 5. Keep production database changes and any merge to `main` behind explicit user approval.
+
+
+### Migration reconciliation — exact version comparison
+The 2026-12-02 comparison used the complete live migration listing and the V2 `supabase/migrations` directory response:
+- Live: 111 records.
+- Repository: 61 files.
+- Intersection by exact 14-digit version: 30.
+- Live-only versions: 81.
+- Repository-only versions: 31.
+- Duplicate repository version IDs: `20261130150000`, `20261130170000`.
+- The 30 intersecting version/name pairs have matching names.
+This is a version-level comparison only. It does not prove the live schema matches a particular baseline snapshot or identify whether each unmatched migration's SQL is folded into that snapshot. That requires content-level reconstruction; no SQL was applied.
