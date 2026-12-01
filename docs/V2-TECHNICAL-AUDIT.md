@@ -238,3 +238,20 @@ The previous statement that the UNO challenge fix was not applied is superseded 
 - Added persistent effects and music volume sliders to the lobby audio settings popover. Music preference is saved but playback is not wired until the music catalogue/player slice is implemented.
 
 - Routed UNO and Teen Patti card taps through the shared effects engine. Existing game actions remain authoritative; audio playback is optional and preference-controlled.
+
+
+## Migration drift refresh — 2026-12-02 (latest read-only snapshot)
+
+A fresh live migration listing and V2 recursive Git tree were compared by exact version ID and by migration name. This supersedes the earlier 111/61 snapshot above.
+
+- Live Supabase migration history: **114 records**.
+- V2 repository migration files: **64 files** across **62 distinct version IDs**.
+- Exact version-ID overlap: **32 records**.
+- Live records without an exact V2 version-ID match: **82**.
+- V2 files without an exact live version-ID match: **32 file entries** (30 distinct version IDs because two timestamps are duplicated in the repository).
+- Repository duplicate version IDs remain 20261130150000 (Slots and Wordle) and 20261130170000 (Teen Patti chaal-phase change and turn/betting rules). The live migration history itself has no duplicate version IDs.
+- Comparing migration names independently finds **56 V2 file entries** with a live migration name match. Many have different version IDs: examples include rematch/friendship, Teen Patti, Lucky Spin, Slots, Tic Tac Toe, UNO fixes and the twelfth-avatar migration. Name equality is not content equality and must not be treated as proof that a migration's effects match.
+- Fifteen repository files are short no-op/history markers (111–144 bytes). The large initial 20261127201514_karden_rooms_and_guest_lobby.sql file explicitly describes itself as a fresh-project baseline snapshot and contains a broad schema definition. This supports a baseline-plus-history-marker interpretation for early migrations, but does **not** establish that every live-only migration is represented in that baseline or later SQL files.
+
+### Reconciliation conclusion
+The migration gate remains closed. Do not replay, reset, baseline, rename or apply schema migrations. The next safe reconciliation step is a content-level comparison of each live-only migration's effect against the baseline snapshot and current V2 schema/functions, using catalog definitions and source SQL. Version/name matching alone is insufficient. No live database or player data was modified during this refresh.
