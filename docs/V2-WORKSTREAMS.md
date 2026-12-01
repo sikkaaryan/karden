@@ -134,3 +134,9 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 - Added shared `lib/audio.ts` effects API with persisted enable/effects/music preferences and a reusable Web Audio context.
 - Added a lobby sound on/off control and routed KARDEN card feedback through the shared engine; added lobby entry feedback.
 - Remaining: volume controls, game-specific event integration, optional music, mobile browser QA, reduced-motion/accessibility checks.
+
+
+### WS-01 implementation progress — shared chat UI
+- Created reusable `SharedChat` feed/composer and integrated it into KARDEN, UNO and Teen Patti. Each game retains its existing backend chat RPCs and membership enforcement; no chat schema or authorization change was made.
+- Shared composer enforces a 16px input font for iOS Safari, message length limits, send-disabled state, timestamps and sender labels.
+- Remaining: Blackjack and mini-game chat scope decision, optimistic delivery/error UX, realtime consistency, reaction parity and multi-room isolation QA.
