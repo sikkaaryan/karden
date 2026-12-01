@@ -114,3 +114,7 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 
 ### Additional database hardening
 - Restricted `public.karden_wordle_probe()` execution to `service_role`; revoked PUBLIC, anon, and authenticated grants after confirming no dependent database objects. Verified the live ACL and mirrored the additive migration into V2.
+
+
+### WS-04 implementation progress
+- Aligned client avatar selection and upload validation to the existing 2 MB Supabase Storage bucket limit. Both picker and upload helper enforce the same limit. Server-side bucket policy remains unchanged.
