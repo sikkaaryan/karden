@@ -304,8 +304,8 @@ export default function Room() {
       setError(e instanceof Error ? e.message : `Could not copy the invite link: ${invite}`);
     }
   }
-  async function sendChat(body: string, kind: "text" | "reaction") {
-    if (!body.trim()) return;
+  async function sendChat(body: string, kind: "text" | "reaction"): Promise<void> {
+    if (!body.trim()) throw new Error("Message cannot be empty");
     setBusy(true);
     setError("");
     try {
@@ -315,10 +315,11 @@ export default function Room() {
         p_kind: kind,
       });
       if (error) throw error;
-      if (kind === "text") setChatText("");
       await refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not send message");
+      const message = e instanceof Error ? e.message : "Could not send message";
+      if (kind === "reaction") setError(message);
+      throw new Error(message);
     } finally {
       setBusy(false);
     }
@@ -724,7 +725,7 @@ export default function Room() {
                     Close
                   </button>
                 </div>
-                <SharedChat messages={(room.messages ?? []).map((m) => ({id:m.id,userId:m.playerId,name:m.name,body:m.body,createdAt:m.createdAt,kind:m.kind}))} currentUserId={room.me.id} draft={chatText} onDraftChange={setChatText} onSend={() => void sendChat(chatText,"text")} busy={busy} maxLength={240} emptyMessage="No messages yet. Break the ice."/>
+                <SharedChat messages={(room.messages ?? []).map((m) => ({id:m.id,userId:m.playerId,name:m.name,body:m.body,createdAt:m.createdAt,kind:m.kind}))} currentUserId={room.me.id} currentUserName={room.players.find(player => player.id === room.me.id)?.name || "You"} draft={chatText} onDraftChange={setChatText} onSend={message => sendChat(message,"text")} busy={busy} maxLength={240} emptyMessage="No messages yet. Break the ice."/>
                 <div className="flex gap-2 mb-3">
                   {["👍", "😂", "🔥", "👏", "❤️", "😮"].map((emoji) => (
                     <button key={emoji} disabled={busy} onClick={() => void sendChat(emoji, "reaction")} className="rounded-lg bg-white/5 px-2 py-1.5 text-lg disabled:opacity-40">
