@@ -15,7 +15,7 @@ Evidence gathered:
 
 The application has a substantial game foundation, but the platform's cross-game capabilities are not yet unified. Existing KARDEN, Teen Patti and UNO chat implementations are separate; friend invitations are KARDEN-specific; profile/avatar handling is shared in part; game audio and visual effects are not provided by a common engine.
 
-The connected Supabase project is active and healthy. The live database contains 82 applied application migration records (as returned by the migration listing), while the V2 repository contains 61 migration files, including 16 small no-op/history-marker files. The repository and live migration histories use differing version identifiers and names in several places. This needs a migration reconciliation before any V2 DDL is applied.
+The connected Supabase project is active and healthy. The live database contains 111 applied application migration records (as returned by the migration listing), while the V2 repository contains 61 migration files, including 16 small no-op/history-marker files. The repository and live migration histories use differing version identifiers and names in several places. This needs a migration reconciliation before any V2 DDL is applied.
 
 ## Stack and app structure
 
@@ -27,7 +27,7 @@ The connected Supabase project is active and healthy. The live database contains
 - Scripts: `dev`, `build`, `start`, `lint`, `typecheck`, `test:mobile`.
 - No package `test` script is declared.
 - A mobile layout test script exists at `scripts/test-mobile.sh`.
-- CI workflow currently triggers on pushes and pull requests to `main` only; V2 therefore needs its own CI trigger.
+- CI workflow triggers on pushes and pull requests to both `main` and `V2` (verified from the V2 workflow file).
 
 ## Game / feature inventory
 
@@ -69,7 +69,7 @@ The Supabase security advisor currently reports:
 
 ## Migration drift — blocking gate before schema work
 
-- Live migration history returns 82 applied migration entries.
+- Live migration history returns 111 applied migration entries.
 - V2 repository tree contains 61 migration files; 16 are short no-op/history marker files.
 - Some repository migration filenames/versions do not match the live applied versions; several migration contents are represented as a baseline plus no-op markers.
 - Do not blindly replay repository migrations, regenerate a baseline, or apply V2 schema changes until a deterministic live-vs-repository reconciliation is documented.
@@ -112,3 +112,47 @@ The Supabase security advisor currently reports:
 ## Release rule
 
 All V2 work stays on branch `V2`. Do not merge or cherry-pick into `main`, and do not apply production database migrations, without explicit user approval.
+
+
+## Follow-up read-only verification — 2026-12-02
+
+### Migration history correction
+- A fresh call to the live Supabase migration listing returned **111 applied migration records**, spanning `20261127201514` through `20261201172349`.
+- This supersedes the earlier count of 82 in this document.
+- The live version/name pairs were retrieved in full. A complete deterministic comparison against every V2 migration file and baseline snapshot is still outstanding; the repository's 61-file count and no-op-marker classification have not yet been revalidated against a fresh complete V2 tree listing.
+- **Gate remains closed:** do not replay, reset, baseline, or apply migrations until that file-by-file comparison is completed.
+
+### SECURITY DEFINER function ACL and body review
+A fresh catalog query found 14 SECURITY DEFINER functions in `public`: 13 UNO RPCs and `blackjack_credit_reward`.
+
+- All 14 have an empty configured `search_path`.
+- Effective privilege checks report `anon` cannot execute any of the 14; `PUBLIC` cannot execute any of the 14.
+- The 13 UNO RPCs are executable by `authenticated`, and the Blackjack reward wrapper is not executable by `authenticated`; it is executable by `service_role` and the database owner.
+- The Blackjack wrapper delegates to `karden_private.bj_credit_reward`; its public wrapper does not expose an authenticated/anonymous execution path in the current ACL state.
+- Most UNO functions visibly resolve the caller through `auth.uid()` and check room membership/turn/host state. One exception requires remediation:
+
+#### AUD-10 — High: UNO challenge RPC lacks a NULL membership guard
+Function: `public.uno_challenge(p_code text)`.
+
+The function obtains the caller's player ID by querying `uno_players` with `user_id=auth.uid()`, then checks:
+`if st->>'pendingChallenge'<>'true' or st->>'challengeBy'<>me::text then raise exception ...`
+
+Unlike adjacent UNO functions, it does not explicitly reject `me IS NULL`. In SQL/PLpgSQL, a comparison against NULL yields NULL, and an IF condition evaluating to NULL is not true. When a challenge is pending, a non-member may therefore pass this guard and reach the challenge-state mutation path. This is a credible authorization bypass in the function body, not merely an advisor warning.
+
+Required fix (not applied): explicitly reject `me IS NULL` before evaluating challenge state, and ensure room/state existence is validated. Add a regression test proving a non-member cannot challenge or mutate the room. Apply only through a reviewed additive V2 migration after migration reconciliation and explicit production-migration approval.
+
+### Wordle probe
+- `public.karden_wordle_probe()` is a SECURITY INVOKER SQL function whose body is only `select 1`; it is not a SECURITY DEFINER function.
+- Its current definition has no explicit function-level `search_path` setting. The mutable-search-path advisor finding should be handled by confirming dependencies/usages and then either removing the unused probe or setting a safe path and least-privilege EXECUTE grants in a reviewed migration.
+- No database change was made.
+
+### CI trigger verification
+- The V2 workflow file now explicitly includes both `main` and `V2` for push and pull_request triggers.
+- This confirms branch trigger configuration only; it does not establish that the latest CI run passed. A successful run for the latest V2 commit remains unverified.
+
+### Updated release blockers
+1. Complete the 111-entry live migration to repository file/baseline reconciliation.
+2. Fix and regression-test `uno_challenge` authorization.
+3. Resolve the Wordle probe advisor finding (or document why the function is retained).
+4. Obtain a successful CI run on the latest V2 commit.
+5. Keep production database changes and any merge to `main` behind explicit user approval.
