@@ -4,12 +4,15 @@ on:
     branches: [main, V2]
   pull_request:
     branches: [main, V2]
+permissions:
+  contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
         with:
           node-version: 22
       - run: npm install
@@ -27,3 +30,11 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Test KARDEN mobile layouts (2–8 players)
         run: npm run test:mobile
+      - name: Upload mobile layout failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: karden-mobile-layout-failures
+          path: /tmp/karden-failed-*.png
+          if-no-files-found: ignore
+          retention-days: 3
