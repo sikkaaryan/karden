@@ -6,6 +6,7 @@ import { ArrowLeft, Copy, Crown, Shield, Users, Clock, MessageCircle, Send, Shar
 import { ensureGuest, supabase } from "@/lib/supabase";
 import type { Card, RoomSnapshot } from "@/lib/types";
 import { playKardenSound } from "@/lib/audio";
+import { SharedChat } from "@/components/shared-chat";
 
 const suitGlyph = { S: "♠", H: "♥", D: "♦", C: "♣" };
 function playCardSound() { playKardenSound("card"); }
@@ -721,24 +722,7 @@ export default function Room() {
                     Close
                   </button>
                 </div>
-                <div className="max-h-48 overflow-y-auto space-y-2 mb-3">
-                  {room.messages?.length ? (
-                    room.messages.map((m) => (
-                      <div key={m.id} className="flex gap-2 text-xs">
-                        <span className="gold shrink-0">{m.name}</span>
-                        <span className={m.kind === "reaction" ? "text-lg" : "text-[#d8ddd5]"}>{m.body}</span>
-                        <span className="muted ml-auto shrink-0">
-                          {new Date(m.createdAt).toLocaleTimeString([], {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
-                        </span>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="muted text-xs">No messages yet. Break the ice.</p>
-                  )}
-                </div>
+                <SharedChat messages={(room.messages ?? []).map((m) => ({id:m.id,userId:m.userId,name:m.name,body:m.body,createdAt:m.createdAt,kind:m.kind}))} currentUserId={room.me.id} draft={chatText} onDraftChange={setChatText} onSend={() => void sendChat(chatText,"text")} busy={busy} maxLength={240} emptyMessage="No messages yet. Break the ice."/>
                 <div className="flex gap-2 mb-3">
                   {["👍", "😂", "🔥", "👏", "❤️", "😮"].map((emoji) => (
                     <button key={emoji} disabled={busy} onClick={() => void sendChat(emoji, "reaction")} className="rounded-lg bg-white/5 px-2 py-1.5 text-lg disabled:opacity-40">
@@ -746,18 +730,7 @@ export default function Room() {
                     </button>
                   ))}
                 </div>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void sendChat(chatText, "text");
-                  }}
-                  className="flex gap-2"
-                >
-                  <input value={chatText} onChange={(e) => setChatText(e.target.value)} maxLength={240} placeholder="Send a message…" className="field min-w-0" />
-                  <button disabled={busy || !chatText.trim()} className="primary !px-3 disabled:opacity-40">
-                    <Send size={16} />
-                  </button>
-                </form>
+                
               </section>
             )}
             {showScores && (
