@@ -219,3 +219,11 @@ The previous statement that the UNO challenge fix was not applied is superseded 
 - Verified the live private profile RPC and trigger definitions include `🦋`.
 - Ran a rollback-scoped SQL probe using an existing profile identity; the profile RPC accepted `🦋`, and the transaction was rolled back to avoid changing the user's saved profile.
 - CI for the latest client/docs commits is pending.
+
+
+### WS-06 — shared audio foundation, first slice
+- Added `lib/audio.ts` with a shared Web Audio effect engine, safe optional playback, one reusable AudioContext, and persisted preferences (`enabled`, effects volume, music volume).
+- Added a lobby sound toggle backed by localStorage; sound preference is not coupled to gameplay state.
+- Replaced the KARDEN room's per-card AudioContext/noise implementation with the shared card-effect helper.
+- Added a subtle lobby entry tap effect. Audio is opt-in at the point of interaction and failures never block gameplay.
+- Scope: this is foundational only. Game-specific sound coverage, volume controls, music playback, mobile unlock QA and reduced-motion/accessibility review remain open.
