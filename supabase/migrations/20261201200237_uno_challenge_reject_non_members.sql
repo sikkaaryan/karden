@@ -78,7 +78,7 @@ begin
     where value->>'id' = me::text;
 
     if idx is null then
-      raise exception 'Challenger state state not found';
+      raise exception 'Challenger state not found';
     end if;
 
     pile := st->'drawPile';
