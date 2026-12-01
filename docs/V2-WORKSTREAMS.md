@@ -140,3 +140,5 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 - Created reusable `SharedChat` feed/composer and integrated it into KARDEN, UNO and Teen Patti. Each game retains its existing backend chat RPCs and membership enforcement; no chat schema or authorization change was made.
 - Shared composer enforces a 16px input font for iOS Safari, message length limits, send-disabled state, timestamps and sender labels.
 - Remaining: Blackjack and mini-game chat scope decision, optimistic delivery/error UX, realtime consistency, reaction parity and multi-room isolation QA.
+
+- Added effects and music volume controls to the lobby audio settings popover. Music volume is currently a persisted preference only; no background music playback has been introduced yet.
