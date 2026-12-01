@@ -85,3 +85,20 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 - All findings have severity, reproduction steps, environment and evidence.
 - Independent retest after each fix.
 - User approves release before V2 is merged into main.
+
+
+## Implementation progress — 2026-12-02
+
+### WS-05 — first implementation slice committed
+- Added a motion-safe lobby entrance sequence with restrained staggered timing.
+- Added hover/focus feedback and a subtle light sweep for lobby game tiles on hover-capable devices.
+- Added a small featured-banner hover response.
+- Explicitly disables the new lobby animations/transitions under `prefers-reduced-motion: reduce`.
+- Changed file: `app/globals.css`.
+- Commit: `154b4ede213be1a40001096ecb2fafac2d60ae99`.
+- Scope note: this is the first visual-identity slice only. It does not complete WS-05's game icon/art refresh, shared design tokens, or responsive QA.
+
+### Verification status
+- The immediately preceding audit commit `ddbed6b` passed CI: lint, typecheck, build and dependency audit all completed successfully.
+- The new visual-identity commit `154b4ede` has been pushed to V2; its own CI run must pass before this slice is marked verified.
+- No production deployment, production database migration, or main-branch change was made.
