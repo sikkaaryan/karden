@@ -75,6 +75,8 @@ try {
         }));
       }, { storageKey });
 
+      const supabaseOrigin = new URL(supabaseUrl).origin;
+      await page.route(`${supabaseOrigin}/**`, (route) => route.abort());
       await page.route("**/rest/v1/rpc/**", async (route) => {
         const url = route.request().url();
         if (url.endsWith("/karden_heartbeat")) {
