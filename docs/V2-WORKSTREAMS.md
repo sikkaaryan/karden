@@ -122,3 +122,9 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 
 ### WS-04 implementation progress — avatar catalogue
 - Expanded the built-in avatar picker catalogue from 8 to 11, mapped all three additional legacy/database-approved stored avatar symbols, and added three distinct character illustrations. Existing database validation already supports these values, so no schema change was required.
+
+
+### WS-04 implementation progress — 12-avatar catalogue
+- Completed the 12-option built-in avatar catalogue with unique illustrations and stored-value mappings.
+- Added `🦋` to the server-side profile RPC and avatar validation allowlists through an additive migration; the exact migration is mirrored in V2.
+- Verified the live RPC accepts the new value in a rollback-scoped probe, preserving the existing saved profile.
