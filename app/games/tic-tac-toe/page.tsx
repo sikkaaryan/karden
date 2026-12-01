@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Copy, RotateCcw, Share2, Sparkles, Users } from "lucide-react";
 import { ensureGuest, supabase } from "@/lib/supabase";
 import "./tic-tac-toe.css";
+import { Celebration } from "@/components/celebration";
 
 type Match = {
   id: string; code: string; hostId: string; player1Name: string;
@@ -109,6 +110,7 @@ export default function TicTacToePage() {
   return (
     <main className="ttt-page">
       <div className="ttt-glow" />
+      <Celebration open={match?.status === "finished"} title={winnerName} subtitle={match?.winner === "draw" ? "A perfectly matched round." : "The board belongs to you."} draw={match?.winner === "draw"} />
       <div className="ttt-shell">
         <header className="ttt-header">
           <Link href="/" className="ttt-back" aria-label="Back to KARDEN"><ArrowLeft size={19}/></Link>
