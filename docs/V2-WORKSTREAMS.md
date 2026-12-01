@@ -163,3 +163,5 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 - Integrated the shared celebration overlay into Rock Paper Scissors' finished best-of-five match state. The authoritative winner/draw and final score remain on the existing result screen; the shared overlay is decorative and non-interactive. No game rules, RPCs, or database objects changed. CI verification is pending.
 
 - Extended WS-03 celebrations to Rock Paper Scissors match completion, solved Wordle puzzles, and winning Slots spins. Existing result panels, score details, and controls remain authoritative; the shared overlay is non-interactive. No game rules, RPCs, or database objects changed. CI verification is pending.
+
+- Integrated the shared celebration overlay into Blackjack's settled-round state. The overlay summarizes each settled player's existing hand outcome; the existing round result panel and controls remain authoritative. No blackjack rules, RPCs, or database objects changed. CI verification is pending.
