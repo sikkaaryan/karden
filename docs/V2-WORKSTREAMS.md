@@ -156,3 +156,5 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 
 - Extended the shared celebration overlay to KARDEN final match results and UNO round/grand-champion results. Existing scoreboards, result details, countdowns and rematch controls remain in place; the overlay is non-interactive and does not block controls.
 - Game-specific result state remains authoritative; no database/RPC/game-rule changes.
+
+- Added the shared result celebration to Teen Patti's settled-winner state. The existing winner panel, winning cards, pot amount and next-dealer controls remain intact.
