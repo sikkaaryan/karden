@@ -236,3 +236,5 @@ The previous statement that the UNO challenge fix was not applied is superseded 
 - This is a shared UI slice, not yet the full WS-01 scope: optimistic-send states, richer emoji/reaction handling, consistent realtime delivery and independent room-isolation QA remain open.
 
 - Added persistent effects and music volume sliders to the lobby audio settings popover. Music preference is saved but playback is not wired until the music catalogue/player slice is implemented.
+
+- Routed UNO and Teen Patti card taps through the shared effects engine. Existing game actions remain authoritative; audio playback is optional and preference-controlled.
