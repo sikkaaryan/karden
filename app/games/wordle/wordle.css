@@ -69,3 +69,7 @@
   .wordle-keyrow{gap:3px}
   .wordle-hint{font-size:8px}
 }
+
+.wordle-result-actions{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.wordle-result-actions button{margin-top:3px;padding:7px 13px;border-radius:8px;background:#c9a96e;color:#17150f;font-size:10px;font-weight:800}
+.wordle-result-actions button:first-child{background:transparent;border:1px solid #c9a96e88;color:#ecd59d}
