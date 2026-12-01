@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Copy, RotateCcw, Share2, ShieldCheck, Users, Timer, Check } from "lucide-react";
 import { ensureGuest, supabase } from "@/lib/supabase";
+import { Celebration } from "@/components/celebration";
 import "./rock-paper-scissors.css";
 
 type Choice = "rock" | "paper" | "scissors";
@@ -86,6 +87,7 @@ export default function RockPaperScissorsPage(){
    </div>}
    {error&&<p className="rps-error" role="alert">{error}</p>}
   </section>}
+  <Celebration open={match?.status==="finished"} title={!match?.winnerId?"MATCH DRAW":match.winnerId===uid?"YOU WIN!":"MATCH COMPLETE"} subtitle={match?`${myScore} — ${theirScore} · Best of 5`:""} draw={!match?.winnerId}/>
   <footer className="rps-footer">BEST OF 5 <i>·</i> 15 SECOND TIMER <i>·</i> NO LEADERBOARD</footer>
  </div></main>;
 }
