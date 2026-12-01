@@ -5,6 +5,7 @@ import "./lucky-spin.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, CalendarDays, Check, Coins, Info, RotateCw, Sparkles, Spade, X } from "lucide-react";
 import { ensureGuest, supabase } from "@/lib/supabase";
+import { playKardenSound } from "@/lib/audio";
 
 type SpinState = { balance: number; used: number; remaining: number; date: string };
 type PrizeKey = "none" | "1000" | "5000" | "10000" | "50000";
@@ -61,13 +62,14 @@ export default function LuckySpinPage() {
       const { data, error } = await supabase().rpc("karden_lucky_spin");
       if (error) throw error;
       const outcome = data as SpinResult;
+      playKardenSound("card");
       setState({ balance: outcome.balance, used: outcome.used, remaining: outcome.remaining, date: outcome.date });
       const currentAngle = ((rotation % 360) + 360) % 360;
       const targetAngle = (360 - midpoint[outcome.prize]) % 360;
       const alignmentDelta = (targetAngle - currentAngle + 360) % 360;
       const next = rotation + 360 * 7 + alignmentDelta;
       setRotation(next);
-      spinTimer.current = setTimeout(() => { setResult(outcome); setBusy(false); }, 7200);
+      spinTimer.current = setTimeout(() => { setResult(outcome); setBusy(false); playKardenSound(outcome.reward > 0 ? "success" : "tap"); }, 7200);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Spin could not be completed.");
       setBusy(false);
