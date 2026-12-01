@@ -174,3 +174,12 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 - This completes the first shared celebration integration pass across the nine game experiences. Full device-level visual QA, result-state timing checks and accessibility review remain outstanding.
 
 - WS-03 regression refinement: limited UNO's shared full-screen celebration to the grand-champion state. Its existing round-winner card remains the sole round result surface, avoiding two stacked result cards.
+
+
+### WS-06 integration pass — mini-games
+- Added preference-aware sound feedback to Lucky Spin after the server confirms a spin, with the prize/result cue played only after the wheel animation completes.
+- Added reel-stop feedback to Slots and a win cue only when the authoritative spin result has a positive payout.
+- Added guess feedback to Wordle only after the guess RPC succeeds; solved guesses use the success cue.
+- No game rules, wallet logic, RPCs, or database objects changed. Audio remains optional and failures are swallowed by the shared helper.
+- Combined with the previously integrated KARDEN, UNO, Teen Patti, Blackjack, Tic Tac Toe and Rock Paper Scissors paths, shared effects are now wired across all nine game experiences.
+- Remaining WS-06 acceptance work: test audio unlock/preferences on real iOS Safari and installed PWA, check for overlapping effects, decide whether to add an actual music catalogue/player (music volume is currently only persisted), and perform accessibility/reduced-motion review.
