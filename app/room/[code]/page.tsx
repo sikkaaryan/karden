@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { CharacterAvatar } from "@/components/character-avatar";
-import { ArrowLeft, Copy, Crown, Shield, Users, Clock, MessageCircle, Send, Share2 } from "lucide-react";
+import { ArrowLeft, Copy, Crown, Shield, Users, Clock, MessageCircle, Share2 } from "lucide-react";
 import { ensureGuest, supabase } from "@/lib/supabase";
 import type { Card, RoomSnapshot } from "@/lib/types";
 import { playKardenSound } from "@/lib/audio";
@@ -722,7 +722,7 @@ export default function Room() {
                     Close
                   </button>
                 </div>
-                <SharedChat messages={(room.messages ?? []).map((m) => ({id:m.id,userId:m.userId,name:m.name,body:m.body,createdAt:m.createdAt,kind:m.kind}))} currentUserId={room.me.id} draft={chatText} onDraftChange={setChatText} onSend={() => void sendChat(chatText,"text")} busy={busy} maxLength={240} emptyMessage="No messages yet. Break the ice."/>
+                <SharedChat messages={(room.messages ?? []).map((m) => ({id:m.id,userId:m.playerId,name:m.name,body:m.body,createdAt:m.createdAt,kind:m.kind}))} currentUserId={room.me.id} draft={chatText} onDraftChange={setChatText} onSend={() => void sendChat(chatText,"text")} busy={busy} maxLength={240} emptyMessage="No messages yet. Break the ice."/>
                 <div className="flex gap-2 mb-3">
                   {["👍", "😂", "🔥", "👏", "❤️", "😮"].map((emoji) => (
                     <button key={emoji} disabled={busy} onClick={() => void sendChat(emoji, "reaction")} className="rounded-lg bg-white/5 px-2 py-1.5 text-lg disabled:opacity-40">
