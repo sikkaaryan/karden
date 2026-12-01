@@ -102,3 +102,11 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 - The immediately preceding audit commit `ddbed6b` passed CI: lint, typecheck, build and dependency audit all completed successfully.
 - The new visual-identity commit `154b4ede` has been pushed to V2; its own CI run must pass before this slice is marked verified.
 - No production deployment, production database migration, or main-branch change was made.
+
+
+### Database security implementation update
+- Fixed the live UNO challenge non-member authorization bypass with additive migration `20261201200237_uno_challenge_reject_non_members`.
+- Mirrored the exact migration in V2 under `supabase/migrations/`.
+- Verified the deployed function definition and ran a synthetic authenticated non-member regression probe; rejection occurred before state mutation.
+- Legitimate challenge success/failure game-flow tests remain outstanding. Issue #21 remains open pending those tests.
+- No destructive schema operation or player/game data change was performed.
