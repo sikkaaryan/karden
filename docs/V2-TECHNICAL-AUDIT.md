@@ -136,7 +136,7 @@ A fresh catalog query found 14 SECURITY DEFINER functions in `public`: 13 UNO RP
 #### AUD-10 — High: UNO challenge RPC lacks a NULL membership guard
 Function: `public.uno_challenge(p_code text)`.
 
-The function obtains the caller's player ID by querying `uno_players` with `user_id=auth.uid()`, then checks:
+The function obtains the caller's player ID by querying `uno_players` with `user_id=auth.uid()`, then checks. Its current ACL allows authenticated callers but not `anon` or `PUBLIC`, so the bypass applies to authenticated users who are not members of the target room:
 `if st->>'pendingChallenge'<>'true' or st->>'challengeBy'<>me::text then raise exception ...`
 
 Unlike adjacent UNO functions, it does not explicitly reject `me IS NULL`. In SQL/PLpgSQL, a comparison against NULL yields NULL, and an IF condition evaluating to NULL is not true. When a challenge is pending, a non-member may therefore pass this guard and reach the challenge-state mutation path. This is a credible authorization bypass in the function body, not merely an advisor warning.
@@ -145,7 +145,7 @@ Required fix (not applied): explicitly reject `me IS NULL` before evaluating cha
 
 ### Wordle probe
 - `public.karden_wordle_probe()` is a SECURITY INVOKER SQL function whose body is only `select 1`; it is not a SECURITY DEFINER function.
-- Its current definition has no explicit function-level `search_path` setting. The mutable-search-path advisor finding should be handled by confirming dependencies/usages and then either removing the unused probe or setting a safe path and least-privilege EXECUTE grants in a reviewed migration.
+- Its current ACL allows both `anon` and `authenticated` to execute it. The body is currently inert, but the function is unnecessary public surface. Remove it if unused, or explicitly restrict EXECUTE and set a safe search path in a reviewed migration after checking dependencies. No database change was made.
 - No database change was made.
 
 ### CI trigger verification
@@ -170,3 +170,10 @@ The 2026-12-02 comparison used the complete live migration listing and the V2 `s
 - Duplicate repository version IDs: `20261130150000`, `20261130170000`.
 - The 30 intersecting version/name pairs have matching names.
 This is a version-level comparison only. It does not prove the live schema matches a particular baseline snapshot or identify whether each unmatched migration's SQL is folded into that snapshot. That requires content-level reconstruction; no SQL was applied.
+
+
+### Follow-up exact function-definition verification
+- Retrieved the complete live definition of `public.uno_challenge(text)`. It selects `me` from the room's player table using `auth.uid()`, but does not explicitly reject NULL before its NULL-sensitive pending-challenge condition. This confirms the code-level issue described above.
+- Retrieved the exact live definition and ACL of `public.karden_wordle_probe()`: body is `select 1`, SECURITY INVOKER, and both `anon` and `authenticated` can execute it. It is not currently a privilege escalation, but is unnecessary exposed function surface and matches the mutable-search-path advisor concern.
+- Latest V2 CI for commit `81640c8` completed successfully: [run 46732119619](https://github.com/sikkaaryan/karden/actions/runs/46732119619).
+- Branch refs verified: `main` remains at `88402197cdc9c60f0ad5feab04ed310ec0662023`; `V2` is at `81640c8f05771babc614546b053a06f28d8356ad`. No main changes were made.
