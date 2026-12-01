@@ -76,9 +76,9 @@ try {
       }, { storageKey });
 
       const supabaseOrigin = new URL(supabaseUrl).origin;
-      await page.route(`${supabaseOrigin}/**`, (route) => route.abort());
-      await page.route("**/rest/v1/rpc/**", async (route) => {
+      await page.route(`${supabaseOrigin}/**`, async (route) => {
         const url = route.request().url();
+        if (!url.includes("/rest/v1/rpc/")) return route.abort();
         if (url.endsWith("/karden_heartbeat")) {
           return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
         }
