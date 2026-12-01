@@ -304,3 +304,15 @@ A second read-only pass compared the initial KARDEN baseline SQL with live Postg
 - Reviewed the complete current `app/games/wordle/page.tsx` client flow. It invokes `karden_wordle_snapshot`, `karden_wordle_leaderboard` and `karden_wordle_guess`; no `karden_wordle_probe` call is present in the Wordle page.
 - A repository code-search query for `karden_wordle_probe` returned no indexed matches, but GitHub marked that search incomplete. Treat the page-level review as confirmed and the repo-wide absence as not fully proven.
 - The live function remains restricted to `service_role` only, so the authenticated browser client cannot execute it. No additional database change was made.
+
+### Read-only chat backend coverage — 2026-12-02
+
+A live PostgreSQL catalog inspection checked public/private RPC names and the chat message tables. This was read-only; no SQL definition, grant, RLS policy, migration history or row was changed.
+
+- **KARDEN:** the public `karden_send_message` wrapper delegates to `karden_private.karden_send_message`. The private SECURITY DEFINER implementation requires an authenticated session and room membership, validates message kind and the 1–240 character bound, and allowlists reactions.
+- **UNO:** `uno_chat_list` and `uno_chat_send` are present. Both resolve the room and require the caller to be a member; send validates a trimmed 1–300 character message. Both functions use an empty configured search path.
+- **Teen Patti:** public list/send wrappers delegate to private SECURITY DEFINER functions. Both require an authenticated user seated at the specified table; send trims and bounds the message to 300 characters.
+- **Direct table access:** `karden_messages`, `uno_chat_messages` and `teen_patti_chat` have RLS enabled and are not directly granted to `anon` or `authenticated`. KARDEN has an explicit deny-direct-access policy; UNO and Teen Patti have no client policies. Direct grants are service-role-only.
+- **Missing game backends:** no chat/message RPC or chat-named table was found for Blackjack, Tic Tac Toe or Rock Paper Scissors in the inspected `public` and `karden_private` catalogs. The existing Blackjack update stream is not a chat contract and must not be repurposed without a reviewed backend design.
+
+**WS-01 implication:** the shared composer can safely reuse the existing game-specific membership-checked RPCs for KARDEN, UNO and Teen Patti. Blackjack, Tic Tac Toe and RPS need an approved backend message model and membership-scoped RPCs before chat can be integrated. Do not simulate cross-player chat in local browser state or weaken direct table access to bypass the migration gate.
