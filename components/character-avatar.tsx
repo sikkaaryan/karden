@@ -3,8 +3,8 @@ import Image from "next/image";
 import { useId } from "react";
 
 export const DEFAULT_AVATAR="character-01";
-export const CHARACTER_AVATARS=Array.from({length:8},(_,i)=>`character-${String(i+1).padStart(2,"0")}`);
-const STORED_AVATARS=["ace","♠","♥","♦","♣","🦊","🐺","🦅"];
+export const CHARACTER_AVATARS=Array.from({length:11},(_,i)=>`character-${String(i+1).padStart(2,"0")}`);
+const STORED_AVATARS=["ace","♠","♥","♦","♣","🦊","🐺","🦅","🐉","🦁","🦉"];
 export function toStoredAvatar(avatar:string){const index=CHARACTER_AVATARS.indexOf(avatar);return index>=0?STORED_AVATARS[index]:avatar;}
 export function toCharacterAvatar(avatar:string){if(avatar.startsWith("https://"))return avatar;const characterIndex=CHARACTER_AVATARS.indexOf(avatar);if(characterIndex>=0)return avatar;const storedIndex=STORED_AVATARS.indexOf(avatar);return storedIndex>=0?CHARACTER_AVATARS[storedIndex]:DEFAULT_AVATAR;}
 
@@ -17,7 +17,10 @@ const looks:Look[]=[
  {skin:"#C78360",hair:"#292A32",shirt:"#E9E1D7",coat:"#343D50",hairPath:"M11 42Q7 8 37 5Q65 3 69 35L64 49Q58 24 48 20Q30 14 17 36Z",beard:true,turban:true},
  {skin:"#F2C9A8",hair:"#3C2A27",shirt:"#F1E4D4",coat:"#713C42",hairPath:"M12 39Q8 9 35 5Q63 3 69 34L65 61Q57 42 56 27Q39 14 22 28L16 54Z",earrings:true},
  {skin:"#A86C50",hair:"#171717",shirt:"#E5D9C7",coat:"#283A43",hairPath:"M12 39Q7 9 36 5Q65 3 69 34L65 49Q58 25 48 20Q28 13 17 36Z",glasses:true},
- {skin:"#DCA77F",hair:"#5B3828",shirt:"#EDE2D0",coat:"#55466A",hairPath:"M12 39Q8 8 36 5Q65 3 69 34L64 59Q59 39 57 27Q41 14 21 29L16 55Z",earrings:true}
+ {skin:"#DCA77F",hair:"#5B3828",shirt:"#EDE2D0",coat:"#55466A",hairPath:"M12 39Q8 8 36 5Q65 3 69 34L64 59Q59 39 57 27Q41 14 21 29L16 55Z",earrings:true},
+ {skin:"#8F5944",hair:"#211A1A",shirt:"#D8C7AE",coat:"#354C3F",hairPath:"M10 40Q7 8 36 4Q67 2 70 35L65 51Q57 24 48 18Q28 13 16 36Z",beard:true,part:"M37 8Q34 20 25 26"},
+ {skin:"#E9B58E",hair:"#25202B",shirt:"#F0E4D1",coat:"#76513E",hairPath:"M11 41Q8 8 37 5Q66 4 69 35L65 60Q58 38 55 25Q37 14 20 30L16 54Z",glasses:true,earrings:true},
+ {skin:"#BD8060",hair:"#30221D",shirt:"#E6D8C4",coat:"#394A60",hairPath:"M12 39Q8 9 36 5Q65 3 69 34L64 57Q58 34 51 23Q34 14 18 33Z",turban:true,beard:true}
 ];
 
 export function CharacterAvatar({avatar=DEFAULT_AVATAR,name="Player",size=44,className=""}:{avatar?:string;name?:string;size?:number;className?:string}){
