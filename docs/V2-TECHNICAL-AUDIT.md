@@ -211,3 +211,11 @@ The previous statement that the UNO challenge fix was not applied is superseded 
 - Added three distinct illustrated character looks so every selectable built-in ID maps to a distinct visual rather than cycling/reusing an earlier look.
 - No database migration was needed: the existing profile RPC and avatar validation trigger already explicitly accept all 11 stored symbols.
 - V2 CI for this commit is pending.
+
+
+### Twelfth built-in avatar — database and client support
+- Added `🦋` as the twelfth built-in avatar in the profile RPC allowlist and player-avatar validation trigger via additive migration `20261202120000_add_twelfth_builtin_avatar`.
+- Mirrored the migration into V2 and expanded the client catalogue to 12 IDs, stored-symbol mappings, and distinct SVG character looks.
+- Verified the live private profile RPC and trigger definitions include `🦋`.
+- Ran a rollback-scoped SQL probe using an existing profile identity; the profile RPC accepted `🦋`, and the transaction was rolled back to avoid changing the user's saved profile.
+- CI for the latest client/docs commits is pending.
