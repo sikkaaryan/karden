@@ -152,3 +152,7 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 - Integrated the shared overlay into Tic Tac Toe's finished-match state; existing result text and rematch controls remain available beneath it.
 - No game rules, RPCs, or database objects changed.
 - Scope remains partial: KARDEN round/match banners, UNO round/grand-champion flow, Teen Patti, Blackjack, RPS and the remaining mini-games still need adapter-based integration and regression QA.
+
+
+- Extended the shared celebration overlay to KARDEN final match results and UNO round/grand-champion results. Existing scoreboards, result details, countdowns and rematch controls remain in place; the overlay is non-interactive and does not block controls.
+- Game-specific result state remains authoritative; no database/RPC/game-rule changes.
