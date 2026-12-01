@@ -177,3 +177,16 @@ This is a version-level comparison only. It does not prove the live schema match
 - Retrieved the exact live definition and ACL of `public.karden_wordle_probe()`: body is `select 1`, SECURITY INVOKER, and both `anon` and `authenticated` can execute it. It is not currently a privilege escalation, but is unnecessary exposed function surface and matches the mutable-search-path advisor concern.
 - Latest V2 CI for commit `81640c8` completed successfully: [run 46732119619](https://github.com/sikkaaryan/karden/actions/runs/46732119619).
 - Branch refs verified: `main` remains at `88402197cdc9c60f0ad5feab04ed310ec0662023`; `V2` is at `81640c8f05771babc614546b053a06f28d8356ad`. No main changes were made.
+
+
+### Database implementation update — 2026-12-02
+The previous statement that the UNO challenge fix was not applied is superseded by this update.
+
+- Applied live migration `20261201200237_uno_challenge_reject_non_members` to Supabase project `osqnoflarmkgwbrxtvwi`.
+- The migration replaces `public.uno_challenge(text)` with explicit room-existence, membership, state-existence, and player-state checks before any challenge-state mutation. It preserves `SECURITY DEFINER` and the empty configured search path.
+- The exact migration SQL is committed to V2 at `supabase/migrations/20261201200237_uno_challenge_reject_non_members.sql`.
+- Post-apply verification retrieved the live function definition and confirmed the explicit `me IS NULL` rejection.
+- A SQL regression probe invoked the RPC using a synthetic authenticated non-member identity against an existing UNO room and passed: the function rejected with `Not a room member` before challenge-state access.
+- Legitimate successful and failed challenge flows have not yet been exercised end-to-end; keep issue #21 open until those are tested.
+- The migration was additive and did not reset tables, alter balances, or touch player/match data.
+- The broader migration drift remains unresolved (the new migration is now recorded in live history and mirrored in V2). Continue content-level reconciliation before additional schema work.
