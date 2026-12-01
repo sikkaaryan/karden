@@ -146,7 +146,7 @@ try {
         assert.equal(await page.locator('button[aria-label^="Pick open"]').isEnabled(), true);
         await page.locator('button[aria-label="Draw a card from the deck"]').click();
         await page.waitForTimeout(200);
-        await page.reload({ waitUntil: "networkidle" });
+        await page.reload({ waitUntil: "domcontentloaded" });
         await page.locator(".karden-table").waitFor();
         await page.locator('button[aria-label^="Pick open"]').click();
         await page.waitForTimeout(200);
