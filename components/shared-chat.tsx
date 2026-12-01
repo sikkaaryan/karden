@@ -14,8 +14,18 @@ export type SharedChatMessage = {
 
 type PendingMessage = SharedChatMessage & {
   status: "sending" | "sent" | "failed";
-  startedAt: number;
+  baselineMessageIds: string[];
 };
+
+function isPendingDelivered(pending: PendingMessage | null, messages: SharedChatMessage[]) {
+  if (!pending) return false;
+  const baselineIds = new Set(pending.baselineMessageIds);
+  return messages.some(message =>
+    message.userId === pending.userId &&
+    message.body === pending.body &&
+    !baselineIds.has(message.id)
+  );
+}
 
 type SharedChatProps = {
   messages: SharedChatMessage[];
@@ -40,13 +50,7 @@ export function SharedChat({
   const [pending, setPending] = useState<PendingMessage | null>(null);
 
   useEffect(() => {
-    if (!pending) return;
-    const delivered = messages.some(message => {
-      if (message.userId !== pending.userId || message.body !== pending.body) return false;
-      const createdAt = Date.parse(message.createdAt);
-      return Number.isFinite(createdAt) && createdAt >= pending.startedAt - 3000;
-    });
-    if (delivered) setPending(null);
+    if (isPendingDelivered(pending, messages)) setPending(null);
   }, [messages, pending]);
 
   async function sendMessage(body: string) {
@@ -62,7 +66,7 @@ export function SharedChat({
       body: message,
       createdAt: new Date(startedAt).toISOString(),
       status: "sending",
-      startedAt,
+      baselineMessageIds: messages.map(message => message.id),
     });
     try {
       await onSend(message);
@@ -82,11 +86,7 @@ export function SharedChat({
     if (!busy && draft.trim()) void sendMessage(draft);
   }
 
-  const pendingAlreadyDelivered = !!pending && messages.some(message => {
-    if (message.userId !== pending.userId || message.body !== pending.body) return false;
-    const createdAt = Date.parse(message.createdAt);
-    return Number.isFinite(createdAt) && createdAt >= pending.startedAt - 3000;
-  });
+  const pendingAlreadyDelivered = isPendingDelivered(pending, messages);
 
   return <div className="space-y-3">
     <div aria-live="polite" aria-relevant="additions text" className="max-h-52 overflow-y-auto space-y-2">
@@ -96,7 +96,7 @@ export function SharedChat({
           <span className={message.kind === "reaction" ? "text-lg" : "min-w-0 break-words text-[#d8ddd5]"}>{message.body}</span>
           <time className="ml-auto shrink-0 text-[10px] text-[#929b91]">{new Date(message.createdAt).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</time>
         </div>)}
-        {pending && !pendingAlreadyDelivered && <div key={pending.id} className="flex min-w-0 items-start gap-2 text-xs" aria-label={pending.status === "failed" ? "Message failed to send" : "Message sending"}>
+        {pending && !pendingAlreadyDelivered && <div key={pending.id} className="flex min-w-0 items-start gap-2 text-xs" aria-label={pending.status === "failed" ? "Message failed to send" : pending.status === "sent" ? "Message sent" : "Message sending"}>
           <span className="shrink-0 font-semibold text-[#d7bd83]">You</span>
           <span className="min-w-0 break-words text-[#d8ddd5]">{pending.body}</span>
           <span className="ml-auto flex shrink-0 items-center gap-1 text-[10px] text-[#929b91]">

@@ -231,3 +231,12 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 ### Wordle probe call-site review — 2026-12-02
 - Reviewed the Wordle client page and confirmed its active RPC calls are snapshot, leaderboard and guess; the page does not call `karden_wordle_probe`.
 - The live probe remains service-role-only. A repository-wide GitHub code-search query returned no indexed match but was marked incomplete, so the repo-wide absence is not treated as fully proven. See the technical audit for the limitation.
+
+
+### WS-01 — prevent false-positive optimistic chat delivery
+- Fixed a delivery-matching edge case in the shared chat composer: a recent earlier message with identical text from the same player could previously make a new pending message disappear before it was delivered.
+- Delivery reconciliation now compares incoming message IDs against the message IDs present when the send began. A matching text only resolves the pending row when it is a newly observed message, rather than any message inside a three-second timestamp window.
+- Corrected the pending row's accessible label so the Sent state is announced as “Message sent”, not “Message sending”.
+- Added an accessible name to the KARDEN table-chat toggle and extended the mocked Chromium smoke test with a same-player/same-text regression case.
+- No RPC, database schema, room membership, game rules, production data or main-branch files were changed.
+- Verification is pending on the CI run triggered by this commit. The browser test uses the isolated synthetic session and mocked RPC responses; it does not constitute live multiplayer or physical-device QA.

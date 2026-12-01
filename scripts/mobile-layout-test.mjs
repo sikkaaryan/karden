@@ -48,7 +48,9 @@ try {
         roundResult: null,
         pendingPick: false,
         handTotal: 9,
-        messages: [],
+        messages: playerCount === 2 && viewport.name === "iPhone 16 Pro"
+          ? [{ id: "existing-same-text", playerId: me, name: "You", body: "gg", createdAt: new Date().toISOString(), kind: "text" }]
+          : [],
       };
       const page = await browser.newPage({ viewport, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
       const rpcCalls = [];
@@ -157,6 +159,23 @@ try {
           ["draw", "open"],
           "draw and open-pile actions must reach their respective RPC paths",
         );
+        
+        if (playerCount === 2 && viewport.name === "iPhone 16 Pro") {
+          await page.locator('button[aria-label="Open table chat"]').click();
+          await page.locator('input[aria-label="Table chat message"]').fill("gg");
+          await page.locator('button[aria-label="Send chat message"]').click();
+          await page.getByText("Sent", { exact: true }).waitFor();
+          assert.equal(
+            await page.getByText("gg", { exact: true }).count(),
+            2,
+            "a recent identical message must not hide the new optimistic chat row",
+          );
+          assert.equal(
+            await page.locator('[aria-label="Message sent"]').count(),
+            1,
+            "the pending row must expose its delivered status accessibly",
+          );
+        }
 
         passed++;
         console.log(`PASS ${playerCount} players · ${viewport.name} ${viewport.width}x${viewport.height}`);

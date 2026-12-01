@@ -344,7 +344,7 @@ export default function Room() {
             <span className="brand-spade">♠</span>KARDEN
           </span>
           <div className="flex gap-2">
-            <button className="secondary !p-2 text-xs gold" onClick={() => setShowChat((v) => !v)}>
+            <button aria-label={showChat ? "Close table chat" : "Open table chat"} className="secondary !p-2 text-xs gold" onClick={() => setShowChat((v) => !v)}>
               <MessageCircle size={16} />
             </button>
             <button className="secondary !p-2 text-xs gold" onClick={() => void inviteFriend()} aria-label="Share room"><Share2 size={15}/></button>
