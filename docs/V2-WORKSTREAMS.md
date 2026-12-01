@@ -128,3 +128,9 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 - Completed the 12-option built-in avatar catalogue with unique illustrations and stored-value mappings.
 - Added `🦋` to the server-side profile RPC and avatar validation allowlists through an additive migration; the exact migration is mirrored in V2.
 - Verified the live RPC accepts the new value in a rollback-scoped probe, preserving the existing saved profile.
+
+
+### WS-06 implementation progress — shared audio foundation
+- Added shared `lib/audio.ts` effects API with persisted enable/effects/music preferences and a reusable Web Audio context.
+- Added a lobby sound on/off control and routed KARDEN card feedback through the shared engine; added lobby entry feedback.
+- Remaining: volume controls, game-specific event integration, optional music, mobile browser QA, reduced-motion/accessibility checks.
