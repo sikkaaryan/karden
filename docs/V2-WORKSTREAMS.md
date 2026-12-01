@@ -208,3 +208,11 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 - Changed file: `app/games/blackjack/page.tsx`.
 - Commit: `2279cde9`.
 - Visual/device validation remains outstanding; CI is the verification gate for this code-only refinement.
+
+
+### Dependency audit — Tailwind transitive tar advisory
+- CI exposed `tar@7.5.24` through `@tailwindcss/postcss@4.1.11 → @tailwindcss/oxide@4.1.11`, triggering high-severity GHSA-25mm-r35j-6hgm.
+- Upgraded the paired Tailwind packages `tailwindcss` and `@tailwindcss/postcss` to `4.3.5`. Added a lightweight CI diagnostic that prints the resolved `tar` dependency tree.
+- On the resulting V2 run, `npm ls tar --all` returned empty, `npm audit` reported 0 vulnerabilities, and lint, typecheck and production build all passed.
+- Commits: package update `befe1cf9`; CI diagnostic cleanup `ffaf45cd`. Verified run: [GitHub Actions #46751298595](https://github.com/sikkaaryan/karden/actions/runs/46751298595).
+- Follow-up: the repository still has no committed `package-lock.json`, so transitive dependency resolution is not fully reproducible between installs. Do not treat this as a permanent substitute for a lockfile.
