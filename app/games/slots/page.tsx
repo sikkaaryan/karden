@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Coins, Sparkles, Spade, RotateCw, Info } from "lucide-react";
 import { ensureGuest, supabase } from "@/lib/supabase";
+import { playKardenSound } from "@/lib/audio";
 import { Celebration } from "@/components/celebration";
 import "./slots.css";
 
@@ -58,6 +59,7 @@ export default function SlotsPage() {
       const { data, error } = await supabase().rpc("karden_slots_spin");
       if (error) throw error;
       const outcome = data as SpinResult;
+      playKardenSound("tap");
       setBalance(outcome.balance - outcome.payout);
       const filler = Array.from({ length: 3 }, () => Array.from({ length: 5 }, () => symbols[Math.floor(Math.random() * symbols.length)]));
       setGrid(filler);
@@ -68,10 +70,12 @@ export default function SlotsPage() {
           row.map((symbol, reelIndex) => reelIndex === reel ? outcome.grid[rowIndex][reel] : symbol)
         ));
         setStoppedReels(reel + 1);
+        playKardenSound("card");
       }
       setReveal(true);
       setBalance(outcome.balance);
       setResult(outcome);
+      if (outcome.payout > 0) playKardenSound("success");
       setBusy(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Spin could not be completed.");
