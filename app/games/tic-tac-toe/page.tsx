@@ -6,6 +6,7 @@ import { ArrowLeft, Copy, RotateCcw, Share2, Sparkles, Users } from "lucide-reac
 import { ensureGuest, supabase } from "@/lib/supabase";
 import "./tic-tac-toe.css";
 import { Celebration } from "@/components/celebration";
+import { playKardenSound } from "@/lib/audio";
 
 type Match = {
   id: string; code: string; hostId: string; player1Name: string;
@@ -70,6 +71,7 @@ export default function TicTacToePage() {
     try {
       const { data, error } = await supabase().rpc(fn, args);
       if (error) throw error;
+      playKardenSound(fn.includes("move") || fn.includes("play") ? "card" : "tap");
       if (data?.code) {
         setCode(data.code);
         await refresh(data.code);
