@@ -118,3 +118,7 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 
 ### WS-04 implementation progress
 - Aligned client avatar selection and upload validation to the existing 2 MB Supabase Storage bucket limit. Both picker and upload helper enforce the same limit. Server-side bucket policy remains unchanged.
+
+
+### WS-04 implementation progress — avatar catalogue
+- Expanded the built-in avatar picker catalogue from 8 to 11, mapped all three additional legacy/database-approved stored avatar symbols, and added three distinct character illustrations. Existing database validation already supports these values, so no schema change was required.
