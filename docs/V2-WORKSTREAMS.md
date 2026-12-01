@@ -170,3 +170,5 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 - Shared celebration overlay now covers KARDEN, UNO, Teen Patti, Blackjack, Tic Tac Toe, Rock Paper Scissors, Wordle and winning Slots spins.
 - Lucky Spin retains its existing dedicated prize-result modal rather than stacking a second overlay; this is intentional to avoid duplicate result UI.
 - This completes the first shared celebration integration pass across the nine game experiences. Full device-level visual QA, result-state timing checks and accessibility review remain outstanding.
+
+- WS-03 regression refinement: limited UNO's shared full-screen celebration to the grand-champion state. Its existing round-winner card remains the sole round result surface, avoiding two stacked result cards.
