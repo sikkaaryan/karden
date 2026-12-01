@@ -52,6 +52,9 @@ try {
       };
       const page = await browser.newPage({ viewport, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
       const rpcCalls = [];
+      page.setDefaultTimeout(10000);
+      page.setDefaultNavigationTimeout(15000);
+      let layoutSnapshot = null;
 
       await page.addInitScript(({ storageKey }) => {
         localStorage.setItem(storageKey, JSON.stringify({
@@ -85,7 +88,7 @@ try {
       });
 
       try {
-        await page.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/room/TEST42`, { waitUntil: "networkidle" });
+        await page.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/room/TEST42`, { waitUntil: "domcontentloaded" });
         await page.locator(".karden-table").waitFor();
 
         const layout = await page.evaluate(() => {
@@ -127,6 +130,7 @@ try {
           };
         });
 
+        layoutSnapshot = layout;
         assert.equal(layout.width, layout.clientWidth, "horizontal page overflow");
         assert.equal(layout.opponentCount, playerCount - 1, "one or more opponent seats are missing");
         assert.ok(layout.opponentSeatsInsideTable, "an opponent seat is clipped by the felt table");
@@ -156,7 +160,7 @@ try {
         console.log(`PASS ${playerCount} players · ${viewport.name} ${viewport.width}x${viewport.height}`);
       } catch (error) {
         failures++;
-        console.error(`FAIL ${playerCount} players · ${viewport.name} ${viewport.width}x${viewport.height}: ${error.message}`);
+        console.error(`FAIL ${playerCount} players · ${viewport.name} ${viewport.width}x${viewport.height}: ${error.message}`, layoutSnapshot ? JSON.stringify(layoutSnapshot) : "No layout snapshot");
         await page.screenshot({ path: `/tmp/karden-failed-${playerCount}p-${viewport.width}x${viewport.height}.png`, fullPage: true }).catch(() => {});
       } finally {
         await page.close();
