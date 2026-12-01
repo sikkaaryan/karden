@@ -183,3 +183,11 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 - No game rules, wallet logic, RPCs, or database objects changed. Audio remains optional and failures are swallowed by the shared helper.
 - Combined with the previously integrated KARDEN, UNO, Teen Patti, Blackjack, Tic Tac Toe and Rock Paper Scissors paths, shared effects are now wired across all nine game experiences.
 - Remaining WS-06 acceptance work: test audio unlock/preferences on real iOS Safari and installed PWA, check for overlapping effects, decide whether to add an actual music catalogue/player (music volume is currently only persisted), and perform accessibility/reduced-motion review.
+
+
+### WS-06 mobile audio-unlock hardening
+- Added a global, one-time audio unlock listener mounted in the root layout. The first pointer, touch or keyboard interaction creates/resumes the shared Web Audio context while still inside the browser's user-gesture event.
+- This addresses the timing gap where game sounds are triggered only after an asynchronous Supabase RPC resolves, outside the original tap event. The audio context resume is best-effort and never blocks gameplay.
+- `lib/audio.ts` now exposes `unlockKardenAudio()` and safely handles a rejected resume promise.
+- Changed files: `lib/audio.ts`, `components/audio-unlock.tsx`, `app/layout.tsx`.
+- CI and real-device validation are required; this code-level change does not prove iOS Safari/PWA playback until tested on devices.
