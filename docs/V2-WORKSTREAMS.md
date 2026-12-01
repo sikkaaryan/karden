@@ -158,3 +158,6 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 - Game-specific result state remains authoritative; no database/RPC/game-rule changes.
 
 - Added the shared result celebration to Teen Patti's settled-winner state. The existing winner panel, winning cards, pot amount and next-dealer controls remain intact.
+
+
+- Integrated the shared celebration overlay into Rock Paper Scissors' finished best-of-five match state. The authoritative winner/draw and final score remain on the existing result screen; the shared overlay is decorative and non-interactive. No game rules, RPCs, or database objects changed. CI verification is pending.
