@@ -1,0 +1,87 @@
+# KARDEN V2 — Workstream Setup
+
+## Governance
+- Target branch: `V2`.
+- Protected production branch: `main`.
+- No merge, cherry-pick, production migration, or production deployment without explicit user approval.
+- Each workstream owns a bounded scope and publishes changed-file list, test evidence, and integration notes.
+- Shared contracts are approved before parallel implementation.
+- A lead integrator resolves conflicts and assembles the integrated V2 branch.
+- Twelve independent QA roles test the integrated result; implementers do not self-approve.
+
+## Technical audit gate
+See [V2 Technical Audit](./V2-TECHNICAL-AUDIT.md). Migration drift and the flagged SECURITY DEFINER/search_path findings must be resolved or explicitly risk-accepted before relevant database changes.
+
+## Six implementation workstreams
+
+### WS-01 — Shared multiplayer chat
+Scope: shared chat UI, text messages, emoji/reactions, quick presets, timestamps, optimistic/send-error states, room isolation, mobile composer, UNO iOS input zoom fix.
+Integrations: KARDEN, Blackjack, Teen Patti, UNO, Tic Tac Toe, Rock Paper Scissors.
+Out of scope: Lucky Spin, Slots and Wordle room chat.
+Acceptance: room A cannot read/write room B; only authenticated room members can read/send; room cleanup is backend-enforced; messages are bounded and validated.
+
+### WS-02 — Cross-game friend invitations
+Scope: shared friend list/invite panel, incoming invite UI, accept/decline, expiry, duplicate prevention, room-capacity checks and game-aware destination routing.
+Integrations: KARDEN, Blackjack, Teen Patti, UNO, Tic Tac Toe, Rock Paper Scissors.
+Acceptance: invite opens the correct game and room; invalid/full/closed rooms fail safely; non-members cannot forge or accept another user's invite.
+
+### WS-03 — Shared animation and celebration engine
+Scope: shared motion primitives, round/match result reveals, confetti, transitions, active-player feedback and reduced-motion support.
+Integrations: all nine games, with effects adapted to each game's rules and visual language.
+Acceptance: no layout shift, no blocked input, no duplicate celebration, reduced-motion preference honoured.
+
+### WS-04 — Avatar/profile system
+Scope: twelve original 3D-style avatar assets, common avatar catalogue, selection/preview/crop, profile persistence and consistent rendering.
+Integrations: lobby, profile, chat, seats, scoreboards and invitations.
+Acceptance: same avatar everywhere; safe fallback; upload constraints enforced server-side; align client file-size validation with existing 2 MB bucket limit.
+
+### WS-05 — Animated visual identity
+Scope: lobby tile motion, icon/art direction, transitions, shared visual tokens and game-specific presentation polish.
+Integrations: lobby and all nine games.
+Acceptance: retain emerald/gold identity, portrait-first layout, no accidental scroll/layout overflow, accessible reduced-motion behaviour.
+
+### WS-06 — Unified audio engine
+Scope: shared audio provider, game sound catalogue, per-player preferences, separate music/effects controls, mute, deduplication and mobile audio unlock.
+Integrations: all nine games.
+Acceptance: no sound before browser interaction unlock, no overlapping duplicate effects, preferences persist, mute is respected globally.
+
+## Shared interface contracts (proposed; not implemented)
+- Chat adapter: game key + room identity + membership-scoped list/send/subscribe/cleanup.
+- Invitation adapter: game key + room identity + recipient + expiry + capacity-aware accept.
+- Avatar identity: canonical avatar ID or validated uploaded-photo URL.
+- Effects API: named event + game theme + reduced-motion preference.
+- Audio API: named event + game theme + user sound preferences.
+
+## Integration order
+1. Reconcile database migration history and security findings.
+2. Approve shared interfaces and file ownership.
+3. Implement chat and invitation adapters.
+4. Implement avatar, effects, visual and audio systems in parallel.
+5. Integrate game-by-game without changing game rules.
+6. Run twelve-role independent QA and regression.
+7. Verify Vercel preview, production build, mobile and real multiplayer.
+8. Request explicit approval before any main merge or production DB change.
+
+## Twelve independent QA roles
+1. Chat functionality.
+2. Chat security / cross-room isolation.
+3. Invitation flows.
+4. Multiplayer and room capacity.
+5. Animation and celebration.
+6. Avatar/profile and upload security.
+7. Audio and mobile autoplay.
+8. iPhone Safari / PWA / responsive UX.
+9. Game rules and regression.
+10. Realtime/network/reconnect reliability.
+11. Performance/accessibility/browser compatibility.
+12. Release captain and evidence sign-off.
+
+## Definition of done
+- CI green on V2.
+- Lint, typecheck, production build and applicable automated tests pass.
+- No unresolved Critical/High security findings.
+- Every multiplayer game passes room isolation, invitation and reconnect tests.
+- iPhone Safari and installed PWA checks pass.
+- All findings have severity, reproduction steps, environment and evidence.
+- Independent retest after each fix.
+- User approves release before V2 is merged into main.
