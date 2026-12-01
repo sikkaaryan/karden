@@ -493,6 +493,71 @@ button:not(:disabled):active{transform:scale(.975)}
   }
 }
 
+/* Four-to-five opponents fit one compact row; six-to-seven use a tighter two-row layout on short phones. */
+@media (max-width: 600px) and (orientation: portrait){
+  .karden-room .table-players.compact-seats{
+    grid-template-columns:repeat(5,minmax(0,1fr))!important;
+    gap:4px 2px!important;
+  }
+  .karden-room .table-players.compact-seats .table-seat{
+    padding:3px 1px 2px!important;
+    gap:1px!important;
+  }
+  .karden-room .table-players.compact-seats .seat-avatar{
+    width:30px!important;
+    height:30px!important;
+  }
+  .karden-room .table-players.compact-seats .seat-name{
+    margin-top:1px!important;
+    font-size:9px!important;
+    line-height:1.05!important;
+  }
+  .karden-room .table-players.compact-seats .seat-score{
+    font-size:8px!important;
+  }
+  .karden-room .table-players.compact-seats .seat-cards{
+    height:7px!important;
+    margin-top:0!important;
+  }
+  .karden-room .table-players.compact-seats .mini-cardback{
+    width:6px!important;
+    height:7px!important;
+    margin-left:-4px!important;
+  }
+}
+@media (max-width: 600px) and (max-height: 740px) and (orientation: portrait){
+  .karden-room .table-players.dense-seats{
+    grid-template-columns:repeat(4,minmax(0,1fr))!important;
+    gap:2px 2px!important;
+  }
+  .karden-room .table-players.dense-seats .table-seat{
+    padding:1px!important;
+    gap:0!important;
+  }
+  .karden-room .table-players.dense-seats .seat-avatar{
+    width:23px!important;
+    height:23px!important;
+  }
+  .karden-room .table-players.dense-seats .seat-name{
+    margin-top:0!important;
+    font-size:8px!important;
+    line-height:1!important;
+  }
+  .karden-room .table-players.dense-seats .seat-score{
+    font-size:7px!important;
+    line-height:1!important;
+  }
+  .karden-room .table-players.dense-seats .seat-cards{
+    height:5px!important;
+    margin-top:0!important;
+  }
+  .karden-room .table-players.dense-seats .mini-cardback{
+    width:4px!important;
+    height:5px!important;
+    margin-left:-3px!important;
+  }
+}
+
 
 /* Blackjack — KARDEN Games table */
 .blackjack-page{background:radial-gradient(ellipse at 50% 8%,#26382b 0%,#111812 42%,#080b09 100%);background-attachment:fixed}
