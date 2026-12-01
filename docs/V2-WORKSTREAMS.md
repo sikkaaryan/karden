@@ -142,6 +142,7 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 - Remaining: Blackjack and mini-game chat scope decision, optimistic delivery/error UX, realtime consistency, reaction parity and multi-room isolation QA.
 
 - Added effects and music volume controls to the lobby audio settings popover. Music volume is currently a persisted preference only; no background music playback has been introduced yet.
+- Added preference-aware shared audio feedback to successful Blackjack table actions: card/action sound for gameplay moves and a light tap for other successful RPC-backed table actions. This remains optional and does not gate game actions.
 
 - Extended shared card-effect integration to UNO and Teen Patti. KARDEN, UNO and Teen Patti card taps now use the same preference-aware audio helper.
 
