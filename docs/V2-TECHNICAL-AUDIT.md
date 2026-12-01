@@ -298,3 +298,9 @@ A second read-only pass compared the initial KARDEN baseline SQL with live Postg
 - Inspected the migration trees on all 16 other repository branches plus `main`; none contains a Blackjack migration file or the missing Teen Patti core files. The existing later Teen Patti fix files are present on multiple branches, but do not supply the missing core schema.
 - Searched the available Library for KARDEN SQL migrations, Supabase schema exports and database dumps; no authoritative SQL artifact was found.
 - Therefore the missing source cannot currently be recovered from the repository's reachable branch history or available Library files. The exact next step is to obtain the original Blackjack and Teen Patti SQL migration files or an authoritative Supabase schema/migration backup. Until then, keep the migration gate closed; do not infer a replacement from the current catalog.
+
+
+### Wordle probe client-call-site follow-up — 2026-12-02
+- Reviewed the complete current `app/games/wordle/page.tsx` client flow. It invokes `karden_wordle_snapshot`, `karden_wordle_leaderboard` and `karden_wordle_guess`; no `karden_wordle_probe` call is present in the Wordle page.
+- A repository code-search query for `karden_wordle_probe` returned no indexed matches, but GitHub marked that search incomplete. Treat the page-level review as confirmed and the repo-wide absence as not fully proven.
+- The live function remains restricted to `service_role` only, so the authenticated browser client cannot execute it. No additional database change was made.
