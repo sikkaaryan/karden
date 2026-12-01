@@ -802,3 +802,48 @@ button:not(:disabled):active{transform:scale(.975)}
 .wordle-mini-art{width:42px;height:42px;display:grid;place-items:center;border:2px solid #c9a96e;border-radius:5px;background:#538d62;color:#fff;font:800 27px Arial,sans-serif;box-shadow:0 3px 12px #538d6244}
 
 .mini-rps-hands{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;display:block;border-radius:12px;mix-blend-mode:screen;}
+
+/* KARDEN lobby game-tile redesign — feature card intentionally unchanged */
+.karden-lobby .lobby-main-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.karden-lobby .lobby-main-grid .lobby-game-tile{min-width:0;min-height:0;height:230px;padding:9px 7px 10px;gap:7px;border-radius:22px;overflow:hidden;justify-content:space-between;position:relative}
+.karden-lobby .lobby-main-grid .lobby-game-tile h3{font-family:Georgia,serif;font-size:clamp(11px,2.6vw,16px);font-weight:700;letter-spacing:.02em;white-space:nowrap}
+.karden-lobby .lobby-main-grid .lobby-game-tile p{min-height:20px;font-size:clamp(6px,1.6vw,8px);line-height:1.35;letter-spacing:.13em;text-align:center}
+.karden-lobby .lobby-main-grid .lobby-game-tile .lobby-play-pill{min-height:31px;font-size:9px;white-space:nowrap}
+.karden-lobby .lobby-main-grid .tile-art{height:124px;min-height:124px;border-radius:15px;background:radial-gradient(ellipse at 50% 72%,#e7b64a55,transparent 58%),linear-gradient(145deg,#123a29,#07140d);position:relative}
+.karden-lobby .tile-karden{background:radial-gradient(ellipse at 50% 0%,#176443,#06140d 80%)!important}
+.karden-lobby .tile-blackjack{background:radial-gradient(ellipse at 50% 0%,#6b321c,#1a100c 66%)!important}
+.karden-lobby .tile-teen{background:radial-gradient(ellipse at 50% 0%,#55205d,#140d20 75%)!important}
+.karden-lobby .tile-uno{background:radial-gradient(ellipse at 50% 0%,#8b211a,#210b0b 75%)!important}
+.tile-playing-cards{height:96px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 8px 8px #000b)}
+.tile-playing-cards span{width:49px;height:72px;display:grid;place-items:center;margin:0 -7px;border-radius:7px;background:linear-gradient(145deg,#fff8e9,#d5c29b);color:#13251b;font:700 25px Georgia,serif;transform:rotate(-13deg);box-shadow:0 5px 9px #0008}
+.tile-playing-cards span:nth-child(2){color:#a52b2c;transform:translateY(-5px) rotate(2deg)}
+.tile-playing-cards span:nth-child(3){transform:rotate(13deg)}
+.tile-chip{position:absolute;bottom:5px;left:calc(50% - 19px);width:40px;height:22px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(#f8dc8b,#9c6b28);border:3px solid #eac76d;color:#553613;font-size:15px;box-shadow:0 4px 10px #000b}
+.tile-teen-cards{font:700 29px Georgia,serif;line-height:1.35;color:#f5d27c;text-align:center;text-shadow:0 3px 8px #000}
+.tile-spade{position:absolute;bottom:0;font-size:39px;color:#e5b94f;text-shadow:0 0 15px #f7c45a88}
+.tile-uno-logo{font:italic 900 48px Arial,sans-serif;color:#ffda36;-webkit-text-stroke:2px #201208;text-shadow:3px 5px 0 #d22717,0 0 15px #ff8a26;transform:rotate(-8deg)}
+.tile-uno-cards{position:absolute;bottom:6px;padding:4px 8px;border-radius:8px;background:linear-gradient(90deg,#e7b51c,#228b4c,#e22d22);border:2px solid #fff0bd;color:white;font-weight:900;font-size:13px;transform:rotate(-5deg);box-shadow:0 5px 10px #0009}
+.karden-lobby .lobby-mini-grid{gap:8px}
+.karden-lobby .lobby-mini-tile{min-height:190px;padding:10px 5px 11px;border-radius:20px;justify-content:space-between;overflow:hidden}
+.karden-lobby .lobby-mini-art{height:112px;max-width:100%;width:100%;border-radius:13px;background:radial-gradient(ellipse at 50% 55%,#d5a64a2c,transparent 68%),linear-gradient(145deg,#18291d,#090e0a)}
+.karden-lobby .lobby-mini-art .mini-artwork{max-width:100%;width:100%;height:100%;object-fit:contain}
+.karden-lobby .lobby-mini-tile b{font-size:clamp(8px,2.25vw,12px);letter-spacing:.015em;min-height:25px;display:flex;align-items:center;justify-content:center}
+.karden-lobby .lobby-mini-tile small{font-size:8px;letter-spacing:.09em}
+.karden-lobby .lobby-mini-tile:nth-child(1){background:radial-gradient(ellipse at 50% 0%,#44205e,#100b1d 78%)}
+.karden-lobby .lobby-mini-tile:nth-child(2){background:radial-gradient(ellipse at 50% 0%,#74401d,#1b100b 78%)}
+.karden-lobby .lobby-mini-tile:nth-child(3){background:radial-gradient(ellipse at 50% 0%,#123c65,#07101d 78%)}
+.karden-lobby .lobby-mini-tile:nth-child(4){background:radial-gradient(ellipse at 50% 0%,#205b36,#08150d 78%)}
+.karden-lobby .lobby-mini-tile:nth-child(5){background:radial-gradient(ellipse at 50% 0%,#21452d,#09140e 78%)}
+@media(max-width:390px){
+ .karden-lobby .lobby-main-grid{gap:6px}
+ .karden-lobby .lobby-main-grid .lobby-game-tile{height:206px;padding:7px 4px 8px;border-radius:16px}
+ .karden-lobby .lobby-main-grid .tile-art{height:104px;min-height:104px}
+ .karden-lobby .lobby-main-grid .lobby-game-tile h3{font-size:10px}
+ .karden-lobby .lobby-main-grid .lobby-game-tile p{font-size:6px;letter-spacing:.08em}
+ .karden-lobby .lobby-main-grid .lobby-play-pill{font-size:8px;min-height:28px;padding:5px 2px}
+ .karden-lobby .lobby-mini-grid{gap:5px}
+ .karden-lobby .lobby-mini-tile{min-height:154px;padding:7px 3px;border-radius:14px}
+ .karden-lobby .lobby-mini-art{height:86px}
+ .karden-lobby .lobby-mini-tile b{font-size:8px}
+ .karden-lobby .lobby-mini-tile small{font-size:6px}
+}
