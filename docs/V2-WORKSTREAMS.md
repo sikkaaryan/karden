@@ -145,6 +145,7 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 - Added preference-aware shared audio feedback to successful Blackjack table actions: card/action sound for gameplay moves and a light tap for other successful RPC-backed table actions. This remains optional and does not gate game actions.
 
 - Extended shared card-effect integration to UNO and Teen Patti. KARDEN, UNO and Teen Patti card taps now use the same preference-aware audio helper.
+- Added preference-aware action feedback to Blackjack, Tic Tac Toe and Rock Paper Scissors after successful game RPCs. This broadens effects coverage without changing game rules or blocking actions.
 
 
 ### WS-03 — shared celebration engine, first implementation slice
