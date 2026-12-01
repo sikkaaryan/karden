@@ -217,3 +217,17 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 - On the resulting V2 run, `npm ls tar --all` returned empty, `npm audit` reported 0 vulnerabilities, and lint, typecheck and production build all passed.
 - Commits: package update `befe1cf9`; CI diagnostic cleanup `ffaf45cd`. Verified run: [GitHub Actions #46751298595](https://github.com/sikkaaryan/karden/actions/runs/46751298595).
 - Follow-up: the repository still has no committed `package-lock.json`, so transitive dependency resolution is not fully reproducible between installs. Do not treat this as a permanent substitute for a lockfile.
+
+
+### KARDEN portrait mobile regression coverage — 2026-12-02
+- Expanded the Playwright room smoke test to cover every player count from 2 through 8 across four portrait viewport profiles: 393×852 (iPhone 16 Pro), 390×844 (compact iPhone), 375×667 (small iPhone) and 430×932 (large phone).
+- Each scenario verifies no horizontal page overflow; all opponent seats remain inside the felt and do not overlap each other or the center stack; the local seat is contained and clear of the center; the hand, action bar and CALL control remain visible; and draw/open-pile actions reach the expected `karden_take_card` RPC source values.
+- The first browser run exposed real layout collisions: the center stack overlapped the local seat at 2–4 players and opponent rows at 5–8 players. Reworked the portrait center into a compact two-column grid, moved 4–5 opponents into a single compact row, and tightened the 6–7-opponent layout on short phones.
+- The mobile harness uses a synthetic local session, a dedicated localhost Supabase URL, mocked RPC responses and blocks non-RPC Supabase traffic. It does not read or mutate live room, player, wallet or database state.
+- Final code verification: [GitHub Actions #46761531864](https://github.com/sikkaaryan/karden/actions/runs/46761531864) — **28/28 mobile layout scenarios passed**, with dependency audit reporting 0 vulnerabilities; lint, typecheck and production build also passed.
+- CI now installs Chromium and runs this matrix after the production build. Failure screenshots are uploaded as a short-retention artifact. The workflow uses current Node 24-compatible checkout/setup-node actions with read-only repository contents permission and a 15-minute job limit.
+- Scope limitation: these are desktop Chromium browser simulations at mobile viewport/touch settings, not tests on physical iPhone Safari or an installed PWA. Real-device, real multiplayer/realtime, audio and accessibility acceptance remain open.
+
+### Wordle probe call-site review — 2026-12-02
+- Reviewed the Wordle client page and confirmed its active RPC calls are snapshot, leaderboard and guess; the page does not call `karden_wordle_probe`.
+- The live probe remains service-role-only. A repository-wide GitHub code-search query returned no indexed match but was marked incomplete, so the repo-wide absence is not treated as fully proven. See the technical audit for the limitation.
