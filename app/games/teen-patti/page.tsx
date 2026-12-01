@@ -5,6 +5,7 @@ import {ArrowLeft,ArrowRight,Shuffle,Crown,Dices,Check,Users,Coins,Eye,Copy,LogO
 import {ensureGuest,supabase} from "@/lib/supabase";
 import "./teen-patti.css";
 import {SharedChat} from "@/components/shared-chat";
+import {playKardenSound} from "@/lib/audio";
 
 type Card={rank?:string;suit?:string;hidden?:boolean};
 type Player={user_id:string;seat:number;name:string;avatar:string;cards:Card[];assumed_card:Card|null;seen:boolean;folded:boolean;connected:boolean;bet_total:number};
@@ -14,7 +15,7 @@ const variations=[["classic","Classic","Standard three-card Teen Patti"],["ak47"
 const ranks=["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
 const suits=[{id:"S",symbol:"♠",name:"Spades"},{id:"H",symbol:"♥",name:"Hearts"},{id:"D",symbol:"♦",name:"Diamonds"},{id:"C",symbol:"♣",name:"Clubs"}];
 const money=(n:number)=>Number(n||0).toLocaleString("en-IN");
-function CardFace({card,small=false,selected=false,onClick}:{card:Card;small?:boolean;selected?:boolean;onClick?:()=>void}){if(card.hidden)return <div className={"tp-card-back "+(small?"small":"")}><Spade size={small?14:22}/></div>;const red=card.suit==="H"||card.suit==="D";return <button type="button" onClick={onClick} disabled={!onClick} className={"tp-real-card "+(red?"red ":"")+(small?"small ":"")+(selected?"selected":"")}><b>{card.rank}</b><span>{suits.find(s=>s.id===card.suit)?.symbol}</span></button>}
+function CardFace({card,small=false,selected=false,onClick}:{card:Card;small?:boolean;selected?:boolean;onClick?:()=>void}){if(card.hidden)return <div className={"tp-card-back "+(small?"small":"")}><Spade size={small?14:22}/></div>;const red=card.suit==="H"||card.suit==="D";return <button type="button" onClick={()=>{if(onClick)playKardenSound("card");onClick?.()}} disabled={!onClick} className={"tp-real-card "+(red?"red ":"")+(small?"small ":"")+(selected?"selected":"")}><b>{card.rank}</b><span>{suits.find(s=>s.id===card.suit)?.symbol}</span></button>}
 export default function TeenPattiPage(){
  const [uid,setUid]=useState("");const [clockNow,setClockNow]=useState(Date.now());const [chatMessages,setChatMessages]=useState<ChatMessage[]>([]);const [chatDraft,setChatDraft]=useState("");const [entryMode,setEntryMode]=useState<"create"|"join">("create");const [betAmount,setBetAmount]=useState(100);const [name,setName]=useState("Player");const [avatar,setAvatar]=useState("ace");const [joinCode,setJoinCode]=useState("");const [snap,setSnap]=useState<Snap|null>(null);const [variation,setVariation]=useState("classic");const [displayCount,setDisplayCount]=useState(1);const [selectedDiscard,setSelectedDiscard]=useState<number|null>(null);const [assumedRank,setAssumedRank]=useState("7");const [assumedSuit,setAssumedSuit]=useState("H");const [busy,setBusy]=useState(false);const [error,setError]=useState("");const [copied,setCopied]=useState(false);
  useEffect(()=>{if(!snap?.code)return;let active=true;const load=async()=>{const {data,error}=await supabase().rpc("teen_patti_chat_list",{p_code:snap.code});if(!error&&active)setChatMessages((data||[]) as ChatMessage[]);};void load();const timer=window.setInterval(()=>void load(),2500);return()=>{active=false;window.clearInterval(timer);};},[snap?.code]);
