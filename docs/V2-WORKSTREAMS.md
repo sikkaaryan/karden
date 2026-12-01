@@ -197,6 +197,7 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 - Upgraded the shared chat composer with an optimistic pending-message row, explicit Sending/Sent/Not sent status, inline send-error feedback and a Retry action. The draft is retained after failure and cleared only after the send RPC succeeds.
 - Integrated the promise-based send contract into KARDEN room chat, UNO and Teen Patti. Each adapter now propagates RPC errors to the shared composer instead of swallowing them, while retaining the existing game-specific chat RPC and membership enforcement.
 - The composer prevents duplicate submissions while a send is in flight and keeps the mobile-friendly 16px input sizing and existing message bounds.
+- The KARDEN room adapter now treats the post-send room refresh as best-effort: if the send RPC succeeds but refresh fails, the message remains marked sent instead of becoming retryable and risking a duplicate.
 - Commits: shared component `fb4ceca0`, UNO `139f80fa`, Teen Patti `dcf50bef`, KARDEN room `b8d08155`, send-state race guard `3d1530a3`.
 - No database schema, RPC definitions, authorization policies, game rules, main-branch commits or production deployments were changed.
 - Remaining WS-01 work: Blackjack chat adapter/backend availability, reactions and presets parity in the shared UI, independent multi-room isolation/security tests, realtime delivery/reconnect QA, and mobile visual/accessibility testing. These code changes have not yet been validated on real devices; CI is the next verification gate.
