@@ -800,3 +800,5 @@ button:not(:disabled):active{transform:scale(.975)}
 @media(prefers-reduced-motion:reduce){.lobby-mini-tile{transition:none}}
 
 .wordle-mini-art{width:42px;height:42px;display:grid;place-items:center;border:2px solid #c9a96e;border-radius:5px;background:#538d62;color:#fff;font:800 27px Arial,sans-serif;box-shadow:0 3px 12px #538d6244}
+
+.mini-rps-hands{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;display:block;border-radius:12px;mix-blend-mode:screen;}
