@@ -7,6 +7,7 @@ import { ensureGuest, supabase } from "@/lib/supabase";
 import type { Card, RoomSnapshot } from "@/lib/types";
 import { playKardenSound } from "@/lib/audio";
 import { SharedChat } from "@/components/shared-chat";
+import { Celebration } from "@/components/celebration";
 
 const suitGlyph = { S: "♠", H: "♥", D: "♦", C: "♣" };
 function playCardSound() { playKardenSound("card"); }
@@ -328,6 +329,7 @@ export default function Room() {
   if (loading) return <main className="min-h-screen grid place-items-center muted text-sm">Opening your private table…</main>;
   return (
     <main className="karden-room min-h-screen px-3 py-4 flex justify-center safe-area">
+      <Celebration open={room?.status === "finished"} title={room?.lastAction === "The host ended the room" ? "Table closed" : room?.roundResult?.tie ? "It’s a tie" : room?.players.find((p) => !p.eliminated)?.name ?? "The Champion"} subtitle={room?.lastAction === "The host ended the room" ? "This table has been closed." : "KARDEN · Match complete"} draw={!!room?.roundResult?.tie || room?.lastAction === "The host ended the room"} />
       <div className="w-full max-w-md">
         <header className="flex justify-between items-center mb-6">
           <button className="secondary !p-2" onClick={() => router.push("/")}>
