@@ -550,3 +550,9 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Corrected the readiness callback and made each success case await a successful game-specific snapshot response before asserting the lobby has transitioned. This is test-only hardening; no runtime application code changed.
 - Commits: `f43944c392ff1d73b02452b0a9cc0d8ff41acadb` (initial ten scenarios); `23cdb80b597da65d2d1b2646fdd16311a530fa35` (readiness/snapshot wait correction).
 - CI is triggered by the latest V2 commit; no browser pass is claimed until the latest run completes.
+
+
+### WS-02 — Teen Patti invite-code normalization — 2026-12-02
+- Aligned Teen Patti deep-link and manual room-code input handling with the other multiplayer games: uppercase, remove non-alphanumeric characters, and cap the value at six characters. This prevents malformed or overlong `?room=` values from being passed to the join RPC.
+- Added a mocked Chromium regression for `?room=t-p!123456789`, expecting the normalized `TP1234` value and an enabled Join action. This validates client-side normalization only; backend room validity and authorization remain server responsibilities.
+- CI is triggered by the V2 commits; no browser pass is claimed until the new test completes. No RPC, schema, migration, production data, production deployment, or main branch was changed.
