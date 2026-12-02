@@ -6,6 +6,7 @@ import { ArrowLeft, Copy, Crown, Shield, Users, Clock, MessageCircle, Share2 } f
 import { ensureGuest, supabase } from "@/lib/supabase";
 import type { Card, RoomSnapshot } from "@/lib/types";
 import { playKardenSound } from "@/lib/audio";
+import { useRoomResume } from "@/lib/room-resume";
 import { SharedChat } from "@/components/shared-chat";
 import { Celebration } from "@/components/celebration";
 
@@ -105,6 +106,8 @@ export default function Room() {
       setLoading(false);
     }
   }, [code]);
+  const resumeRoom = useCallback(() => { void refresh(); }, [refresh]);
+  useRoomResume(resumeRoom, !!room?.roomId);
   useEffect(() => {
     void refresh();
     const poll = setInterval(() => void refresh(), room?.status === "finished" ? 1200 : 15000);

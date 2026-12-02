@@ -300,7 +300,7 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 |---|---|---|---|
 | WS-01 Shared multiplayer chat | Shared composer, KARDEN/UNO/Teen Patti adapters, optimistic delivery/retry, quick emoji/presets, duplicate-send and late-ack race guards | Backend-safe integration for Blackjack/Tic Tac Toe/RPS; independent room-isolation/security and realtime/reconnect tests; separate game-specific browser coverage and iOS QA | Partial |
 | WS-02 Cross-game friend invitations | Existing KARDEN invite flow is the reference implementation | Shared invite contract and UI; recipient accept/decline/expiry; duplicate/capacity/closed-room protections; adapters for Blackjack, Teen Patti, UNO, Tic Tac Toe and RPS; authorization tests. Backend work is gated on migration reconciliation | Not complete |
-| WS-03 Shared animation/celebration | Shared celebration component integrated into KARDEN, UNO, Teen Patti, Blackjack, Tic Tac Toe, RPS, Wordle and winning Slots results; Lucky Spin retains its dedicated prize modal | Visual/timing QA across all nine experiences; no-layout-shift/input-blocking checks; reduced-motion and duplicate-result checks | Integration pass; QA open |
+| WS-03 Shared animation/celebration | Shared celebration integrated into KARDEN, UNO, Teen Patti, Blackjack, Tic Tac Toe, RPS, Wordle and winning Slots; Lucky Spin retains its dedicated prize modal | Physical-device visual/audio timing and real gameplay-settlement QA; duplicate-result checks remain | Mocked Chromium QA pass across all nine; device QA open |
 | WS-04 Avatar/profile | Shared avatar rendering; 12 built-in options; 2 MB upload validation; profile portraits in KARDEN and Teen Patti seats and shared chat | Verify UNO/Blackjack/Tic Tac Toe/RPS snapshot avatar contracts, scoreboards/invites, upload MIME/size/path enforcement and fallback; real-device QA | Partial |
 | WS-05 Animated visual identity | Lobby artwork tiles and first motion-safe entrance/hover slice; global emerald/gold motion primitives and reduced-motion CSS | Finish common tokens and per-game visual polish; inspect all nine screens for consistent art direction, portrait fit, overflow and reduced-motion behaviour | Partial |
 | WS-06 Unified audio | Shared Web Audio helper/preferences, lobby controls, gesture unlock, effects wired across all nine games, and opt-in original ambient tones with separate music volume | Verify mute/volume/persistence and no duplicate overlap; test iOS Safari/installed PWA unlock and background/foreground behavior; accessibility QA | Partial |
@@ -563,6 +563,154 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Carried forward the main-only integration/progress note in this workstream log.
 - Prepared a two-parent merge commit with V2 as first parent and the current main head as second parent, preserving both branch histories. No production database changes or deployments are part of this source merge.
 
+### WS-02 — invite join browser regression repair — 2026-12-02
+- Inspected failed CI #575 and #576 browser logs. The successful join path worked for Blackjack, Teen Patti, Tic Tac Toe and Rock Paper Scissors; the UNO success fixture used the seven-character code `UNOTEST`, while all multiplayer room codes are six characters, so the lobby correctly truncated it and the test waited for a value that could never appear.
+- Replaced the UNO fixture code with the six-character `UNO123` across its share and join scenarios. Negative join scenarios now assert that each game's error banner becomes visible and contains non-empty feedback rather than requiring Supabase JS to expose an identical raw backend message across all RPC wrappers.
+- Fixed the final summary counter scope: `inviteJoinPassed` is now declared alongside the top-level counters, so it remains accessible after the test suite's `finally` block. The earlier `codeForPage` callback argument and snapshot-response wait are retained.
+- These are test-harness corrections only. They do not validate live backend room capacity, closed-room rules or auth enforcement. Latest browser rerun is pending; no pass is claimed yet.
+- All changes are V2-only. Main and production remain untouched.
+
+### WS-02 — shared six-character invite-code handling — 2026-12-02
+- Added shared `normalizeGameRoomCode` and `isValidGameRoomCode` helpers. Applied them to invite-link creation, query prefill, manual input and join RPC payloads for Blackjack, Teen Patti, UNO, Tic Tac Toe and Rock Paper Scissors. Codes are uppercased, non-alphanumeric separators removed, and capped at six characters; join actions reject values that do not normalize to six characters.
+- Expanded the mocked invite-prefill matrix to all five games with formatted query values; retained the Teen Patti overlong-code cap regression. The existing invite acceptance/rejection cases now use a six-character UNO fixture and check visible non-empty error feedback rather than assuming a particular Supabase client error string.
+- Fixed CI findings from #575/#576: the UNO join fixture previously used seven-character `UNOTEST`; Teen Patti/UNO/TTT/RPS negative cases were over-specific about backend error text; and the invite join counter was scoped inside the suite block while referenced in the final summary. The test fix commit `082ef3bb` moves the counter to the top level, uses `UNO123`, and asserts visible error banners.
+- The live backend remains responsible for room existence, capacity, closed/expired state and authorization. This work verifies client-side normalization and mocked RPC acceptance/rejection only; it does not prove live Supabase policy enforcement.
+- Main branch observation: during this run, `main` advanced from `f057cd34` to `ebe8545b` via `docs(main): record cross-game invite code normalization`. I did not write to or update `main`; I left its current head unchanged. No production deployment or database change was made by this V2 work.
+
+### WS-02 — manual room-code input regression coverage — 2026-12-02
+- Extended the five-game invite-prefill browser loop to test manual input as well: formatted short code `t-p!12` must normalize to `TP12` and keep Join disabled; overlong `abcdef1234` must normalize to `ABCDEF` and enable Join. This exercises the same shared normalizer through each visible game input, not only through URL prefill.
+- Added a separate manual-normalization count to the CI summary. The new checks remain mocked Chromium client tests; they do not establish live backend room existence/capacity/authorization behavior.
+- Main branch was observed at `6bdda98dfaf0` during this checkpoint. No write to main was made by this V2 workstream; the main ref was left as found.
+
+### WS-05 — all nine lobby tiles receive touch-first motion — 2026-12-02
+- Extended the slow, staggered touch-screen sheen to the featured KARDEN banner as well as the three main-game and five mini-game image tiles. The lobby now has automated coverage for all nine visual entry tiles.
+- The Playwright lobby motion check now asserts nine tiles, confirms the featured KARDEN banner and standard tiles animate on touch-first viewports, and verifies both disable their sheen under `prefers-reduced-motion: reduce`.
+- Hover behavior remains limited to hover-capable devices. The animation is decorative, pointer-events-free and does not change the tile's click target or game route.
+- CI verification is pending. No game rules, backend schema, migrations, main branch or production deployment changed.
+
+### WS-10 — client-side room resume/reconnect refresh — 2026-12-02
+- Added shared `useRoomResume` hook and integrated it into KARDEN, Blackjack, Teen Patti, UNO, Tic Tac Toe and Rock Paper Scissors. It refreshes the current room snapshot after browser `online`, `focus`, `pageshow` or visible `visibilitychange` events, only while the tab is visible and the browser reports network availability. A short throttle coalesces duplicate events emitted together.
+- Expanded the five-game mocked join suite: background polling intervals are disabled in those scenarios, then an `online` event is dispatched after a successful join. Each game must issue a fresh snapshot RPC and receive the mocked room state. This verifies client resume wiring, not real network reconnection or server heartbeat semantics.
+- Existing server heartbeat coverage remains for KARDEN, Blackjack and Teen Patti. UNO, Tic Tac Toe and Rock Paper Scissors still rely on snapshot polling plus client resume refresh; no new heartbeat RPC or database change was added.
+- CI for the implementation and new reconnect regression is pending. No game rules, database schema, migrations, main branch or production deployment changed.
+
+### WS-10 — Tic Tac Toe resume hook typecheck correction — 2026-12-02
+- CI #592 caught a declaration-order issue in the new reconnect hook integration: Tic Tac Toe's `resumeRoom` callback was placed before its `refresh` callback, triggering TS2448/TS2454. Moved the hook callback and invocation immediately after `refresh`; no runtime behavior changed.
+- Lint passed in #592; typecheck failed before build/browser steps, so no browser verification is claimed for that commit. The correction is committed on V2 and a fresh CI run is pending.
+- Previous runs #590 and #591 passed the manual room-code normalization checks and nine-tile motion checks respectively. Reconnect implementation still awaits its new CI verification.
+
+### WS-01 / DB gate — migration history reconciliation required — 2026-12-02
+- Read-only live migration history now reports 114 entries versus 64 repository migration files (62 unique version prefixes); 82 live prefixes do not match a repository filename, 32 repository filenames are absent from live history, and two repository version prefixes are duplicated. This is a version-name comparison only, not a SQL-content equivalence proof.
+- Cross-game chat for Blackjack, Tic Tac Toe and Rock Paper Scissors remains blocked because their live room schemas currently expose no game-specific chat RPC/table contract. Do not invent client RPCs or add DDL until migration history is reconciled and a canonical baseline/forward-only sequence is agreed.
+- Exact next step: generate a per-version manifest using live history, repository file hashes and Git history; inspect live table/function definitions for the affected games; classify renamed, squashed, missing and unapplied changes; then review the proposed baseline before any database migration.
+- This run used read-only catalog queries only. No Supabase schema, data, migration history, main branch or production deployment was changed by this work.
+
+### Migration inventory artifact — 2026-12-02
+- Added `docs/V2-MIGRATION-RECONCILIATION.md`, a per-version inventory of all 114 live migration-history entries and 64 repository migration files, including exact-version matches, unmatched entries and duplicate prefixes. This is an inventory, not a claim of SQL equivalence or schema drift resolution.
+- The document lists the precise next reconciliation steps required before any new chat DDL. All database queries were read-only.
+
+### WS-01 / WS-04 — live backend contract findings — 2026-12-02
+- Read-only live catalog inspection confirms room chat RPC pairs exist for Teen Patti and UNO; KARDEN room messages are returned in its room snapshot. No Blackjack, Tic Tac Toe or Rock Paper Scissors chat RPCs were found. Their snapshot payloads also do not expose avatars; KARDEN and Teen Patti snapshots do.
+- Therefore, full chat and avatar parity in those three games requires backend snapshot/RPC changes. Those are held behind the unresolved migration reconciliation gate; no client-side fake/local-only chat was added.
+- Corrected the latest version-prefix inventory count to 82 live versions without an exact repository filename (114 live entries, 64 files, 32 exact overlaps, 32 repo files without exact live history, two duplicate repo prefixes).
+
+
+### WS-10 — reconnect regression isolation and duplicate snapshot cleanup — 2026-12-02
+- Inspected failed CI run [#598](https://github.com/sikkaaryan/karden/actions/runs/46885556614). Dependency audit, lint, typecheck and production build passed; all 28 player-count/viewport layout checks and the other mobile regressions passed. Only Teen Patti and Rock Paper Scissors invite-reconnect assertions failed.
+- Root cause: both games already refreshed the room inside their shared create/join RPC wrapper, then their outer create/join handler immediately requested a second snapshot. The test waited for the first snapshot and could observe the second in-flight join snapshot as the response to its later resume waiter, so it did not reliably prove that the explicit `online` event caused a new refresh.
+- Removed the redundant second snapshot request from Teen Patti and Rock Paper Scissors create/join handlers. The invite regression now holds `navigator.onLine` false during join, asserts exactly one initial room snapshot, then switches it true and dispatches `online` before asserting a second snapshot. This isolates reconnect behavior from initial focus/pageshow events and join-time requests.
+- The CI failure was in the browser regression step; the app lint, typecheck and build were already green. The corrective commit is V2-only and awaits a fresh CI result. No main-branch write, Supabase migration/data change, or production deployment was made.
+
+
+### WS-10 — reconnect snapshot cleanup verified — 2026-12-02
+- V2 CI [#599](https://github.com/sikkaaryan/karden/actions/runs/46886797339) passed on commit `f97eb7e8d305ca4721ba56fd4b14ec0acd5dd0d0`: dependency audit, lint, typecheck, production build, Chromium installation and the full mobile suite all succeeded.
+- The corrected reconnect cases passed for Blackjack, Teen Patti, UNO, Tic Tac Toe and Rock Paper Scissors. The suite reported 28/28 responsive layout checks across seven player counts and four phone viewports, 11 invite acceptance/rejection checks, and five explicit room-resume checks. Teen Patti and RPS now each make one initial post-join snapshot, followed by a distinct snapshot after the simulated online transition.
+- This verifies mocked Chromium client wiring and the responsive fixture matrix; it is not live multi-device reconnection, real Supabase heartbeat recovery, or physical iPhone Safari/PWA testing.
+- The V2 CI run is green. The separate Vercel status check on this commit still reports a build-rate-limit failure; no deployment was started by this work. Main and production database remain unchanged.
+
+### WS-03 — expand finish-state celebration coverage — 2026-12-02
+- Added shared celebration regressions for Tic Tac Toe, Rock Paper Scissors and Wordle using isolated mocked RPC fixtures. Each checks the game-specific winner/solve copy, one polite status region, reduced-motion suppression for overlay/card/confetti, no horizontal overflow and hit-testing of the underlying replay/navigation action.
+- The new scenarios complement existing KARDEN, Blackjack, Teen Patti and UNO celebration coverage. They test the shared component's presentation against supplied snapshots, not live game settlement, multiplayer synchronization, wallet writes or real-device audio/animation quality.
+- CI verification for the expanded coverage is pending. No game rules, backend RPCs, schema, migrations, player data, main branch or production deployment were changed.
+
+
+### WS-03 — cover Slots and Lucky Spin result presentation — 2026-12-02
+- Added a mocked winning-spin scenario for Slots. It verifies the authoritative winning result triggers the shared celebration only after the five reels settle, the MEGA WIN/payout copy is correct, reduced-motion behavior is respected, no horizontal overflow is added, and the spin control remains hit-testable.
+- Added a Lucky Spin scenario with a controlled 7.2-second wheel-completion timer. It verifies the server-selected prize, updated wallet balance and remaining daily chance, accessible modal semantics, no horizontal overflow, and the Continue action. The test accelerates only that specific timer; it does not simulate payout logic or touch production wallet data.
+- CI verification for these two new scenarios is pending. The fixtures intercept Supabase RPCs and do not test live wallet settlement, prize probabilities, physical-device animation/audio or iOS Safari/PWA behavior.
+- No game rules, backend RPCs, schema, migrations, player data, main branch or production deployment were changed.
+
+
+### WS-03 — normalize Lucky Spin wallet-row assertion — 2026-12-02
+- V2 CI [#601](https://github.com/sikkaaryan/karden/actions/runs/46888544973) passed dependency audit, lint, typecheck, build, the 28 responsive checks, and all game regressions except one Lucky Spin assertion. The new Slots winning-spin celebration regression passed.
+- The Lucky Spin dialog opened and displayed the prize/reward. The first failure was a test expectation mismatch: the wallet uses `toLocaleString("en-IN")`, so 250000 renders as `2,50,000`, not `250,000`. The initial whitespace normalization did not address that locale mismatch.
+- Updated the regression to check the wallet label separately and assert the bold balance value is `2,50,000`. No application code or wallet behavior changed. Fresh CI verification is pending.
+
+
+### WS-03 — all-nine mocked browser coverage verified — 2026-12-02
+- V2 CI [#605](https://github.com/sikkaaryan/karden/actions/runs/46889910335) passed dependency audit, lint, typecheck, production build, Chromium setup and the full mobile regression suite.
+- The suite now verifies eight shared Celebration integrations (KARDEN, Blackjack, Teen Patti, UNO, Tic Tac Toe, Rock Paper Scissors, Wordle and winning Slots) plus Lucky Spin's dedicated prize dialog. It also reports 28/28 responsive layout checks across seven player counts and four phone viewports; audio, avatar-upload validation, invite prefill/sharing/acceptance/rejection, five reconnect-resume cases, manual room-code normalization and lobby tile motion all passed.
+- These are mocked Playwright/Chromium checks with intercepted Supabase RPCs. They do not prove live wallet settlement, real multiplayer round synchronization, cross-device reconnect, iOS Safari/PWA audio unlock, or physical-device animation timing. Those remain open QA items.
+- The Vercel status check on this V2 commit still points to the build-rate-limit/upgrade page; GitHub CI is green, but no preview deployment is confirmed from that check. No production deployment, Supabase migration, main-branch write or merge was made.
+
+
+### UNO security review and challenge regression — 2026-12-02
+- Re-checked the deployed `public.uno_challenge(text)` definition and confirmed the V2 migration `20261201200237_uno_challenge_reject_non_members.sql` is mirrored on branch `V2`. The function now rejects a missing membership row before reading or mutating challenge state and uses `IS DISTINCT FROM` for nullable challenge-state comparisons.
+- Reviewed all 14 live `public.uno_*` SECURITY DEFINER RPCs. Each binds caller identity to `auth.uid()`, has an explicit caller/membership guard appropriate to its operation, uses an empty `search_path`, grants EXECUTE to `authenticated` and `service_role`, and does not grant EXECUTE to `anon`. No second NULL-sensitive non-member bypass was found.
+- Added `supabase/tests/uno_challenge_authorization.sql`: catalog assertions for the 14-RPC security contract plus three synthetic room scenarios (non-member rejection with no state mutation, legitimate successful challenge, legitimate failed challenge). The test uses synthetic JWT claim settings, creates no auth users, applies no DDL and cleans up all fixture rooms in the same atomic DO statement.
+- Executed the regression against the connected Supabase project: all assertions passed. Verified afterward that zero fixture rooms remained. This is a database-level synthetic-claim regression, not a real browser/device multiplayer test.
+- GitHub Actions: no V2 runs are queued or in progress. Latest run [#46890422341](https://github.com/sikkaaryan/karden/actions/runs/46890422341) passed dependency audit, lint, typecheck, production build and the Chromium mobile suite. Earlier failures #46889302221 and #46888544973 were the Lucky Spin result-modal wallet assertion; the subsequent formatting/assertion correction passed in #46889910335 and the latest run remained green. Earlier reconnect expectation failures were also superseded by passing runs.
+- No production migration, main-branch change, merge or deployment was performed. UNO security issue #21 is ready to close after this regression evidence is committed.
+- Next high-priority gate: continue issue #20 / AUD-01 migration-history reconciliation before any further database DDL.
+
+
+### UNO security workstream close-out — 2026-12-02
+- Issue #21 was closed after the committed SQL regression passed against the connected Supabase project. The exact test is retained at `supabase/tests/uno_challenge_authorization.sql`; no permanent fixture rows, production DDL or function changes were left behind.
+- CI run [#46892497204](https://github.com/sikkaaryan/karden/actions/runs/46892497204) passed after adding the regression file. No V2 workflow runs are pending at the time of this update.
+
+### AUD-01 migration reconciliation — content evidence update
+- Confirmed the live Supabase migration history retains original `statements` and `rollback` arrays, enabling direct comparison rather than relying only on version/name metadata.
+- For the 32 exact-version pairs, raw Git-blob comparison matched 0/32; conservative normalized SQL text comparison matched 11/32 and did not match 21/32. Early no-op marker files and the enlarged baseline snapshot account for several obvious divergences.
+- Found 27 same-name/different-timestamp candidate pairs; these are not treated as equivalent without content review. The migration map and full exact-version comparison table are in `docs/V2-MIGRATION-RECONCILIATION.md`.
+- No authoritative baseline is selected. AUD-01 remains open; do not replay/repair history, apply production DDL, or deploy until the remaining content/catalog reconciliation is reviewed.
+- Next concrete step: diff the 21 non-normalized exact-version pairs and map the 27 timestamp-renamed candidates, then compare the V2 baseline snapshot with a read-only schema-only export of live Supabase.
+
+
+### AUD-01 migration reconciliation — baseline provenance and candidate review
+- Inspected all 14 early KARDEN no-op files (`20261127201643`–`20261127202702`): each explicitly states that its SQL is included in the `20261127201514` baseline. The baseline's Git history records updates for deployed schema alignment, private Realtime/chat, chat indexes and pending-card cleanup. The second editable-profile history entry `20261127205225` is also explicitly a no-op marker.
+- Compared all 27 same-name/different-version candidate pairs against live stored SQL: 22 normalized matches, 5 non-matches. After accounting for the crossed duplicate editable-profile pair, four live entries still need final-object comparison: the second editable-profile entry, Lucky Spin, Lucky Spin shared wallet and Tic Tac Toe.
+- The 21 non-normalized exact-version pairs now separate into 14 documented baseline markers plus 7 cases needing object-level review. This narrows AUD-01 but does not establish the authoritative whole-project baseline.
+- No migration repair/reset, DDL, production data change, main-branch update or deployment was made. AUD-01 remains open.
+- Next concrete step: compare the four unresolved timestamp candidates and seven non-marker exact-version cases against final live function/table definitions, then verify baseline object coverage.
+
+
+### WS-01 — Blackjack, Tic Tac Toe and Rock Paper Scissors chat integration — 2026-12-02
+- Ported the shared chat interface into the active Blackjack table, Tic Tac Toe match and Rock Paper Scissors match screens on V2. It is not shown in pre-match lobbies.
+- Text messages, emoji reactions and preset messages are provided by the existing shared component.
+- Each game uses its own message table and RPC pair. Server functions verify the authenticated user is currently seated in the Blackjack table or is one of the two players in Tic Tac Toe / Rock Paper Scissors before reading or sending.
+- History refreshes on room entry, every 3 seconds while visible, and on browser online/visibility return. The client clears history when the active room/user changes.
+- The chat migration is now stored on V2 as `supabase/migrations/20261202143320_multiplayer_chat_blackjack_ttt_rps.sql`. A read-only check during this run found the connected Supabase project already records version `20261202143320` as applied; its stored SQL matches the V2 file byte-for-byte (10,816 characters). This run did not apply the migration or execute DDL.
+- User asked to perform manual game/browser/device testing themselves. No manual gameplay, live multiplayer, or iOS device testing is claimed.
+- No main-branch update, merge, or deployment was performed as part of this V2 port.
+
+- Follow-up hardening before manual QA: clear the previous room's message list immediately whenever the active room/user changes, so a previous match's chat cannot flash while the new room history is loading.
+
+### WS-01 — scope chat history and composer state to the active room — 2026-12-02
+- Hardened the Blackjack, Tic Tac Toe and Rock Paper Scissors chat adapters after the initial room-history reset: message history, draft text and chat errors are now tagged to the current authenticated user + room ID and are rendered only when that scope matches. This prevents the previous room's messages or draft from appearing during the effect/refresh transition.
+- Keyed each `SharedChat` instance by the active room scope so component-local optimistic/pending/retry state is discarded when a player switches rooms. In-flight reads remain guarded by the effect cleanup's active flag.
+- Changed files: `app/games/blackjack/page.tsx`, `app/games/tic-tac-toe/page.tsx`, `app/games/rock-paper-scissors/page.tsx`.
+- CI triage: runs #611, #612 and #613 failed only at TypeScript checking because the RPS `chatError` setter had been assigned a string rather than initialized with `useState`. Corrected in commit `857c6b18`; run #614 passed. The three room-scope commits then passed lint/typecheck as they entered CI; production builds/mobile checks were still running when this note was written (#615–#617).
+- No live schema, function, RLS, migration history, game rules or player data was changed. The chat backend migration remains committed on V2 but unapplied while AUD-01 is open. The user reserved manual gameplay/device testing; none is claimed here.
+- No write to `main`, merge, production deployment or production DDL was performed.
+
+### WS-01 — live chat migration state and catalog security review — 2026-12-02
+- The connected Supabase project now reports **115** migration-history entries and includes `20261202143320_multiplayer_chat_blackjack_ttt_rps`. The three chat tables and all six public chat RPCs are present. The matching V2 migration file is byte-for-byte identical to the live stored SQL (10,816 characters). This run only observed and inspected that state; it did not apply the migration or execute DDL.
+- Read-only catalog checks: all three chat tables have RLS enabled, zero client policies, and no direct SELECT/INSERT privilege for `anon` or `authenticated`. The six public wrappers are SECURITY INVOKER with an empty search path; the six private implementations are SECURITY DEFINER with an empty search path. EXECUTE is granted to `authenticated`, not `anon`. The private implementations bind `auth.uid()` to the seated Blackjack user or one of the two Tic Tac Toe / RPS match participants.
+- Database constraints enforce 1–300 character messages, `text`/`reaction` kinds, and cascade cleanup when a room or auth user is deleted.
+- This was catalog verification only. No synthetic auth probes, cross-room message tests, live reconnect tests, manual gameplay or physical-device QA were run; the user reserved manual testing.
+- The migration inventory is refreshed in `docs/V2-MIGRATION-RECONCILIATION.md`. The wider AUD-01 baseline/history reconciliation remains open, and no further production DDL is permitted without explicit approval.
+- Main remains at `936141c604d13927d5fa10f5406368d8317fa906`; all source/documentation work remains on V2. No merge or deployment was performed.
+
 
 ### WS-02 — Consistent manual invite-code normalization — 2026-12-02
 - Standardized manual room-code input on Blackjack and UNO to match Teen Patti, Tic Tac Toe, Rock Paper Scissors, and the deep-link handlers: uppercase, strip non-alphanumeric characters, and cap at six characters.
@@ -570,9 +718,8 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Implemented directly on `main` after PR #23 merged. No schema, migration, production data, or production deployment changes.
 
 
-### WS-01 — Chat integration for Blackjack, Tic Tac Toe and Rock Paper Scissors — 2026-12-02
-- Added the shared chat panel to Blackjack, Tic Tac Toe and Rock Paper Scissors, retaining text, emoji reactions and preset messages.
-- Added per-game chat tables and authenticated RPCs in migration `20261202170000_multiplayer_chat_blackjack_ttt_rps.sql`. Each game's send and history RPC checks authenticated room membership before reading or writing; direct table privileges are revoked and RLS is enabled.
-- Added room-scoped history refresh with a 3-second foreground poll and immediate refresh on browser online/visibility return.
-- The migration is committed but deliberately not applied to live Supabase because its migration history still requires reconciliation. The new RPCs will not be available in production until safely applied.
-- User requested to perform their own gameplay/browser/device testing. No manual gameplay, live multiplayer, browser or iOS tests are claimed here.
+### Repository consolidation — 2026-12-02
+- The user has directed that all ongoing KARDEN development now happens on `main`; `V2` is no longer an active development branch.
+- Consolidate the V2-only work into `main`, preserving the main-only manual invite-code normalization and its five-game regression coverage.
+- The shared Blackjack / Tic Tac Toe / Rock Paper Scissors chat migration is applied in the connected Supabase project as `20261202143320_multiplayer_chat_blackjack_ttt_rps`; keep this exact version in the repository and remove the superseded duplicate migration filename.
+- User will perform live gameplay and device testing. No manual gameplay test is claimed by this consolidation.
