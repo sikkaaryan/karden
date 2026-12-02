@@ -6,6 +6,7 @@ import {ensureGuest,supabase} from "@/lib/supabase";
 import "./teen-patti.css";
 import {SharedChat} from "@/components/shared-chat";import {Celebration} from "@/components/celebration";
 import {playKardenSound} from "@/lib/audio";
+import {CharacterAvatar} from "@/components/character-avatar";
 
 type Card={rank?:string;suit?:string;hidden?:boolean};
 type Player={user_id:string;seat:number;name:string;avatar:string;cards:Card[];assumed_card:Card|null;seen:boolean;folded:boolean;connected:boolean;bet_total:number};
