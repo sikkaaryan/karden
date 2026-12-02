@@ -556,3 +556,9 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Aligned Teen Patti deep-link and manual room-code input handling with the other multiplayer games: uppercase, remove non-alphanumeric characters, and cap the value at six characters. This prevents malformed or overlong `?room=` values from being passed to the join RPC.
 - Added a mocked Chromium regression for `?room=t-p!123456789`, expecting the normalized `TP1234` value and an enabled Join action. This validates client-side normalization only; backend room validity and authorization remain server responsibilities.
 - CI is triggered by the V2 commits; no browser pass is claimed until the new test completes. No RPC, schema, migration, production data, production deployment, or main branch was changed.
+
+
+### Main-branch reconciliation before V2 integration — 2026-12-02
+- Reconciled the four commits that were present on `main` after the shared merge base. The two ambient-audio implementation commits are already represented in the V2 audio engine and settings UI; retained the more complete V2 implementations.
+- Carried forward the main-only integration/progress note in this workstream log.
+- Prepared a two-parent merge commit with V2 as first parent and the current main head as second parent, preserving both branch histories. No production database changes or deployments are part of this source merge.
