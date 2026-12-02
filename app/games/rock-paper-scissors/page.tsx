@@ -8,6 +8,7 @@ import { Celebration } from "@/components/celebration";
 import { playKardenSound } from "@/lib/audio";
 import { useRoomResume } from "@/lib/room-resume";
 import { isValidGameRoomCode, normalizeGameRoomCode, shareGameInvite } from "@/lib/game-invites";
+import { SharedChat, type SharedChatMessage } from "@/components/shared-chat";
 import "./rock-paper-scissors.css";
 
 type Choice = "rock" | "paper" | "scissors";
@@ -29,6 +30,7 @@ export default function RockPaperScissorsPage(){
  const [match,setMatch]=useState<Match|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const [copied,setCopied]=useState(false),[now,setNow]=useState(Date.now());
  const [inviteStatus,setInviteStatus]=useState<"shared"|"copied"|null>(null);
+ const [chatMessages,setChatMessages]=useState<SharedChatMessage[]>([]),[chatDraft,setChatDraft]=useState(""),[chatError,setChatError]="";
  const matchRef=useRef<Match|null>(null);
  useEffect(()=>{matchRef.current=match},[match]);
  useEffect(()=>{const room=new URLSearchParams(window.location.search).get("room");if(room)setJoinCode(normalizeGameRoomCode(room));},[]);
@@ -44,6 +46,8 @@ export default function RockPaperScissorsPage(){
  }catch(e){if(live)setError(e instanceof Error?e.message:"Could not connect to KARDEN.");}})();return()=>{live=false}},[]);
  useEffect(()=>{const t=window.setInterval(()=>setNow(Date.now()),200);return()=>window.clearInterval(t)},[]);
  useEffect(()=>{if(!match?.code)return;const code=match.code;const poll=window.setInterval(()=>{void refresh(code).catch(e=>setError(e.message))},1100);return()=>window.clearInterval(poll)},[match?.code,refresh]);
+ useEffect(()=>{if(!match?.id||!match.code||!uid){setChatMessages([]);return;}let active=true,loading=false;const load=async()=>{if(!active||loading)return;loading=true;try{const {data,error}=await supabase().rpc("karden_game5_chat_list",{p_code:match.code});if(error)throw error;if(active){setChatMessages((data||[]).map((m:{id:string;user_id:string;name:string;message:string;created_at:string;kind?:"text"|"reaction"})=>({id:m.id,userId:m.user_id,name:m.name,body:m.message,createdAt:m.created_at,kind:m.kind})));setChatError("");}}catch(e){if(active)setChatError(e instanceof Error?e.message:"Chat reconnecting…");}finally{loading=false;}};void load();const poll=window.setInterval(()=>{if(document.visibilityState==="visible")void load();},3000);const reconnect=()=>{if(document.visibilityState==="visible")void load();};window.addEventListener("online",reconnect);document.addEventListener("visibilitychange",reconnect);return()=>{active=false;window.clearInterval(poll);window.removeEventListener("online",reconnect);document.removeEventListener("visibilitychange",reconnect);};},[match?.id,match?.code,uid]);
+ const sendChat=async(message:string,kind:"text"|"reaction"="text")=>{if(!match?.code)throw new Error("Match is not ready");const {error}=await supabase().rpc("karden_game5_chat_send",{p_code:match.code,p_message:message,p_kind:kind});if(error)throw new Error(error.message||"Could not send chat message");};
  const run=async(fn:string,args:Record<string,unknown>)=>{setBusy(true);setError("");try{const {data,error}=await supabase().rpc(fn,args);if(error)throw error;playKardenSound(fn.includes("choice")||fn.includes("move")?"card":"tap");if(data?.code)await refresh(data.code);else if(match?.code)await refresh(match.code);return data}catch(e){setError(e instanceof Error?e.message:"Action could not be completed.");return null}finally{setBusy(false)}};
  const create=async()=>{await run("karden_game5_create",{p_name:name.trim()})};
  const join=async()=>{const code=normalizeGameRoomCode(joinCode);if(!isValidGameRoomCode(code)){setError("Enter a valid 6-character room code.");return;}await run("karden_game5_join",{p_code:code,p_name:name.trim()})};
@@ -93,6 +97,7 @@ export default function RockPaperScissorsPage(){
      <p className="rps-secret">Your choice stays hidden until both players lock in.</p>
     </>}
    </div>}
+   <div className="mt-4 rounded-2xl border border-[#c9a96e]/30 bg-black/20 p-3"><div className="mb-3"><b className="text-[10px] tracking-[.16em] text-[#e3c98e]">MATCH CHAT</b><p className="mt-1 text-[10px] text-[#9b907c]">Private to both players in this match</p></div><SharedChat messages={chatMessages} currentUserId={uid} currentUserName={name} draft={chatDraft} onDraftChange={setChatDraft} onSend={message=>sendChat(message,"text")} onReaction={reaction=>sendChat(reaction,"reaction")} placeholder="Message your opponent…" /><p className="mt-2 text-[10px] text-rose-300" aria-live="polite">{chatError}</p></div>
    {error&&<p className="rps-error" role="alert">{error}</p>}
   </section>}
   <Celebration open={match?.status==="finished"} title={!match?.winnerId?"MATCH DRAW":match.winnerId===uid?"YOU WIN!":"MATCH COMPLETE"} subtitle={match?`${myScore} — ${theirScore} · Best of 5`:""} draw={!match?.winnerId}/>

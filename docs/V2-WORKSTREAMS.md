@@ -682,3 +682,13 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - The 21 non-normalized exact-version pairs now separate into 14 documented baseline markers plus 7 cases needing object-level review. This narrows AUD-01 but does not establish the authoritative whole-project baseline.
 - No migration repair/reset, DDL, production data change, main-branch update or deployment was made. AUD-01 remains open.
 - Next concrete step: compare the four unresolved timestamp candidates and seven non-marker exact-version cases against final live function/table definitions, then verify baseline object coverage.
+
+
+### WS-01 — Blackjack, Tic Tac Toe and Rock Paper Scissors chat integration — 2026-12-02
+- Ported the shared chat interface into the active Blackjack table, Tic Tac Toe match and Rock Paper Scissors match screens on V2. It is not shown in pre-match lobbies.
+- Text messages, emoji reactions and preset messages are provided by the existing shared component.
+- Each game uses its own message table and RPC pair. Server functions verify the authenticated user is currently seated in the Blackjack table or is one of the two players in Tic Tac Toe / Rock Paper Scissors before reading or sending.
+- History refreshes on room entry, every 3 seconds while visible, and on browser online/visibility return. The client clears history when the active room/user changes.
+- Migration `20261202170000_multiplayer_chat_blackjack_ttt_rps.sql` is committed but intentionally not applied to production while AUD-01 migration-history reconciliation remains open. The connected schema catalog confirms the referenced Blackjack and mini-game room/seat tables and columns exist.
+- User asked to perform manual game/browser/device testing themselves. No manual gameplay, live multiplayer, or iOS device testing is claimed.
+- No main-branch update, merge, or deployment was performed as part of this V2 port.
