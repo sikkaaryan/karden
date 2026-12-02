@@ -1424,6 +1424,26 @@ try {
     roundWinner: null, roundResult: null, winnerId: null, rematchVotes: [],
     myId: gameUserId,
   };
+  // Teen Patti deep links must normalize malformed/overlong room codes before rendering.
+  {
+    const page = await createInviteTestPage();
+    try {
+      await page.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/games/teen-patti?room=t-p!123456789`, { waitUntil: "domcontentloaded" });
+      await page.waitForFunction(() => document.querySelector(".tp-create-name:not(.tp-create-code)")?.value === "Finish Tester", null, { timeout: 10000 });
+      await page.locator(".tp-create-code").waitFor({ state: "visible" });
+      assert.equal(await page.locator(".tp-create-code").inputValue(), "TP1234", "Teen Patti invite query must strip non-alphanumeric characters and cap the code at six characters");
+      assert.equal(await page.locator(".tp-create-submit").isEnabled(), true, "normalized six-character room code should enable Join");
+      inviteJoinPassed++;
+      console.log("PASS Teen Patti invite deep-link sanitization · uppercase, alphanumeric, six-character limit");
+    } catch (error) {
+      failures++;
+      console.error("FAIL Teen Patti invite deep-link sanitization: " + error.message);
+      await page.screenshot({ path: "/tmp/karden-teen-patti-invite-sanitize-failure.png", fullPage: true }).catch(() => {});
+    } finally {
+      await page.close();
+    }
+  }
+
   const inviteJoinCases = [
     {
       name: "Blackjack", path: "/games/blackjack", code: "BJTEST",
