@@ -504,3 +504,13 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Changed files: `app/globals.css`, `scripts/mobile-layout-test.mjs`.
 - CI verification is pending. The test verifies CSS motion state, not perceived smoothness or performance on a physical iPhone.
 - Main, production deployment, and production database remain untouched. All work remains on V2.
+
+
+### WS-02 — deterministic room-invite sharing behavior coverage — 2026-12-02
+- Extended the mocked Chromium suite to exercise the actual Rock Paper Scissors waiting-room invite action in four browser capability states: native Web Share, clipboard-only fallback, user cancellation (AbortError), and neither API available.
+- The assertions verify the native share title/text and game-specific ?room=RPSTST URL, the exact copied URL, cancellation without a visible error (and with the invite action still retryable), and the user-facing fallback error when sharing is unavailable.
+- Each scenario creates a test-only RPS room and supplies a mocked waiting snapshot. No real invite is sent, no room is created in Supabase, and no operating-system share sheet or physical clipboard is exercised.
+- Changed file: scripts/mobile-layout-test.mjs. Commit: 8c8bd40cb9f1801f392475296630c82bca7a9d17.
+- V2 CI #564 is running. Dependency audit, lint and typecheck have passed; production build and the Chromium suite (including the four new invite-sharing scenarios) are pending. No pass is claimed yet.
+- The latest prior baseline, V2 CI #563 on 0bde77cf289cd7d2accb1fb6c87c816d237a5f01, passed audit, lint, typecheck, production build and the complete browser suite: 28/28 layout cases; audio, avatar, KARDEN/Blackjack/Teen Patti/UNO celebration, celebration sound, four invite-prefill, and touch-first tile-motion regressions.
+- No runtime application code, game rules, database schema, RPC, migration, production data, production deployment, or main branch was changed. All work remains on V2.
