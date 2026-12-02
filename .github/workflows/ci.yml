@@ -15,7 +15,22 @@ jobs:
       - uses: actions/setup-node@v7.1.0
         with:
           node-version: 22
-      - run: npm install
+      - name: Bootstrap V2 npm lockfile
+        id: lockfile_bootstrap
+        if: github.ref == 'refs/heads/V2' && hashFiles('package-lock.json') == ''
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit
+          echo "generated=true" >> "$GITHUB_OUTPUT"
+      - name: Upload bootstrapped npm lockfile
+        if: steps.lockfile_bootstrap.outcome == 'success'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: karden-v2-package-lock
+          path: package-lock.json
+          retention-days: 3
+      - name: Install dependencies from lockfile
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
       - name: Diagnose tar dependency resolution
         run: npm ls tar --all || true
       - name: Report dependency vulnerabilities
