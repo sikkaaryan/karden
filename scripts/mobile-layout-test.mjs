@@ -33,6 +33,9 @@ let celebrationPassed = 0;
 let blackjackCelebrationPassed = 0;
 let teenPattiCelebrationPassed = 0;
 let unoCelebrationPassed = 0;
+let ticTacToeCelebrationPassed = 0;
+let rpsCelebrationPassed = 0;
+let wordleCelebrationPassed = 0;
 let celebrationSoundPassed = 0;
 let invitePrefillPassed = 0;
 let inviteSharePassed = 0;
@@ -703,6 +706,34 @@ try {
     return page;
   }
 
+  async function assertSharedCelebration(page, gameName, expectedText, underlyingControl) {
+    const celebration = page.locator(".karden-celebration");
+    await celebration.waitFor({ state: "visible" });
+    assert.equal(await celebration.getAttribute("aria-live"), "polite", gameName + " should announce politely");
+    assert.equal(await celebration.locator('[role="status"]').count(), 1, gameName + " should expose one celebration status region");
+    const announcement = (await celebration.innerText()).replace(/\s+/g, " ");
+    assert.ok(announcement.includes(expectedText), gameName + " should show the expected result copy");
+    const styles = await page.evaluate(() => {
+      const overlay = document.querySelector(".karden-celebration");
+      const card = document.querySelector(".karden-celebration__card");
+      const confetti = document.querySelector(".karden-celebration__confetti i");
+      return {
+        pointerEvents: getComputedStyle(overlay).pointerEvents,
+        overlayAnimation: getComputedStyle(overlay).animationName,
+        cardAnimation: getComputedStyle(card).animationName,
+        confettiAnimation: getComputedStyle(confetti).animationName,
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      };
+    });
+    assert.equal(styles.pointerEvents, "none", gameName + " celebration must not block controls");
+    assert.equal(styles.overlayAnimation, "none", gameName + " overlay animation must respect reduced motion");
+    assert.equal(styles.cardAnimation, "none", gameName + " card animation must respect reduced motion");
+    assert.equal(styles.confettiAnimation, "none", gameName + " confetti animation must respect reduced motion");
+    assert.equal(styles.scrollWidth, styles.clientWidth, gameName + " celebration must not add horizontal overflow");
+    await underlyingControl.click({ trial: true });
+  }
+
   // Blackjack: create a mocked table whose first authoritative snapshot is settled.
   const blackjackPage = await createFinishTestPage();
   const blackjackRpcCalls = [];
@@ -1069,6 +1100,128 @@ try {
     await unoPage.close();
   }
 
+
+  // Tic Tac Toe: a finished match should announce its winner without blocking navigation.
+  const ticTacToePage = await createFinishTestPage();
+  const ticTacToeRpcCalls = [];
+  const ticTacToePageErrors = [];
+  ticTacToePage.on("pageerror", error => ticTacToePageErrors.push(error.message));
+  const ticTacToeSnapshot = {
+    id: "tic-tac-toe-finish-test", code: "TTT123", hostId: gameUserId,
+    player1Name: "Finish Tester", player2Id: "00000000-0000-4000-8000-000000000002",
+    player2Name: "Opponent", board: ["X", "O", "X", "O", "X", "O", "X", "O", "X"],
+    turnMark: "X", status: "finished", winner: "X", rematchVotes: [], myId: gameUserId,
+  };
+  await ticTacToePage.route(`${gameOrigin}/**`, async route => {
+    const url = route.request().url();
+    if (url.includes("/auth/v1/user")) return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameUser) });
+    if (!url.includes("/rest/v1/rpc/")) return route.abort();
+    const name = url.split("/").pop();
+    if (route.request().method() === "POST") ticTacToeRpcCalls.push({ name, body: route.request().postData() });
+    if (name === "karden_my_profile") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameProfile) });
+    if (name === "karden_game3_create") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ code: "TTT123" }) });
+    if (name === "karden_game3_snapshot") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(ticTacToeSnapshot) });
+    return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+  });
+  try {
+    const profileResponse = ticTacToePage.waitForResponse(response => response.url().includes("/rest/v1/rpc/karden_my_profile"), { timeout: 10000 });
+    await ticTacToePage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/games/tic-tac-toe`, { waitUntil: "domcontentloaded" });
+    assert.equal((await profileResponse).status(), 200, "Tic Tac Toe profile RPC must succeed");
+    await ticTacToePage.waitForFunction(() => document.querySelector("#ttt-name")?.value === "Finish Tester", null, { timeout: 10000 });
+    const createResponse = ticTacToePage.waitForResponse(response => response.url().includes("/rest/v1/rpc/karden_game3_create"), { timeout: 10000 });
+    const snapshotResponse = ticTacToePage.waitForResponse(response => response.url().includes("/rest/v1/rpc/karden_game3_snapshot"), { timeout: 10000 });
+    await ticTacToePage.locator(".ttt-primary").click();
+    assert.equal((await createResponse).status(), 200, "Tic Tac Toe create-match RPC must succeed");
+    assert.equal((await snapshotResponse).status(), 200, "Tic Tac Toe finished snapshot RPC must succeed");
+    await assertSharedCelebration(ticTacToePage, "Tic Tac Toe", "Finish Tester", ticTacToePage.getByRole("link", { name: "Back to KARDEN" }));
+    assert.equal(ticTacToePageErrors.length, 0, "Tic Tac Toe celebration should not produce browser errors");
+    ticTacToeCelebrationPassed++;
+    console.log("PASS Tic Tac Toe celebration · winner announcement, reduced motion, no overflow and non-blocking navigation");
+  } catch (error) {
+    failures++;
+    const bodyText = await ticTacToePage.locator("body").innerText().catch(() => "<body unavailable>");
+    console.error(`FAIL Tic Tac Toe celebration: ${error.message}; RPC=${JSON.stringify(ticTacToeRpcCalls)}; PAGE_ERRORS=${JSON.stringify(ticTacToePageErrors)}; BODY=${bodyText.slice(0, 1600)}`);
+    await ticTacToePage.screenshot({ path: "/tmp/karden-tic-tac-toe-celebration-failure.png", fullPage: true }).catch(() => {});
+  } finally { await ticTacToePage.close(); }
+
+  // Rock Paper Scissors: a finished best-of-five match should announce its champion.
+  const rpsFinishPage = await createFinishTestPage();
+  const rpsFinishRpcCalls = [];
+  const rpsFinishPageErrors = [];
+  rpsFinishPage.on("pageerror", error => rpsFinishPageErrors.push(error.message));
+  const rpsFinishedSnapshot = {
+    id: "rps-finish-test", code: "RPS123", hostId: gameUserId,
+    player1Name: "Finish Tester", player2Id: "00000000-0000-4000-8000-000000000002",
+    player2Name: "Opponent", status: "finished", roundNumber: 5,
+    player1Score: 3, player2Score: 1, myChoice: null, opponentLocked: false,
+    opponentChoice: null, player1Choice: "rock", player2Choice: "scissors",
+    roundDeadline: null, roundWinner: gameUserId, roundResult: "ROCK CRUSHES SCISSORS",
+    winnerId: gameUserId, rematchVotes: [], myId: gameUserId,
+  };
+  await rpsFinishPage.route(`${gameOrigin}/**`, async route => {
+    const url = route.request().url();
+    if (url.includes("/auth/v1/user")) return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameUser) });
+    if (!url.includes("/rest/v1/rpc/")) return route.abort();
+    const name = url.split("/").pop();
+    if (route.request().method() === "POST") rpsFinishRpcCalls.push({ name, body: route.request().postData() });
+    if (name === "karden_my_profile") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameProfile) });
+    if (name === "karden_game5_create") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ code: "RPS123" }) });
+    if (name === "karden_game5_snapshot") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(rpsFinishedSnapshot) });
+    return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+  });
+  try {
+    const profileResponse = rpsFinishPage.waitForResponse(response => response.url().includes("/rest/v1/rpc/karden_my_profile"), { timeout: 10000 });
+    await rpsFinishPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/games/rock-paper-scissors`, { waitUntil: "domcontentloaded" });
+    assert.equal((await profileResponse).status(), 200, "Rock Paper Scissors profile RPC must succeed");
+    await rpsFinishPage.waitForFunction(() => document.querySelector("#rps-name")?.value === "Finish Tester", null, { timeout: 10000 });
+    const createResponse = rpsFinishPage.waitForResponse(response => response.url().includes("/rest/v1/rpc/karden_game5_create"), { timeout: 10000 });
+    const snapshotResponse = rpsFinishPage.waitForResponse(response => response.url().includes("/rest/v1/rpc/karden_game5_snapshot"), { timeout: 10000 });
+    await rpsFinishPage.locator(".rps-primary").click();
+    assert.equal((await createResponse).status(), 200, "Rock Paper Scissors create-match RPC must succeed");
+    assert.equal((await snapshotResponse).status(), 200, "Rock Paper Scissors finished snapshot RPC must succeed");
+    await assertSharedCelebration(rpsFinishPage, "Rock Paper Scissors", "YOU WIN! 3 — 1 · Best of 5", rpsFinishPage.getByRole("button", { name: /REMATCH/ }));
+    assert.equal(rpsFinishPageErrors.length, 0, "Rock Paper Scissors celebration should not produce browser errors");
+    rpsCelebrationPassed++;
+    console.log("PASS Rock Paper Scissors celebration · match champion, final score, reduced motion and rematch hit-test");
+  } catch (error) {
+    failures++;
+    const bodyText = await rpsFinishPage.locator("body").innerText().catch(() => "<body unavailable>");
+    console.error(`FAIL Rock Paper Scissors celebration: ${error.message}; RPC=${JSON.stringify(rpsFinishRpcCalls)}; PAGE_ERRORS=${JSON.stringify(rpsFinishPageErrors)}; BODY=${bodyText.slice(0, 1600)}`);
+    await rpsFinishPage.screenshot({ path: "/tmp/karden-rps-celebration-failure.png", fullPage: true }).catch(() => {});
+  } finally { await rpsFinishPage.close(); }
+
+  // Wordle: a solved puzzle should announce success and leave Play again reachable.
+  const wordlePage = await createFinishTestPage();
+  const wordleRpcCalls = [];
+  const wordlePageErrors = [];
+  wordlePage.on("pageerror", error => wordlePageErrors.push(error.message));
+  const solvedWordle = { game_id: "wordle-finish-test", date: "2026-12-02", guesses: ["APPLE"], feedback: ["GGGGG"], solved: true, finished: true, answer: "APPLE" };
+  await wordlePage.route(`${gameOrigin}/**`, async route => {
+    const url = route.request().url();
+    if (url.includes("/auth/v1/user")) return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameUser) });
+    if (!url.includes("/rest/v1/rpc/")) return route.abort();
+    const name = url.split("/").pop();
+    if (route.request().method() === "POST") wordleRpcCalls.push({ name, body: route.request().postData() });
+    if (name === "karden_wordle_snapshot") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(solvedWordle) });
+    if (name === "karden_wordle_leaderboard") return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+    return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+  });
+  try {
+    const snapshotResponse = wordlePage.waitForResponse(response => response.url().includes("/rest/v1/rpc/karden_wordle_snapshot"), { timeout: 10000 });
+    const leaderboardResponse = wordlePage.waitForResponse(response => response.url().includes("/rest/v1/rpc/karden_wordle_leaderboard"), { timeout: 10000 });
+    await wordlePage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/games/wordle`, { waitUntil: "domcontentloaded" });
+    assert.equal((await snapshotResponse).status(), 200, "Wordle solved snapshot RPC must succeed");
+    assert.equal((await leaderboardResponse).status(), 200, "Wordle leaderboard RPC must succeed");
+    await assertSharedCelebration(wordlePage, "Wordle", "PUZZLE SOLVED! You found the word in 1 guesses.", wordlePage.getByRole("button", { name: "Play again" }));
+    assert.equal(wordlePageErrors.length, 0, "Wordle celebration should not produce browser errors");
+    wordleCelebrationPassed++;
+    console.log("PASS Wordle celebration · solved banner, reduced motion, no overflow and replay hit-test");
+  } catch (error) {
+    failures++;
+    const bodyText = await wordlePage.locator("body").innerText().catch(() => "<body unavailable>");
+    console.error(`FAIL Wordle celebration: ${error.message}; RPC=${JSON.stringify(wordleRpcCalls)}; PAGE_ERRORS=${JSON.stringify(wordlePageErrors)}; BODY=${bodyText.slice(0, 1600)}`);
+    await wordlePage.screenshot({ path: "/tmp/karden-wordle-celebration-failure.png", fullPage: true }).catch(() => {});
+  } finally { await wordlePage.close(); }
 
   // Room-specific invite URLs should prefill the join code on every multiplayer game lobby.
   async function createInviteTestPage() {
@@ -1670,5 +1823,5 @@ try {
   await browser.close();
 }
 
-console.log(`Mobile layout checks: ${passed} passed across ${playerCounts.length} player counts and ${viewports.length} phone viewports. Shared audio regression checks: ${audioPassed} passed. Avatar upload validation checks: ${avatarPassed} passed. KARDEN room celebration checks: ${celebrationPassed} passed. Celebration success-sound checks: ${celebrationSoundPassed} passed. Blackjack celebration checks: ${blackjackCelebrationPassed} passed. Teen Patti celebration checks: ${teenPattiCelebrationPassed} passed. UNO finish celebration checks: ${unoCelebrationPassed} passed. Room invite prefill checks: ${invitePrefillPassed} passed. Invite sharing checks: ${inviteSharePassed} passed. Invite join acceptance/rejection checks: ${inviteJoinPassed} passed. Room resume reconnect checks: ${reconnectResumePassed} passed. Manual invite-code normalization checks: ${manualInviteCodePassed} passed. Lobby tile motion checks: ${lobbyMotionPassed} passed.`);
+console.log(`Mobile layout checks: ${passed} passed across ${playerCounts.length} player counts and ${viewports.length} phone viewports. Shared audio regression checks: ${audioPassed} passed. Avatar upload validation checks: ${avatarPassed} passed. KARDEN room celebration checks: ${celebrationPassed} passed. Celebration success-sound checks: ${celebrationSoundPassed} passed. Blackjack celebration checks: ${blackjackCelebrationPassed} passed. Teen Patti celebration checks: ${teenPattiCelebrationPassed} passed. UNO finish celebration checks: ${unoCelebrationPassed} passed. Tic Tac Toe celebration checks: ${ticTacToeCelebrationPassed} passed. Rock Paper Scissors celebration checks: ${rpsCelebrationPassed} passed. Wordle celebration checks: ${wordleCelebrationPassed} passed. Room invite prefill checks: ${invitePrefillPassed} passed. Invite sharing checks: ${inviteSharePassed} passed. Invite join acceptance/rejection checks: ${inviteJoinPassed} passed. Room resume reconnect checks: ${reconnectResumePassed} passed. Manual invite-code normalization checks: ${manualInviteCodePassed} passed. Lobby tile motion checks: ${lobbyMotionPassed} passed.`);
 if (failures) process.exit(1);

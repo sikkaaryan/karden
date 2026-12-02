@@ -620,3 +620,15 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Root cause: both games already refreshed the room inside their shared create/join RPC wrapper, then their outer create/join handler immediately requested a second snapshot. The test waited for the first snapshot and could observe the second in-flight join snapshot as the response to its later resume waiter, so it did not reliably prove that the explicit `online` event caused a new refresh.
 - Removed the redundant second snapshot request from Teen Patti and Rock Paper Scissors create/join handlers. The invite regression now holds `navigator.onLine` false during join, asserts exactly one initial room snapshot, then switches it true and dispatches `online` before asserting a second snapshot. This isolates reconnect behavior from initial focus/pageshow events and join-time requests.
 - The CI failure was in the browser regression step; the app lint, typecheck and build were already green. The corrective commit is V2-only and awaits a fresh CI result. No main-branch write, Supabase migration/data change, or production deployment was made.
+
+
+### WS-10 — reconnect snapshot cleanup verified — 2026-12-02
+- V2 CI [#599](https://github.com/sikkaaryan/karden/actions/runs/46886797339) passed on commit `f97eb7e8d305ca4721ba56fd4b14ec0acd5dd0d0`: dependency audit, lint, typecheck, production build, Chromium installation and the full mobile suite all succeeded.
+- The corrected reconnect cases passed for Blackjack, Teen Patti, UNO, Tic Tac Toe and Rock Paper Scissors. The suite reported 28/28 responsive layout checks across seven player counts and four phone viewports, 11 invite acceptance/rejection checks, and five explicit room-resume checks. Teen Patti and RPS now each make one initial post-join snapshot, followed by a distinct snapshot after the simulated online transition.
+- This verifies mocked Chromium client wiring and the responsive fixture matrix; it is not live multi-device reconnection, real Supabase heartbeat recovery, or physical iPhone Safari/PWA testing.
+- The V2 CI run is green. The separate Vercel status check on this commit still reports a build-rate-limit failure; no deployment was started by this work. Main and production database remain unchanged.
+
+### WS-03 — expand finish-state celebration coverage — 2026-12-02
+- Added shared celebration regressions for Tic Tac Toe, Rock Paper Scissors and Wordle using isolated mocked RPC fixtures. Each checks the game-specific winner/solve copy, one polite status region, reduced-motion suppression for overlay/card/confetti, no horizontal overflow and hit-testing of the underlying replay/navigation action.
+- The new scenarios complement existing KARDEN, Blackjack, Teen Patti and UNO celebration coverage. They test the shared component's presentation against supplied snapshots, not live game settlement, multiplayer synchronization, wallet writes or real-device audio/animation quality.
+- CI verification for the expanded coverage is pending. No game rules, backend RPCs, schema, migrations, player data, main branch or production deployment were changed.
