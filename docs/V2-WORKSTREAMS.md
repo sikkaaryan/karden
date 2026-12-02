@@ -453,3 +453,10 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Changed file: `scripts/mobile-layout-test.mjs`. This is a browser-test harness correction; no game runtime, schema, RPC definition, migration, or player data was changed.
 - Runs #555 and #556 are confirmed failures, not pending. A new V2 CI run is required for this correction; no pass is claimed yet. The tests continue to use mocked Supabase auth/RPC responses and do not exercise real multiplayer settlement, live wallet writes, production Supabase, rematch execution, or physical iPhone Safari/PWA behavior.
 - Main, production deployment, and production database remain untouched. All work remains on V2.
+
+
+### CI follow-up — bound per-game client hydration waits — 2026-12-02
+- V2 CI #557 was still running after the first deterministic-readiness update. To prevent a missing profile signal from leaving the browser job waiting indefinitely, tightened the new test gates: each game now waits for its own `karden_my_profile` response, asserts HTTP success, and applies an explicit 10-second timeout to the profile-driven DOM readiness check before clicking.
+- This is a test-harness reliability safeguard only. It does not change game behavior or claim the earlier timeout root cause is conclusively fixed.
+- V2 CI #557 continues to verify the preceding change; this bounded version is committed separately and will receive its own workflow run. No pass is claimed until the browser step completes.
+- Main, production deployment, and production database remain untouched; all commits remain on V2.

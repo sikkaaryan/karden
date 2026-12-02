@@ -647,11 +647,15 @@ try {
   });
 
   try {
+    const profileResponse = blackjackPage.waitForResponse(response =>
+      response.url().includes("/rest/v1/rpc/karden_my_profile"),
+    { timeout: 10000 });
     await blackjackPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/games/blackjack`, { waitUntil: "domcontentloaded" });
-    // Wait for the client profile effect before clicking: SSR markup can be visible before React handlers hydrate.
+    assert.equal((await profileResponse).status(), 200, "Blackjack profile RPC must complete before interaction");
+    // SSR controls can be visible before React handlers hydrate; wait for the profile-driven client render.
     await blackjackPage.waitForFunction(() =>
       document.querySelector(".bj-lobby-panel input.field")?.value === "Finish Tester",
-    );
+    null, { timeout: 10000 });
     const createTableResponse = blackjackPage.waitForResponse(response =>
       response.url().includes("/rest/v1/rpc/blackjack_create_table"),
     );
@@ -777,10 +781,14 @@ try {
   });
 
   try {
+    const profileResponse = teenPattiPage.waitForResponse(response =>
+      response.url().includes("/rest/v1/rpc/karden_my_profile"),
+    { timeout: 10000 });
     await teenPattiPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/games/teen-patti`, { waitUntil: "domcontentloaded" });
+    assert.equal((await profileResponse).status(), 200, "Teen Patti profile RPC must complete before interaction");
     await teenPattiPage.waitForFunction(() =>
       document.querySelector(".tp-create-panel .tp-create-name")?.value === "Finish Tester",
-    );
+    null, { timeout: 10000 });
     const createRoomResponse = teenPattiPage.waitForResponse(response =>
       response.url().includes("/rest/v1/rpc/teen_patti_create"),
     );
@@ -882,10 +890,14 @@ try {
   });
 
   try {
+    const profileResponse = unoPage.waitForResponse(response =>
+      response.url().includes("/rest/v1/rpc/karden_my_profile"),
+    { timeout: 10000 });
     await unoPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/games/uno`, { waitUntil: "domcontentloaded" });
+    assert.equal((await profileResponse).status(), 200, "UNO profile RPC must complete before interaction");
     await unoPage.waitForFunction(() =>
       document.querySelector(".uno-profile-name strong")?.textContent?.trim() === "Finish Tester",
-    );
+    null, { timeout: 10000 });
     const createRoomResponse = unoPage.waitForResponse(response =>
       response.url().includes("/rest/v1/rpc/uno_create_room"),
     );
