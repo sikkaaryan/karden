@@ -35,6 +35,7 @@ let teenPattiCelebrationPassed = 0;
 let unoCelebrationPassed = 0;
 let celebrationSoundPassed = 0;
 let invitePrefillPassed = 0;
+let lobbyMotionPassed = 0;
 
 try {
   for (const viewport of viewports) {
@@ -1071,9 +1072,54 @@ try {
     }
   }
 
+
+  // Touch-first lobby artwork gets a slow staggered sheen, but never animates for reduced-motion users.
+  const lobbyMotionPage = await createFinishTestPage();
+  try {
+    await lobbyMotionPage.emulateMedia({ reducedMotion: "no-preference" });
+    await lobbyMotionPage.route(`${gameOrigin}/**`, async route => {
+      const url = route.request().url();
+      if (url.includes("/auth/v1/user")) {
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameUser) });
+      }
+      if (!url.includes("/rest/v1/rpc/")) return route.abort();
+      const name = url.split("/").pop();
+      if (name === "karden_my_profile") {
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameProfile) });
+      }
+      if (name === "karden_room_invites") {
+        return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+      }
+      return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+    });
+    await lobbyMotionPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/`, { waitUntil: "domcontentloaded" });
+    await lobbyMotionPage.locator(".lobby-main-grid .lobby-image-tile").first().waitFor({ state: "visible" });
+    const touchMotion = await lobbyMotionPage.evaluate(() => ({
+      hoverNone: window.matchMedia("(hover: none)").matches,
+      animationName: getComputedStyle(document.querySelector(".lobby-main-grid .lobby-image-tile"), "::after").animationName,
+      tileCount: document.querySelectorAll(".lobby-main-grid .lobby-image-tile, .lobby-mini-grid .lobby-image-tile").length,
+    }));
+    assert.equal(touchMotion.hoverNone, true, "the lobby motion check must use a touch-first viewport");
+    assert.equal(touchMotion.tileCount, 8, "all three main-game and five mini-game tiles should be present");
+    assert.equal(touchMotion.animationName, "lobby-tile-glint", "touch tiles should receive the slow sheen animation");
+    await lobbyMotionPage.emulateMedia({ reducedMotion: "reduce" });
+    const reducedAnimation = await lobbyMotionPage.locator(".lobby-main-grid .lobby-image-tile").first().evaluate(
+      element => getComputedStyle(element, "::after").animationName,
+    );
+    assert.equal(reducedAnimation, "none", "reduced-motion preference must disable tile sheen");
+    lobbyMotionPassed++;
+    console.log("PASS lobby tile motion · touch-first sheen, all 8 tiles and reduced-motion suppression");
+  } catch (error) {
+    failures++;
+    console.error(`FAIL lobby tile motion: ${error.message}`);
+    await lobbyMotionPage.screenshot({ path: "/tmp/karden-lobby-tile-motion-failure.png", fullPage: true }).catch(() => {});
+  } finally {
+    await lobbyMotionPage.close();
+  }
+
 } finally {
   await browser.close();
 }
 
-console.log(`Mobile layout checks: ${passed} passed across ${playerCounts.length} player counts and ${viewports.length} phone viewports. Shared audio regression checks: ${audioPassed} passed. Avatar upload validation checks: ${avatarPassed} passed. KARDEN room celebration checks: ${celebrationPassed} passed. Celebration success-sound checks: ${celebrationSoundPassed} passed. Blackjack celebration checks: ${blackjackCelebrationPassed} passed. Teen Patti celebration checks: ${teenPattiCelebrationPassed} passed. UNO finish celebration checks: ${unoCelebrationPassed} passed. Room invite prefill checks: ${invitePrefillPassed} passed.`);
+console.log(`Mobile layout checks: ${passed} passed across ${playerCounts.length} player counts and ${viewports.length} phone viewports. Shared audio regression checks: ${audioPassed} passed. Avatar upload validation checks: ${avatarPassed} passed. KARDEN room celebration checks: ${celebrationPassed} passed. Celebration success-sound checks: ${celebrationSoundPassed} passed. Blackjack celebration checks: ${blackjackCelebrationPassed} passed. Teen Patti celebration checks: ${teenPattiCelebrationPassed} passed. UNO finish celebration checks: ${unoCelebrationPassed} passed. Room invite prefill checks: ${invitePrefillPassed} passed. Lobby tile motion checks: ${lobbyMotionPassed} passed.`);
 if (failures) process.exit(1);

@@ -495,3 +495,12 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - The browser test observed the celebration sound engine emit the 660 Hz start and 990 Hz end frequencies for the victory success chime. It also reconfirmed 28/28 layout scenarios, audio preferences, avatar validation, KARDEN/Blackjack/Teen Patti/UNO celebration behavior, and all four invite-prefill cases.
 - The sound assertion uses a mocked AudioContext. It verifies the application schedules the success tone, not that it is audible on a physical speaker or on iOS Safari. The existing audio preference gate remains the control for disabling effects.
 - Main remains at `f057cd34035d97bfc5e8970a5e4e9a5f8b1ced23`; no merge, production deployment, or production database change was made. All work remains on V2.
+
+
+### WS-05 — touch-first animated lobby tile sheen — 2026-12-02
+- Added a slow, staggered glint pass to the three main-game and five mini-game image tiles on touch-first devices. This adds motion to the existing static artwork without changing image assets, tile geometry, or tap targets.
+- Hover-capable devices retain the existing hover lift/glint interaction. Users who prefer reduced motion receive no tile sheen animation.
+- Added a mocked Chromium regression that checks all eight tiles are present, the touch-first sheen is active with no motion preference, and the animation becomes `none` when reduced motion is enabled.
+- Changed files: `app/globals.css`, `scripts/mobile-layout-test.mjs`.
+- CI verification is pending. The test verifies CSS motion state, not perceived smoothness or performance on a physical iPhone.
+- Main, production deployment, and production database remain untouched. All work remains on V2.
