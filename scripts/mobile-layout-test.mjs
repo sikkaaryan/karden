@@ -1509,7 +1509,7 @@ try {
       });
 
       await page.goto((process.env.BASE_URL ?? "http://127.0.0.1:3000") + testCase.path + "?room=" + code, { waitUntil: "domcontentloaded" });
-      await page.waitForFunction(({ inputSelector, profileSelector }) => {
+      await page.waitForFunction(({ inputSelector, profileSelector, codeForPage }) => {
         const input = document.querySelector(inputSelector);
         const profile = document.querySelector(profileSelector);
         const profileReady = !!profile && (
@@ -1524,13 +1524,14 @@ try {
       assert.equal(await page.locator(testCase.input).inputValue(), code, testCase.name + " invite code should be prefilled");
       assert.equal(await joinButton.isEnabled(), true, testCase.name + " join action should be enabled");
       const joinResponse = page.waitForResponse(response => response.url().includes("/rest/v1/rpc/" + testCase.joinRpc), { timeout: 10000 });
+      const snapshotResponse = shouldSucceed ? page.waitForResponse(response => response.url().includes("/rest/v1/rpc/" + testCase.snapshotRpc), { timeout: 10000 }) : null;
       await joinButton.click();
       const response = await joinResponse;
       if (shouldSucceed) {
         assert.equal(response.status(), 200, testCase.name + " join RPC should succeed");
         const joinCall = requested.find(call => call.name === testCase.joinRpc);
         assert.equal(joinCall?.payload.p_code, testCase.code, testCase.name + " must send the invite's exact room code");
-        await page.waitForFunction(({ rpcName }) => window.__unusedNever === undefined && document.body.innerText.length > 0, { rpcName: testCase.snapshotRpc }, { timeout: 1000 });
+        assert.equal((await snapshotResponse).status(), 200, testCase.name + " joined-room snapshot should load");
         await page.locator(testCase.join).waitFor({ state: "hidden", timeout: 10000 });
         assert.ok(requested.some(call => call.name === testCase.snapshotRpc), testCase.name + " must load the joined room snapshot");
         inviteJoinPassed++;
