@@ -478,6 +478,7 @@ try {
     );
 
     await profilePage.getByRole("button", { name: "Choose avatar 01" }).click();
+    await profilePage.getByRole("alert").waitFor({ state: "detached" });
     assert.equal(await profilePage.getByRole("alert").count(), 0, "choosing a built-in avatar must clear the upload error");
     assert.equal(await avatarInput.getAttribute("aria-invalid"), null, "the upload control must return to a valid state");
 
