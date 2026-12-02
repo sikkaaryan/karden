@@ -324,3 +324,29 @@ This is catalog/security-configuration evidence, **not** a functional authorizat
 
 ### Gate
 The chat migration is now reflected in both live migration history and the V2 repository at the exact applied version. This does not resolve the broader baseline/history mismatch: 82 live versions still lack an exact repository filename, and the two duplicate repository prefixes remain. Keep AUD-01 open; do not replay, reset, repair history or apply additional production DDL without explicit approval.
+
+## Applied Blackjack and Teen Patti source recovery — 2026-12-02
+
+The live Supabase migration history retains the applied SQL in `statements`. Using read-only queries, the following **20 missing V2 migration files** were reconstructed directly from each record's sole non-null `statements[1]` value:
+
+| Version range / module | Recovered files |
+|---|---:|
+| Blackjack and shared-wallet implementation/fixes (`20261129190252`–`20261129200646`) | 17 |
+| Teen Patti core, round rotation and discard phases (`20261130042552`–`20261130042717`) | 3 |
+| **Total** | **20** |
+
+Commit: `f408a77086a30c1995bef894879fc0083d2d7db5`. The recovered SQL totals 115,124 characters. These files preserve the SQL stored in live applied history; they were not executed, rewritten or replayed. This resolves the earlier missing Blackjack source set and the three missing Teen Patti core files, but does not establish that the full repository is yet a safe, linear fresh-project migration sequence.
+
+### Refreshed inventory after recovery
+- Live migration-history entries: **115**.
+- V2 SQL migration files: **85** across **83 unique version prefixes**.
+- Exact version-prefix overlap: **53**.
+- Live versions without an exact V2 filename: **62**.
+- Repository file entries without an exact live version: **32**.
+- Duplicate V2 prefixes: `20261130150000` and `20261130170000`.
+- The applied cross-game chat migration remains the exact-version file `20261202143320_multiplayer_chat_blackjack_ttt_rps.sql`.
+
+The counts above supersede the earlier 114-live/65-file snapshot. The 14 documented early KARDEN no-op markers remain a separate baseline concern; do not recreate them as active SQL. The authoritative baseline and complete forward-only sequence are still unresolved.
+
+### Governance
+No migration was applied, replayed, reset or repaired during this recovery. The chat migration's live applied state was observed separately and documented above; this run did not apply it. Keep AUD-01 open and do not run additional production DDL without explicit approval.
