@@ -383,3 +383,11 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Commits: `e1561aae8769b45c8b041f5d847c2664eee0ead7` (implementation), `14aa6890f6956bb055127f8ca2e7e947f5e737cb` (regression).
 - Verification at this checkpoint: V2 CI runs #541 and #542 are in progress. Dependency audit, lint and typecheck have passed on both; production build is still running and Chromium/mobile regression has not yet run. The preceding baseline run #540 passed all CI steps, but does not verify these new accessibility changes.
 - No database/RPC/migration, player data, main branch, production database, or production deployment was changed.
+
+
+### WS-04 — accessibility regression timing correction — 2026-12-02
+- V2 CI #541 passed dependency audit, lint, typecheck and production build for the avatar-picker implementation.
+- V2 CI #542 passed those checks, the 28/28 mobile layout matrix and the shared-audio regression. Its new avatar assertion exposed a test synchronization issue: it checked for alert removal immediately after a React state update, before the DOM commit. The UI's recovery handler was present; the assertion observed the prior render.
+- Updated the browser test to wait for the accessible upload alert to detach before asserting the recovered state. Commit: `fd48ba56ef176a54d3418c19db193aaf0dd9db56`.
+- A fresh CI run for the corrected test is required; no pass is claimed for the new accessibility regression until that run completes.
+- The initial failed assertion is retained as test history, not hidden. No database, RPC, main-branch, or production change was made.
