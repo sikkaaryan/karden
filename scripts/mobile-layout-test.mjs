@@ -467,7 +467,7 @@ try {
       mimeType: "text/plain",
       buffer: Buffer.from("not an image"),
     });
-    const uploadError = profilePage.getByRole("alert");
+    const uploadError = profilePage.locator("#avatar-upload-error");
     await uploadError.getByText("Choose a JPG, PNG or WebP image.").waitFor({ state: "visible" });
     assert.equal(await avatarInput.getAttribute("aria-invalid"), "true", "a rejected image must mark the upload control invalid");
     assert.equal(await avatarInput.getAttribute("aria-describedby"), "avatar-upload-error", "the upload error must be associated with the control");
@@ -477,9 +477,24 @@ try {
       "a rejected replacement must clear the previously accepted file",
     );
 
+    await avatarInput.setInputFiles({
+      name: "oversized.png",
+      mimeType: "image/png",
+      buffer: Buffer.alloc(2 * 1024 * 1024 + 1),
+    });
+    await profilePage.locator("#avatar-upload-error")
+      .getByText("Your photo must be 2 MB or smaller.")
+      .waitFor({ state: "visible" });
+    assert.equal(await avatarInput.getAttribute("aria-invalid"), "true", "an oversized image must mark the upload control invalid");
+    assert.equal(
+      await profilePage.getByText("accepted.png · ready to upload").count(),
+      0,
+      "an oversized replacement must not restore a previously accepted file",
+    );
+
     await profilePage.getByRole("button", { name: "Choose avatar 01" }).click();
-    await profilePage.getByRole("alert").waitFor({ state: "detached" });
-    assert.equal(await profilePage.getByRole("alert").count(), 0, "choosing a built-in avatar must clear the upload error");
+    await profilePage.locator("#avatar-upload-error").waitFor({ state: "detached" });
+    assert.equal(await profilePage.locator("#avatar-upload-error").count(), 0, "choosing a built-in avatar must clear the upload error");
     assert.equal(await avatarInput.getAttribute("aria-invalid"), null, "the upload control must return to a valid state");
 
     await profilePage.getByRole("button", { name: "Save profile" }).click();
