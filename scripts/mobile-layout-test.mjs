@@ -37,6 +37,7 @@ let celebrationSoundPassed = 0;
 let invitePrefillPassed = 0;
 let inviteSharePassed = 0;
 let inviteJoinPassed = 0;
+let manualInviteCodePassed = 0;
 let lobbyMotionPassed = 0;
 
 try {
@@ -1116,8 +1117,17 @@ try {
         );
         return !!input && "value" in input && input.value === expectedCode && profileReady;
       }, { inputSelector: inviteCase.input, profileSelector: inviteCase.profile, expectedCode }, { timeout: 10000 });
-      assert.equal(await invitePage.locator(inviteCase.input).inputValue(), expectedCode, `${inviteCase.name} invite link must prefill a normalized six-character room code`);
-      assert.equal(await invitePage.locator(inviteCase.join).isEnabled(), true, `${inviteCase.name} invite link should leave the join action enabled`);
+      const inviteInput = invitePage.locator(inviteCase.input);
+      const joinAction = invitePage.locator(inviteCase.join);
+      assert.equal(await inviteInput.inputValue(), expectedCode, `${inviteCase.name} invite link must prefill a normalized six-character room code`);
+      assert.equal(await joinAction.isEnabled(), true, `${inviteCase.name} invite link should leave the join action enabled`);
+      await inviteInput.fill("t-p!12");
+      assert.equal(await inviteInput.inputValue(), "TP12", `${inviteCase.name} manual code entry should uppercase and strip separators`);
+      assert.equal(await joinAction.isEnabled(), false, `${inviteCase.name} should block a room code shorter than six characters`);
+      await inviteInput.fill("abcdef1234");
+      assert.equal(await inviteInput.inputValue(), "ABCDEF", `${inviteCase.name} manual code entry should cap normalized values at six characters`);
+      assert.equal(await joinAction.isEnabled(), true, `${inviteCase.name} should enable joining after a valid normalized code`);
+      manualInviteCodePassed++;
       invitePrefillPassed++;
       console.log(`PASS ${inviteCase.name} invite link · room code prefilled and join action enabled`);
     } catch (error) {
@@ -1631,5 +1641,5 @@ try {
   await browser.close();
 }
 
-console.log(`Mobile layout checks: ${passed} passed across ${playerCounts.length} player counts and ${viewports.length} phone viewports. Shared audio regression checks: ${audioPassed} passed. Avatar upload validation checks: ${avatarPassed} passed. KARDEN room celebration checks: ${celebrationPassed} passed. Celebration success-sound checks: ${celebrationSoundPassed} passed. Blackjack celebration checks: ${blackjackCelebrationPassed} passed. Teen Patti celebration checks: ${teenPattiCelebrationPassed} passed. UNO finish celebration checks: ${unoCelebrationPassed} passed. Room invite prefill checks: ${invitePrefillPassed} passed. Invite sharing checks: ${inviteSharePassed} passed. Invite join acceptance/rejection checks: ${inviteJoinPassed} passed. Lobby tile motion checks: ${lobbyMotionPassed} passed.`);
+console.log(`Mobile layout checks: ${passed} passed across ${playerCounts.length} player counts and ${viewports.length} phone viewports. Shared audio regression checks: ${audioPassed} passed. Avatar upload validation checks: ${avatarPassed} passed. KARDEN room celebration checks: ${celebrationPassed} passed. Celebration success-sound checks: ${celebrationSoundPassed} passed. Blackjack celebration checks: ${blackjackCelebrationPassed} passed. Teen Patti celebration checks: ${teenPattiCelebrationPassed} passed. UNO finish celebration checks: ${unoCelebrationPassed} passed. Room invite prefill checks: ${invitePrefillPassed} passed. Invite sharing checks: ${inviteSharePassed} passed. Invite join acceptance/rejection checks: ${inviteJoinPassed} passed. Manual invite-code normalization checks: ${manualInviteCodePassed} passed. Lobby tile motion checks: ${lobbyMotionPassed} passed.`);
 if (failures) process.exit(1);
