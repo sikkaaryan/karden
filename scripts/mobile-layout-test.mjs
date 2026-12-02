@@ -117,6 +117,19 @@ try {
         Object.defineProperty(window, "AudioContext", { configurable: true, value: TestAudioContext });
       });
 
+      await page.addInitScript(() => {
+        window.__kardenShareCalls = [];
+        window.__kardenClipboardWrites = [];
+        Object.defineProperty(navigator, "share", {
+          configurable: true,
+          value: async data => { window.__kardenShareCalls.push(data); },
+        });
+        Object.defineProperty(navigator, "clipboard", {
+          configurable: true,
+          value: { writeText: async value => { window.__kardenClipboardWrites.push(value); } },
+        });
+      });
+
       const supabaseOrigin = new URL(supabaseUrl).origin;
       await page.route(`${supabaseOrigin}/**`, async (route) => {
         const url = route.request().url();
@@ -305,6 +318,36 @@ try {
           await page.locator('[aria-label="Message sent"]').filter({ hasText: "Nice move!" }).waitFor({ state: "visible" });
           assert.ok(rpcCalls.some(call => call.name === "karden_send_message" && call.payload.p_body === "Nice move!" && call.payload.p_kind === "text"),
             "quick preset should use the normal text-message RPC contract");
+
+          // The original KARDEN room uses a path-based invite URL (rather than ?room=).
+          // Verify both the native share payload and the clipboard fallback.
+          const kardenInviteButton = page.locator('button[aria-label="Share room"]');
+          await kardenInviteButton.click();
+          await page.waitForFunction(() => window.__kardenShareCalls?.length === 1);
+          const kardenSharePayload = await page.evaluate(() => window.__kardenShareCalls[0]);
+          assert.equal(kardenSharePayload.title, "Join my KARDEN room");
+          assert.equal(kardenSharePayload.text, "Join my KARDEN table! Room code: TEST42");
+          assert.equal(
+            kardenSharePayload.url,
+            new URL("/room/TEST42", process.env.BASE_URL ?? "http://127.0.0.1:3000").toString(),
+          );
+          inviteSharePassed++;
+          console.log("PASS KARDEN room invite sharing · native Web Share · path-based room URL");
+
+          await page.evaluate(() => Object.defineProperty(navigator, "share", {
+            configurable: true,
+            value: undefined,
+          }));
+          await kardenInviteButton.click();
+          await page.waitForFunction(() => window.__kardenClipboardWrites?.length === 1);
+          assert.equal(
+            await page.evaluate(() => window.__kardenClipboardWrites[0]),
+            new URL("/room/TEST42", process.env.BASE_URL ?? "http://127.0.0.1:3000").toString(),
+            "KARDEN clipboard fallback must copy the path-based room URL",
+          );
+          await page.locator('button[aria-label="Copy room link"]').getByText("Copied!").waitFor({ state: "visible" });
+          inviteSharePassed++;
+          console.log("PASS KARDEN room invite sharing · clipboard fallback · path-based room URL");
 
           // Shared match-finish celebration must announce politely, never block controls,
           // and fully honor the OS reduced-motion preference.
@@ -932,6 +975,15 @@ try {
     challengeBy: null,
     roundEndedAt: new Date().toISOString(),
   };
+  // Invite sharing must use a waiting-room fixture, not the finished-match
+  // snapshot used by the separate UNO celebration regression.
+  const unoInviteSnapshot = {
+    ...unoSnapshot,
+    status: "lobby",
+    winnerId: null,
+    lastAction: null,
+    roundEndedAt: null,
+  };
   await unoPage.route(`${gameOrigin}/**`, async route => {
     const url = route.request().url();
     if (url.includes("/auth/v1/user")) {
@@ -1278,6 +1330,13 @@ try {
       await page.locator(testCase.createSelector).click();
       assert.equal((await createResponse).status(), 200, testCase.name + " room creation must succeed");
       assert.equal((await snapshotResponse).status(), 200, testCase.name + " room snapshot must load");
+      if (testCase.name === "UNO") {
+        assert.equal(
+          await page.locator(".uno-result-overlay").count(),
+          0,
+          "UNO invite-sharing must use the waiting-room state without a match-result overlay",
+        );
+      }
       const inviteButton = page.locator(testCase.shareSelector);
       await inviteButton.waitFor({ state: "visible" });
       await inviteButton.click();
@@ -1331,7 +1390,7 @@ try {
     },
     {
       name: "UNO", path: "/games/uno", code: "UNOTEST",
-      createRpc: "uno_create_room", snapshotRpc: "uno_snapshot", snapshot: unoSnapshot,
+      createRpc: "uno_create_room", snapshotRpc: "uno_snapshot", snapshot: unoInviteSnapshot,
       profileSelector: ".uno-profile-name strong", profileKind: "text",
       createSelector: ".uno-entry .uno-primary", shareSelector: 'button[aria-label="Share UNO invite"]',
       statusSelector: 'button[aria-label="Share UNO invite"]', nativeStatus: "SHARED",
