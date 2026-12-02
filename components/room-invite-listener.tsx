@@ -41,13 +41,12 @@ export function RoomInviteListener() {
         const db = supabase();
         const [kardenResult,gameResult] = await Promise.all([
           db.rpc("karden_room_invites"),
-          db.rpc("karden_game_room_invites"),
+          db.rpc("karden_game_room_invites").catch(() => ({data:{incoming:[]},error:null})),
         ]);
         if (kardenResult.error) throw kardenResult.error;
-        if (gameResult.error) throw gameResult.error;
         if (active) {
           setInvites(((kardenResult.data?.incoming ?? []) as RoomInvite[]).filter(invite => !dismissed.includes(invite.id)));
-          setGameInvites(((gameResult.data?.incoming ?? []) as GameInvite[]).filter(invite => !dismissed.includes(invite.id)));
+          setGameInvites((((gameResult as {data?:{incoming?:GameInvite[]}}|null)?.data?.incoming ?? []) as GameInvite[]).filter(invite => !dismissed.includes(invite.id)));
           setError("");
         }
       } catch (e) {
