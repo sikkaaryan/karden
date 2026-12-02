@@ -301,7 +301,7 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 | WS-01 Shared multiplayer chat | Shared composer, KARDEN/UNO/Teen Patti adapters, optimistic delivery/retry, quick emoji/presets, duplicate-send and late-ack race guards | Backend-safe integration for Blackjack/Tic Tac Toe/RPS; independent room-isolation/security and realtime/reconnect tests; separate game-specific browser coverage and iOS QA | Partial |
 | WS-02 Cross-game friend invitations | Existing KARDEN invite flow is the reference implementation | Shared invite contract and UI; recipient accept/decline/expiry; duplicate/capacity/closed-room protections; adapters for Blackjack, Teen Patti, UNO, Tic Tac Toe and RPS; authorization tests. Backend work is gated on migration reconciliation | Not complete |
 | WS-03 Shared animation/celebration | Shared celebration component integrated into KARDEN, UNO, Teen Patti, Blackjack, Tic Tac Toe, RPS, Wordle and winning Slots results; Lucky Spin retains its dedicated prize modal | Visual/timing QA across all nine experiences; no-layout-shift/input-blocking checks; reduced-motion and duplicate-result checks | Integration pass; QA open |
-| WS-04 Avatar/profile | Shared avatar rendering; 12 built-in options; client upload validation aligned to 2 MB bucket limit; new avatar value added through mirrored additive migration | Verify persistence and consistent rendering in profile/lobby/chat/seats/scoreboards/invites; test upload MIME/size/path enforcement and fallback; real-device QA | Partial |
+| WS-04 Avatar/profile | Shared avatar rendering; 12 built-in options; 2 MB upload validation; profile portraits in KARDEN and Teen Patti seats and shared chat | Verify UNO/Blackjack/Tic Tac Toe/RPS snapshot avatar contracts, scoreboards/invites, upload MIME/size/path enforcement and fallback; real-device QA | Partial |
 | WS-05 Animated visual identity | Lobby artwork tiles and first motion-safe entrance/hover slice; global emerald/gold motion primitives and reduced-motion CSS | Finish common tokens and per-game visual polish; inspect all nine screens for consistent art direction, portrait fit, overflow and reduced-motion behaviour | Partial |
 | WS-06 Unified audio | Shared Web Audio helper/preferences, lobby controls, gesture unlock, effects wired across all nine games, and opt-in original ambient tones with separate music volume | Verify mute/volume/persistence and no duplicate overlap; test iOS Safari/installed PWA unlock and background/foreground behavior; accessibility QA | Partial |
 
@@ -347,7 +347,7 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Retained dealer identity as a separate small crown marker so avatar identity and dealer status are both visible.
 - Added responsive portrait sizing for the seat layout; no RPC, schema, profile, or game-rule changes.
 - Changed files: `app/games/teen-patti/page.tsx`, `app/games/teen-patti/teen-patti.css`.
-- Verification: pending CI on this commit. No live multiplayer session or physical-device screenshot has been run for this slice.
+- Verification: corrected source passed V2 CI run #530 (dependency audit, lint, typecheck, production build and the 2–8-player mobile layout suite). No live multiplayer session or physical-device screenshot has been run for this slice.
 
 ### CI checkpoint — 2026-12-02
 - Latest prior V2 workflow run #526 (`57f7d885`) completed successfully, including dependency audit, lint, typecheck, production build, Chromium install, and mobile layout test step.
@@ -355,3 +355,12 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - No pending V2 workflow run was reported at checkpoint review. All subsequent work remains scoped to V2; main and production deployment/database remain untouched.
 
 - CI correction: the first avatar integration run caught a missing `CharacterAvatar` import (lint error). Added the missing import in commit `27428073f716bea53d81fd1de150cc8ee98aed6e`; the new run is the authoritative verification for the corrected source. The earlier failure is retained in the history rather than hidden.
+
+
+### WS-04 — shared chat avatar presentation — 2026-12-02
+- Extended the shared chat message contract with an optional avatar value and rendered the existing shared `CharacterAvatar` component beside messages and optimistic pending sends when an avatar is available.
+- KARDEN room chat resolves each message avatar from the already-loaded room player snapshot; Teen Patti chat resolves it from the existing player snapshot and passes the current player's profile avatar for pending messages.
+- No extra profile lookup, RPC, schema, migration, or storage permission was introduced. UNO's current `uno_snapshot` player projection does not include avatar data, so UNO chat is intentionally unchanged until its snapshot contract can be safely extended after migration-history reconciliation.
+- Changed files: `components/shared-chat.tsx`, `app/room/[code]/page.tsx`, `app/games/teen-patti/page.tsx`.
+- Verification: CI pending for commits `f54dddc0`, `1a65f571`, `c2a926e2` and this progress-log update. No live multiplayer, upload-path, iOS Safari/PWA or physical-device test is claimed.
+- Main, production deployment, and production database remain untouched.
