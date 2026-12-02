@@ -400,3 +400,12 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Changed file: `scripts/mobile-layout-test.mjs`. Commit: `2e2b0516eb1b6b487dc9160f2fa4d6fec350a9be`.
 - A fresh V2 CI run is required; no pass is claimed for the corrected regression yet. The test still uses mocked auth/RPC/storage and does not prove real Supabase upload or bucket-policy enforcement.
 - No application runtime code, database/RPC/migration, main branch, production database, or production deployment was changed.
+
+
+### WS-03 — shared celebration reduced-motion and input-safety QA — 2026-12-02
+- Added a mocked Chromium finish-state scenario to the existing 2-player KARDEN room test. It switches the room fixture to finished, emulates the operating-system reduced-motion preference, and verifies the shared celebration announces through one polite status region.
+- The regression checks that the overlay uses `pointer-events: none`, the overlay/card/confetti animations are disabled under reduced motion, the celebration adds no horizontal overflow, and the underlying Rematch control remains hit-testable (Playwright trial click only; no rematch RPC is sent).
+- Changed file: `scripts/mobile-layout-test.mjs`. Commit: `6b9efd7e4913214b55acb38c37212437778d3a27`.
+- This covers the shared celebration on the KARDEN room finish state only. The component is also integrated into other games, but their individual finish states and physical iOS behavior are not yet independently tested.
+- CI for the preceding avatar selector/size-limit correction (#546) was still running when this scenario was added; this new commit requires its own fresh CI result. No pass is claimed yet.
+- No runtime game logic, database/RPC/migration, main branch, production database, or production deployment was changed.
