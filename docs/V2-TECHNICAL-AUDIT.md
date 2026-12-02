@@ -339,10 +339,23 @@ A fresh read-only comparison was performed against Supabase project `osqnoflarmk
 
 - Live `supabase_migrations.schema_migrations`: **114 entries**.
 - Repository `supabase/migrations`: **64 SQL files**, representing **62 unique filename version prefixes**.
-- **80 live version prefixes** have no same-version filename in the repository.
+- **82 live version prefixes** have no same-version filename in the repository.
 - **32 repository migration filenames** have no same-version entry in live history.
 - Duplicate repository version prefixes: `20261130150000` and `20261130170000`.
 
 This is a filename/version comparison, not proof that the corresponding SQL changes are absent or present in the live schema. Several historical migrations may have been rebased, consolidated into a baseline, or applied under different version identifiers. The duplicate prefixes also prevent treating the repository directory as a clean, directly replayable migration sequence. No migration was applied and no database object was changed during this check.
 
 **Gate remains closed:** do not add chat tables/RPCs for Blackjack, Tic Tac Toe or Rock Paper Scissors, and do not apply other DDL, until a per-version reconciliation manifest is produced. The next step is to inventory each live version against Git history and current table/function definitions, classify exact/renamed/squashed/missing changes, then establish one canonical baseline and a forward-only migration sequence. This must be reviewed before any DDL is applied.
+
+
+## Read-only live multiplayer payload and chat contract check — 2026-12-02
+
+A catalog-only query of the live public RPCs and snapshot function definitions found:
+
+- KARDEN `karden_room_snapshot` includes each player avatar and room messages in the snapshot payload.
+- Teen Patti `teen_patti_snapshot` includes each player's avatar; public chat RPCs `teen_patti_chat_list` and `teen_patti_chat_send` exist.
+- UNO `uno_snapshot` does not include player avatars; `uno_chat_list` and `uno_chat_send` exist.
+- Blackjack `blackjack_snapshot` does not include player avatars; no `blackjack_chat_*` public RPCs were found.
+- Tic Tac Toe `karden_game3_snapshot` and Rock Paper Scissors `karden_game5_snapshot` return player names/IDs but no avatars; no game3/game5 chat RPCs were found.
+
+This confirms that completing avatar display and shared room chat consistently across every multiplayer game requires backend payload/RPC work, not just adding a front-end component. The migration-history mismatch above remains unresolved, so no such DDL or function replacement was made. These were read-only catalog queries; no database object or data was changed.
