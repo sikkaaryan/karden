@@ -37,6 +37,7 @@ let celebrationSoundPassed = 0;
 let invitePrefillPassed = 0;
 let inviteSharePassed = 0;
 let inviteJoinPassed = 0;
+let reconnectResumePassed = 0;
 let manualInviteCodePassed = 0;
 let lobbyMotionPassed = 0;
 
@@ -1497,6 +1498,13 @@ try {
 
   async function runInviteJoinScenario(testCase, shouldSucceed) {
     const page = await createInviteTestPage();
+    await page.addInitScript(() => {
+      const originalSetInterval = window.setInterval.bind(window);
+      window.setInterval = (handler, delay, ...args) => {
+        if (typeof delay === "number" && delay >= 1000) return 0;
+        return originalSetInterval(handler, delay, ...args);
+      };
+    });
     const requested = [];
     const code = shouldSucceed ? testCase.code : "BAD999";
     const rpcCode = shouldSucceed ? testCase.code : "BAD999";
@@ -1567,8 +1575,14 @@ try {
         assert.equal((await snapshotResponse).status(), 200, testCase.name + " joined-room snapshot should load");
         await page.locator(testCase.join).waitFor({ state: "hidden", timeout: 10000 });
         assert.ok(requested.some(call => call.name === testCase.snapshotRpc), testCase.name + " must load the joined room snapshot");
+        const snapshotsBeforeResume = requested.filter(call => call.name === testCase.snapshotRpc).length;
+        const resumedSnapshot = page.waitForResponse(response => response.url().includes("/rest/v1/rpc/" + testCase.snapshotRpc), { timeout: 5000 });
+        await page.evaluate(() => window.dispatchEvent(new Event("online")));
+        assert.equal((await resumedSnapshot).status(), 200, testCase.name + " should refresh its room snapshot after connectivity returns");
+        assert.ok(requested.filter(call => call.name === testCase.snapshotRpc).length > snapshotsBeforeResume, testCase.name + " should issue a fresh snapshot request on resume");
+        reconnectResumePassed++;
         inviteJoinPassed++;
-        console.log("PASS " + testCase.name + " invite acceptance · join RPC receives the exact room code and opens the room");
+        console.log("PASS " + testCase.name + " invite acceptance and reconnect · join succeeds and online event refreshes the room");
       } else {
         assert.equal(response.status(), 400, testCase.name + " invalid-room join should be rejected by the backend");
         const errorBanner = page.locator(testCase.error);
@@ -1647,5 +1661,5 @@ try {
   await browser.close();
 }
 
-console.log(`Mobile layout checks: ${passed} passed across ${playerCounts.length} player counts and ${viewports.length} phone viewports. Shared audio regression checks: ${audioPassed} passed. Avatar upload validation checks: ${avatarPassed} passed. KARDEN room celebration checks: ${celebrationPassed} passed. Celebration success-sound checks: ${celebrationSoundPassed} passed. Blackjack celebration checks: ${blackjackCelebrationPassed} passed. Teen Patti celebration checks: ${teenPattiCelebrationPassed} passed. UNO finish celebration checks: ${unoCelebrationPassed} passed. Room invite prefill checks: ${invitePrefillPassed} passed. Invite sharing checks: ${inviteSharePassed} passed. Invite join acceptance/rejection checks: ${inviteJoinPassed} passed. Manual invite-code normalization checks: ${manualInviteCodePassed} passed. Lobby tile motion checks: ${lobbyMotionPassed} passed.`);
+console.log(`Mobile layout checks: ${passed} passed across ${playerCounts.length} player counts and ${viewports.length} phone viewports. Shared audio regression checks: ${audioPassed} passed. Avatar upload validation checks: ${avatarPassed} passed. KARDEN room celebration checks: ${celebrationPassed} passed. Celebration success-sound checks: ${celebrationSoundPassed} passed. Blackjack celebration checks: ${blackjackCelebrationPassed} passed. Teen Patti celebration checks: ${teenPattiCelebrationPassed} passed. UNO finish celebration checks: ${unoCelebrationPassed} passed. Room invite prefill checks: ${invitePrefillPassed} passed. Invite sharing checks: ${inviteSharePassed} passed. Invite join acceptance/rejection checks: ${inviteJoinPassed} passed. Room resume reconnect checks: ${reconnectResumePassed} passed. Manual invite-code normalization checks: ${manualInviteCodePassed} passed. Lobby tile motion checks: ${lobbyMotionPassed} passed.`);
 if (failures) process.exit(1);

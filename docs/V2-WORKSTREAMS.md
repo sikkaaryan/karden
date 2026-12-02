@@ -587,3 +587,9 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - The Playwright lobby motion check now asserts nine tiles, confirms the featured KARDEN banner and standard tiles animate on touch-first viewports, and verifies both disable their sheen under `prefers-reduced-motion: reduce`.
 - Hover behavior remains limited to hover-capable devices. The animation is decorative, pointer-events-free and does not change the tile's click target or game route.
 - CI verification is pending. No game rules, backend schema, migrations, main branch or production deployment changed.
+
+### WS-10 — client-side room resume/reconnect refresh — 2026-12-02
+- Added shared `useRoomResume` hook and integrated it into KARDEN, Blackjack, Teen Patti, UNO, Tic Tac Toe and Rock Paper Scissors. It refreshes the current room snapshot after browser `online`, `focus`, `pageshow` or visible `visibilitychange` events, only while the tab is visible and the browser reports network availability. A short throttle coalesces duplicate events emitted together.
+- Expanded the five-game mocked join suite: background polling intervals are disabled in those scenarios, then an `online` event is dispatched after a successful join. Each game must issue a fresh snapshot RPC and receive the mocked room state. This verifies client resume wiring, not real network reconnection or server heartbeat semantics.
+- Existing server heartbeat coverage remains for KARDEN, Blackjack and Teen Patti. UNO, Tic Tac Toe and Rock Paper Scissors still rely on snapshot polling plus client resume refresh; no new heartbeat RPC or database change was added.
+- CI for the implementation and new reconnect regression is pending. No game rules, database schema, migrations, main branch or production deployment changed.
