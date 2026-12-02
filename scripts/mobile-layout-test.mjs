@@ -181,7 +181,7 @@ try {
           const chatInput = page.locator('input[aria-label="Table chat message"]');
           await chatInput.fill("gg");
           await page.locator('button[aria-label="Send chat message"]').click();
-          await page.getByText("Not sent", { exact: true }).waitFor();
+          await page.locator('[aria-label="Message failed to send"]').waitFor({ state: "visible" });
           assert.equal(await page.getByRole("alert").count(), 1, "failed send should expose its error");
 
           // The server committed the message, but the RPC acknowledgement was lost.
@@ -202,9 +202,9 @@ try {
           // A genuine failure remains retryable; retrying the same draft can then succeed.
           await chatInput.fill("retry-me");
           await page.locator('button[aria-label="Send chat message"]').click();
-          await page.getByText("Not sent", { exact: true }).waitFor();
+          await page.locator('[aria-label="Message failed to send"]').waitFor({ state: "visible" });
           await page.getByRole("button", { name: /Retry/ }).click();
-          await page.getByText("Sent", { exact: true }).waitFor();
+          await page.locator('[aria-label="Message sent"]').waitFor({ state: "visible" });
           assert.equal(
             await page.locator('[aria-label="Message sent"]').count(),
             1,
