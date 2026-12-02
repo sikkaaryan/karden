@@ -210,6 +210,18 @@ try {
             1,
             "a successful retry must expose its delivered status accessibly",
           );
+
+          // Quick emoji actions retain the KARDEN reaction message kind.
+          await page.locator('button[aria-label="Send emoji 🔥"]').click();
+          await page.locator('[aria-label="Message sent"]').filter({ hasText: "🔥" }).waitFor({ state: "visible" });
+          assert.ok(rpcCalls.some(call => call.name === "karden_send_message" && call.payload.p_body === "🔥" && call.payload.p_kind === "reaction"),
+            "quick emoji should use the membership-checked reaction RPC contract");
+
+          // Presets are ordinary bounded chat text and use the same send/error lifecycle.
+          await page.locator('button[aria-label="Send quick message Nice move!"]').click();
+          await page.locator('[aria-label="Message sent"]').filter({ hasText: "Nice move!" }).waitFor({ state: "visible" });
+          assert.ok(rpcCalls.some(call => call.name === "karden_send_message" && call.payload.p_body === "Nice move!" && call.payload.p_kind === "text"),
+            "quick preset should use the normal text-message RPC contract");
         }
 
         passed++;

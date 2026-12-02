@@ -263,3 +263,10 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 - The sole failure was the shared-chat regression test waiting for exact text “Not sent”. The pending row renders that status beside a nested Retry button, so its parent text content is not an exact text match. The uploaded failure screenshot showed the failed pending row, “Not sent” status, Retry action and error alert rendered; this was a brittle test selector rather than evidence of a layout regression.
 - Replaced the exact-text waits for failed/sent states with the component’s explicit accessible row labels (“Message failed to send” and “Message sent”). The test still separately verifies the error alert clears after a late server echo and that a genuine failure succeeds after Retry.
 - This is a test-harness correction only; no chat behavior, RPC, schema, database, player data or production configuration changed. The corrected test is pending a fresh V2 CI run.
+
+### WS-01 — shared quick emoji and preset messages — 2026-12-02
+- Added one compact horizontally scrollable quick-chat row to the shared composer: six emoji actions plus “Nice move!”, “Good game!” and “Well played!” presets.
+- KARDEN routes emoji actions through its existing membership-checked karden_send_message RPC with p_kind reaction. UNO and Teen Patti use their existing membership-checked chat-send RPCs and store the emoji as a normal bounded message; no new backend contract or database migration is introduced.
+- Removed KARDEN’s duplicate reaction row so the shared composer owns the quick actions. All quick sends reuse the same pending/sent/failed state, retry handling, disabled state and accessible status announcements as typed messages.
+- Extended the isolated Chromium smoke case to assert the KARDEN reaction and preset RPC payloads. Verification is pending on V2 CI; UNO/Teen Patti are covered by shared-component integration but have not yet had separate end-to-end browser scenarios.
+- No database, RPC definition, RLS, membership policy, game rules, player data, main branch or production deployment was changed.
