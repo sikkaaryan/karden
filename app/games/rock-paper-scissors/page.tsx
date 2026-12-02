@@ -30,7 +30,7 @@ export default function RockPaperScissorsPage(){
  const [match,setMatch]=useState<Match|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const [copied,setCopied]=useState(false),[now,setNow]=useState(Date.now());
  const [inviteStatus,setInviteStatus]=useState<"shared"|"copied"|null>(null);
- const [chatMessages,setChatMessages]=useState<SharedChatMessage[]>([]),[chatDraft,setChatDraft]=useState(""),[chatError,setChatError]="";
+ const [chatMessages,setChatMessages]=useState<SharedChatMessage[]>([]),[chatDraft,setChatDraft]=useState(""),[chatError,setChatError]=useState("");
  const matchRef=useRef<Match|null>(null);
  useEffect(()=>{matchRef.current=match},[match]);
  useEffect(()=>{const room=new URLSearchParams(window.location.search).get("room");if(room)setJoinCode(normalizeGameRoomCode(room));},[]);
