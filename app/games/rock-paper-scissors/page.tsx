@@ -6,7 +6,7 @@ import { ArrowLeft, Copy, RotateCcw, Share2, ShieldCheck, Users, Timer, Check } 
 import { ensureGuest, supabase } from "@/lib/supabase";
 import { Celebration } from "@/components/celebration";
 import { playKardenSound } from "@/lib/audio";
-import { shareGameInvite } from "@/lib/game-invites";
+import { isValidGameRoomCode, normalizeGameRoomCode, shareGameInvite } from "@/lib/game-invites";
 import "./rock-paper-scissors.css";
 
 type Choice = "rock" | "paper" | "scissors";
@@ -30,7 +30,7 @@ export default function RockPaperScissorsPage(){
  const [inviteStatus,setInviteStatus]=useState<"shared"|"copied"|null>(null);
  const matchRef=useRef<Match|null>(null);
  useEffect(()=>{matchRef.current=match},[match]);
- useEffect(()=>{const room=new URLSearchParams(window.location.search).get("room");if(room)setJoinCode(room.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6));},[]);
+ useEffect(()=>{const room=new URLSearchParams(window.location.search).get("room");if(room)setJoinCode(normalizeGameRoomCode(room));},[]);
  const refresh=useCallback(async(code:string)=>{
   const {data,error}=await supabase().rpc("karden_game5_snapshot",{p_code:code});
   if(error)throw error;setMatch(data as Match);
@@ -43,7 +43,7 @@ export default function RockPaperScissorsPage(){
  useEffect(()=>{if(!match?.code)return;const code=match.code;const poll=window.setInterval(()=>{void refresh(code).catch(e=>setError(e.message))},1100);return()=>window.clearInterval(poll)},[match?.code,refresh]);
  const run=async(fn:string,args:Record<string,unknown>)=>{setBusy(true);setError("");try{const {data,error}=await supabase().rpc(fn,args);if(error)throw error;playKardenSound(fn.includes("choice")||fn.includes("move")?"card":"tap");if(data?.code)await refresh(data.code);else if(match?.code)await refresh(match.code);return data}catch(e){setError(e instanceof Error?e.message:"Action could not be completed.");return null}finally{setBusy(false)}};
  const create=async()=>{const r=await run("karden_game5_create",{p_name:name.trim()});if(r?.code)await refresh(r.code)};
- const join=async()=>{const r=await run("karden_game5_join",{p_code:joinCode.trim().toUpperCase(),p_name:name.trim()});if(r?.code)await refresh(r.code)};
+ const join=async()=>{const code=normalizeGameRoomCode(joinCode);if(!isValidGameRoomCode(code)){setError("Enter a valid 6-character room code.");return;}const r=await run("karden_game5_join",{p_code:code,p_name:name.trim()});if(r?.code)await refresh(r.code)};
  const pick=(choice:Choice)=>{if(match&&!match.myChoice&&match.status==="playing")void run("karden_game5_pick",{p_code:match.code,p_choice:choice})};
  const rematch=()=>{if(match)void run("karden_game5_rematch",{p_code:match.code})};
  const copy=async()=>{if(!match)return;try{await navigator.clipboard.writeText(match.code);setCopied(true);window.setTimeout(()=>setCopied(false),1500)}catch{setError("Clipboard unavailable. Share the code manually.")}};
@@ -65,7 +65,7 @@ export default function RockPaperScissorsPage(){
    <div className="rps-emblem"><span>✊</span><i>VS</i><b>✌️</b></div><p className="rps-eyebrow">TWO PLAYER SHOWDOWN</p><h1>Rock Paper Scissors</h1><p className="rps-sub">Read your rival. Lock your move. Reveal together.</p>
    <div className="rps-panel"><label htmlFor="rps-name">YOUR DISPLAY NAME</label><input id="rps-name" value={name} maxLength={24} onChange={e=>setName(e.target.value)} placeholder="Your name"/>
     <button className="rps-primary" disabled={busy||!name.trim()||name.trim()==="Player"} onClick={()=>void create()}>{busy?"CREATING…":"CREATE A MATCH"} <span>↗</span></button>
-    <div className="rps-or"><i/> OR JOIN A FRIEND <i/></div><div className="rps-join"><input aria-label="Room code" value={joinCode} onChange={e=>setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6))} maxLength={6} placeholder="6-CHAR CODE"/><button disabled={busy||joinCode.length!==6||!name.trim()} onClick={()=>void join()}>JOIN</button></div>
+    <div className="rps-or"><i/> OR JOIN A FRIEND <i/></div><div className="rps-join"><input aria-label="Room code" value={joinCode} onChange={e=>setJoinCode(normalizeGameRoomCode(e.target.value))} maxLength={18} placeholder="6-CHAR CODE"/><button disabled={busy||joinCode.length!==6||!name.trim()} onClick={()=>void join()}>JOIN</button></div>
     <p className="rps-hint"><ShieldCheck size={13}/> Private room · Exactly two players · No leaderboard</p>
    </div>{error&&<p className="rps-error" role="alert">{error}</p>}
   </section>:<section className="rps-game">

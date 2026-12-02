@@ -7,7 +7,7 @@ import { ensureGuest, supabase } from "@/lib/supabase";
 import "./tic-tac-toe.css";
 import { Celebration } from "@/components/celebration";
 import { playKardenSound } from "@/lib/audio";
-import { shareGameInvite } from "@/lib/game-invites";
+import { isValidGameRoomCode, normalizeGameRoomCode, shareGameInvite } from "@/lib/game-invites";
 
 type Match = {
   id: string; code: string; hostId: string; player1Name: string;
@@ -30,7 +30,7 @@ export default function TicTacToePage() {
 
   useEffect(() => {
     const room = new URLSearchParams(window.location.search).get("room");
-    if (room) setJoinCode(room.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6));
+    if (room) setJoinCode(normalizeGameRoomCode(room));
   }, []);
 
   const refresh = useCallback(async (roomCode: string) => {
@@ -95,7 +95,9 @@ export default function TicTacToePage() {
     if (result?.code) setCode(result.code);
   };
   const join = async () => {
-    const result = await run("karden_game3_join", { p_code: joinCode.trim().toUpperCase(), p_name: name.trim() });
+    const code = normalizeGameRoomCode(joinCode);
+    if (!isValidGameRoomCode(code)) { setError("Enter a valid 6-character room code."); return; }
+    const result = await run("karden_game3_join", { p_code: code, p_name: name.trim() });
     if (result?.code) setCode(result.code);
   };
   const move = (cell: number) => {
@@ -152,7 +154,7 @@ export default function TicTacToePage() {
               </button>
               <div className="ttt-or"><i/> OR JOIN A FRIEND <i/></div>
               <div className="ttt-join-row">
-                <input aria-label="Match code" value={joinCode} onChange={e => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0,6))} placeholder="6-CHAR CODE" maxLength={6}/>
+                <input aria-label="Match code" value={joinCode} onChange={e => setJoinCode(normalizeGameRoomCode(e.target.value))} placeholder="6-CHAR CODE" maxLength={18}/>
                 <button disabled={busy || joinCode.length !== 6 || !name.trim() || name.trim() === "Player"} onClick={() => void join()}>JOIN</button>
               </div>
               <p className="ttt-hint">Create a match and share its code with one friend.</p>

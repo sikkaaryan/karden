@@ -1,5 +1,13 @@
 export type GameInviteResult = "shared" | "copied";
 
+export function normalizeGameRoomCode(value: string): string {
+  return value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+}
+
+export function isValidGameRoomCode(value: string): boolean {
+  return normalizeGameRoomCode(value).length === 6;
+}
+
 type ShareNavigator = Navigator & {
   share?: (data: { title: string; text: string; url: string }) => Promise<void>;
 };
@@ -10,8 +18,8 @@ export async function shareGameInvite(
   route: string,
   roomCode: string,
 ): Promise<GameInviteResult> {
-  const code = roomCode.trim().toUpperCase();
-  if (!code) throw new Error("Room code is missing.");
+  const code = normalizeGameRoomCode(roomCode);
+  if (!isValidGameRoomCode(code)) throw new Error("Enter a valid 6-character room code.");
 
   const inviteUrl = new URL(route, window.location.origin);
   inviteUrl.searchParams.set("room", code);

@@ -1093,27 +1093,30 @@ try {
   }
 
   const invitePrefillCases = [
-    { name: "Blackjack", path: "/games/blackjack", input: ".bj-join input.field", profile: ".bj-lobby-panel input.field", join: ".bj-outline-button" },
-    { name: "UNO", path: "/games/uno", input: '.uno-entry input[placeholder="ROOM CODE"]', profile: ".uno-profile-name strong", join: ".uno-entry .uno-primary" },
-    { name: "Tic Tac Toe", path: "/games/tic-tac-toe", input: 'input[aria-label="Match code"]', profile: "#ttt-name", join: ".ttt-join-row button" },
-    { name: "Rock Paper Scissors", path: "/games/rock-paper-scissors", input: 'input[aria-label="Room code"]', profile: "#rps-name", join: ".rps-join button" },
+    { name: "Blackjack", path: "/games/blackjack", input: ".bj-join input.field", profile: ".bj-lobby-panel input.field", join: ".bj-outline-button", queryCode: "i-nv!123", expectedCode: "INV123" },
+    { name: "Teen Patti", path: "/games/teen-patti", input: ".tp-create-code", profile: ".tp-create-name:not(.tp-create-code)", join: ".tp-create-submit", queryCode: "t-p1-23x", expectedCode: "TP123X" },
+    { name: "UNO", path: "/games/uno", input: '.uno-entry input[placeholder="ROOM CODE"]', profile: ".uno-profile-name strong", join: ".uno-entry .uno-primary", queryCode: "i-nv!123", expectedCode: "INV123" },
+    { name: "Tic Tac Toe", path: "/games/tic-tac-toe", input: 'input[aria-label="Match code"]', profile: "#ttt-name", join: ".ttt-join-row button", queryCode: "i-nv!123", expectedCode: "INV123" },
+    { name: "Rock Paper Scissors", path: "/games/rock-paper-scissors", input: 'input[aria-label="Room code"]', profile: "#rps-name", join: ".rps-join button", queryCode: "i-nv!123", expectedCode: "INV123" },
   ];
 
   for (const inviteCase of invitePrefillCases) {
     const invitePage = await createInviteTestPage();
     try {
-      await invitePage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}${inviteCase.path}?room=INV123`, { waitUntil: "domcontentloaded" });
+      const expectedCode = inviteCase.expectedCode ?? "INV123";
+      const queryCode = inviteCase.queryCode ?? expectedCode;
+      await invitePage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}${inviteCase.path}?room=${encodeURIComponent(queryCode)}`, { waitUntil: "domcontentloaded" });
       await invitePage.locator(inviteCase.input).waitFor({ state: "visible" });
-      await invitePage.waitForFunction(({ inputSelector, profileSelector }) => {
+      await invitePage.waitForFunction(({ inputSelector, profileSelector, expectedCode }) => {
         const input = document.querySelector(inputSelector);
         const profile = document.querySelector(profileSelector);
         const profileReady = !!profile && (
           ("value" in profile && profile.value === "Finish Tester") ||
           profile.textContent?.trim() === "Finish Tester"
         );
-        return !!input && "value" in input && input.value === "INV123" && profileReady;
-      }, { inputSelector: inviteCase.input, profileSelector: inviteCase.profile }, { timeout: 10000 });
-      assert.equal(await invitePage.locator(inviteCase.input).inputValue(), "INV123", `${inviteCase.name} invite link must prefill the six-character room code`);
+        return !!input && "value" in input && input.value === expectedCode && profileReady;
+      }, { inputSelector: inviteCase.input, profileSelector: inviteCase.profile, expectedCode }, { timeout: 10000 });
+      assert.equal(await invitePage.locator(inviteCase.input).inputValue(), expectedCode, `${inviteCase.name} invite link must prefill a normalized six-character room code`);
       assert.equal(await invitePage.locator(inviteCase.join).isEnabled(), true, `${inviteCase.name} invite link should leave the join action enabled`);
       invitePrefillPassed++;
       console.log(`PASS ${inviteCase.name} invite link · room code prefilled and join action enabled`);
