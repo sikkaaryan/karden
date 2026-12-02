@@ -25,6 +25,7 @@ export default function TeenPattiPage(){
  useEffect(()=>{const t=window.setInterval(()=>setClockNow(Date.now()),1000);return()=>window.clearInterval(t);},[]);
  const me=snap?.players.find(p=>p.user_id===uid);const isTurn=!!snap&&snap.turn_seat===me?.seat&&!me?.folded;const live=snap?.players.filter(p=>!p.folded)||[];const myCards=me?.cards||[];const variationName=variations.find(v=>v[0]===snap?.variation)?.[1]||snap?.variation;const minBet=me?.seen?(snap?.current_bet||100)*(snap?.last_bet_type==="blind"?2:1):(snap?.current_bet||100);const turnSeconds=snap?.last_action_at?Math.max(0,60-Math.floor((clockNow-new Date(snap.last_action_at).getTime())/1000)):60;
  const refresh=useCallback(async(code:string)=>{const {data,error}=await supabase().rpc("teen_patti_snapshot",{p_code:code});if(error)throw error;setSnap(data as Snap);setJoinCode(code);},[]);
+ useEffect(()=>{const params=new URLSearchParams(window.location.search);const room=params.get("room");if(params.get("joined")==="1"&&room){const code=normalizeGameRoomCode(room);void refresh(code).catch(e=>setError(e instanceof Error?e.message:"Could not open the invited Teen Patti table."));}},[refresh]);
  const resumeRoom=useCallback(()=>{if(snap?.code)void refresh(snap.code).catch(e=>setError(e.message));},[snap?.code,refresh]);
   useRoomResume(resumeRoom,!!snap?.code);
   useEffect(()=>{const code=new URLSearchParams(window.location.search).get("room");if(code){setJoinCode(normalizeGameRoomCode(code));setEntryMode("join");}},[]);
