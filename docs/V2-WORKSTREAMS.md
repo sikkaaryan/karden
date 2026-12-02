@@ -604,3 +604,7 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Cross-game chat for Blackjack, Tic Tac Toe and Rock Paper Scissors remains blocked because their live room schemas currently expose no game-specific chat RPC/table contract. Do not invent client RPCs or add DDL until migration history is reconciled and a canonical baseline/forward-only sequence is agreed.
 - Exact next step: generate a per-version manifest using live history, repository file hashes and Git history; inspect live table/function definitions for the affected games; classify renamed, squashed, missing and unapplied changes; then review the proposed baseline before any database migration.
 - This run used read-only catalog queries only. No Supabase schema, data, migration history, main branch or production deployment was changed by this work.
+
+### Migration inventory artifact — 2026-12-02
+- Added `docs/V2-MIGRATION-RECONCILIATION.md`, a per-version inventory of all 114 live migration-history entries and 64 repository migration files, including exact-version matches, unmatched entries and duplicate prefixes. This is an inventory, not a claim of SQL equivalence or schema drift resolution.
+- The document lists the precise next reconciliation steps required before any new chat DDL. All database queries were read-only.
