@@ -372,3 +372,14 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Commits: `22877013a559a46eafd95a470aef58b741bb34a1` (fix), `474d1f0d158b8c3671c787a6b8348262633099fe` (regression).
 - Verification: preceding V2 runs #536 and #537 passed the mobile layout matrix, shared-chat avatar assertions, audio regression, dependency audit, lint, typecheck and production build. The new avatar-picker regression is pending CI on this change; no pass is claimed yet.
 - The test uses mocked auth/RPC/storage endpoints; it does not prove Supabase bucket policy enforcement or a real image upload. No database, schema, RPC, production, or main-branch change was made.
+
+
+### WS-04 — avatar picker keyboard and screen-reader accessibility — 2026-12-02
+- Added a visible focus ring to built-in avatar choices and the upload tile so keyboard focus is not hidden by the visually-hidden file input.
+- Gave the upload input an explicit accessible name; rejected files now set `aria-invalid`, associate the inline explanation through `aria-describedby`, and announce the error through an alert region. The selected-file confirmation is exposed as a status message.
+- Selecting a built-in avatar clears an earlier upload error as a valid recovery path.
+- Extended the isolated Chromium profile regression to assert upload-control naming, visible focus-within styling, invalid/error association, recovery, and that an invalid replacement cannot upload a stale accepted file.
+- Changed files: `components/avatar-picker.tsx`, `scripts/mobile-layout-test.mjs`.
+- Commits: `e1561aae8769b45c8b041f5d847c2664eee0ead7` (implementation), `14aa6890f6956bb055127f8ca2e7e947f5e737cb` (regression).
+- Verification at this checkpoint: V2 CI runs #541 and #542 are in progress. Dependency audit, lint and typecheck have passed on both; production build is still running and Chromium/mobile regression has not yet run. The preceding baseline run #540 passed all CI steps, but does not verify these new accessibility changes.
+- No database/RPC/migration, player data, main branch, production database, or production deployment was changed.
