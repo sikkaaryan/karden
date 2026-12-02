@@ -694,3 +694,11 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - No main-branch update, merge, or deployment was performed as part of this V2 port.
 
 - Follow-up hardening before manual QA: clear the previous room's message list immediately whenever the active room/user changes, so a previous match's chat cannot flash while the new room history is loading.
+
+### WS-01 — scope chat history and composer state to the active room — 2026-12-02
+- Hardened the Blackjack, Tic Tac Toe and Rock Paper Scissors chat adapters after the initial room-history reset: message history, draft text and chat errors are now tagged to the current authenticated user + room ID and are rendered only when that scope matches. This prevents the previous room's messages or draft from appearing during the effect/refresh transition.
+- Keyed each `SharedChat` instance by the active room scope so component-local optimistic/pending/retry state is discarded when a player switches rooms. In-flight reads remain guarded by the effect cleanup's active flag.
+- Changed files: `app/games/blackjack/page.tsx`, `app/games/tic-tac-toe/page.tsx`, `app/games/rock-paper-scissors/page.tsx`.
+- CI triage: runs #611, #612 and #613 failed only at TypeScript checking because the RPS `chatError` setter had been assigned a string rather than initialized with `useState`. Corrected in commit `857c6b18`; run #614 passed. The three room-scope commits then passed lint/typecheck as they entered CI; production builds/mobile checks were still running when this note was written (#615–#617).
+- No live schema, function, RLS, migration history, game rules or player data was changed. The chat backend migration remains committed on V2 but unapplied while AUD-01 is open. The user reserved manual gameplay/device testing; none is claimed here.
+- No write to `main`, merge, production deployment or production DDL was performed.
