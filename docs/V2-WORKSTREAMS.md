@@ -281,3 +281,12 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 - Removed the KARDEN room adapter's duplicate parent-level error for reaction failures. The shared composer owns the single inline error/retry state for both text and reaction sends.
 - Extended the isolated browser test to force the first quick-reaction send to fail, verify exactly one in-room alert, retry it, and assert both RPC attempts carry p_kind reaction.
 - Verified by [V2 CI #46788311505](https://github.com/sikkaaryan/karden/actions/runs/46788311505): dependency audit reported 0 vulnerabilities, lint, typecheck and production build passed, and the full mobile suite passed 28/28. The 2-player iPhone 16 Pro simulation also proved the failed reaction's Retry preserved p_kind reaction on both RPC attempts and showed only one in-room error. This remains a mocked Chromium/local-session test, not live multiplayer or physical-device validation.
+
+### WS-01 — reconcile in-flight chat delivery before RPC timeout — 2026-12-02
+- Added a synchronous send lock to prevent rapid taps from starting duplicate chat/reaction RPCs before React has rendered the disabled state.
+- Delivery reconciliation now checks the latest room-message snapshot if the original send RPC rejects. If a newly observed matching message already proves delivery, the late rejection cannot restore a stale failed state or error alert.
+- Pending IDs now include a monotonic per-component sequence so two sends started within the same millisecond cannot collide.
+- Extended the isolated Chromium test to hold a mocked chat RPC open, inject an authoritative room echo while it is pending, then reject the RPC and assert that the confirmed message remains delivered with no error.
+- Changed files: `components/shared-chat.tsx`, `scripts/mobile-layout-test.mjs`.
+- CI verification is pending. The scenario uses a synthetic room and mocked RPCs; it is not live multiplayer/realtime or physical-device testing.
+- No RPC contract, schema, RLS policy, migration, player data, main branch or production deployment was changed.
