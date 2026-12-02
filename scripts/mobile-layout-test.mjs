@@ -33,6 +33,7 @@ let celebrationPassed = 0;
 let blackjackCelebrationPassed = 0;
 let teenPattiCelebrationPassed = 0;
 let unoCelebrationPassed = 0;
+let invitePrefillPassed = 0;
 
 try {
   for (const viewport of viewports) {
@@ -948,9 +949,68 @@ try {
     await unoPage.close();
   }
 
+
+  // Room-specific invite URLs should prefill the join code on every multiplayer game lobby.
+  async function createInviteTestPage() {
+    const page = await createFinishTestPage();
+    await page.route(`${gameOrigin}/**`, async route => {
+      const url = route.request().url();
+      if (url.includes("/auth/v1/user")) {
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameUser) });
+      }
+      if (!url.includes("/rest/v1/rpc/")) return route.abort();
+      const name = url.split("/").pop();
+      if (name === "karden_my_profile") {
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameProfile) });
+      }
+      if (name === "blackjack_wallet") {
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ balance: 200000 }) });
+      }
+      if (name === "karden_room_invites") {
+        return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+      }
+      return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+    });
+    return page;
+  }
+
+  const invitePrefillCases = [
+    { name: "Blackjack", path: "/games/blackjack", input: ".bj-join input.field", profile: ".bj-lobby-panel input.field", join: ".bj-outline-button" },
+    { name: "UNO", path: "/games/uno", input: '.uno-entry input[placeholder="ROOM CODE"]', profile: ".uno-profile-name strong", join: ".uno-entry .uno-primary" },
+    { name: "Tic Tac Toe", path: "/games/tic-tac-toe", input: 'input[aria-label="Match code"]', profile: "#ttt-name", join: ".ttt-join-row button" },
+    { name: "Rock Paper Scissors", path: "/games/rock-paper-scissors", input: 'input[aria-label="Room code"]', profile: "#rps-name", join: ".rps-join button" },
+  ];
+
+  for (const inviteCase of invitePrefillCases) {
+    const invitePage = await createInviteTestPage();
+    try {
+      await invitePage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}${inviteCase.path}?room=INV123`, { waitUntil: "domcontentloaded" });
+      await invitePage.locator(inviteCase.input).waitFor({ state: "visible" });
+      await invitePage.waitForFunction(({ inputSelector, profileSelector }) => {
+        const input = document.querySelector(inputSelector);
+        const profile = document.querySelector(profileSelector);
+        const profileReady = !!profile && (
+          ("value" in profile && profile.value === "Finish Tester") ||
+          profile.textContent?.trim() === "Finish Tester"
+        );
+        return !!input && "value" in input && input.value === "INV123" && profileReady;
+      }, { inputSelector: inviteCase.input, profileSelector: inviteCase.profile }, { timeout: 10000 });
+      assert.equal(await invitePage.locator(inviteCase.input).inputValue(), "INV123", `${inviteCase.name} invite link must prefill the six-character room code`);
+      assert.equal(await invitePage.locator(inviteCase.join).isEnabled(), true, `${inviteCase.name} invite link should leave the join action enabled`);
+      invitePrefillPassed++;
+      console.log(`PASS ${inviteCase.name} invite link · room code prefilled and join action enabled`);
+    } catch (error) {
+      failures++;
+      console.error(`FAIL ${inviteCase.name} invite link: ${error.message}`);
+      await invitePage.screenshot({ path: `/tmp/karden-${inviteCase.name.toLowerCase().replace(/[^a-z]+/g, "-")}-invite-failure.png`, fullPage: true }).catch(() => {});
+    } finally {
+      await invitePage.close();
+    }
+  }
+
 } finally {
   await browser.close();
 }
 
-console.log(`Mobile layout checks: ${passed} passed across ${playerCounts.length} player counts and ${viewports.length} phone viewports. Shared audio regression checks: ${audioPassed} passed. Avatar upload validation checks: ${avatarPassed} passed. KARDEN room celebration checks: ${celebrationPassed} passed. Blackjack celebration checks: ${blackjackCelebrationPassed} passed. Teen Patti celebration checks: ${teenPattiCelebrationPassed} passed. UNO finish celebration checks: ${unoCelebrationPassed} passed.`);
+console.log(`Mobile layout checks: ${passed} passed across ${playerCounts.length} player counts and ${viewports.length} phone viewports. Shared audio regression checks: ${audioPassed} passed. Avatar upload validation checks: ${avatarPassed} passed. KARDEN room celebration checks: ${celebrationPassed} passed. Blackjack celebration checks: ${blackjackCelebrationPassed} passed. Teen Patti celebration checks: ${teenPattiCelebrationPassed} passed. UNO finish celebration checks: ${unoCelebrationPassed} passed. Room invite prefill checks: ${invitePrefillPassed} passed.`);
 if (failures) process.exit(1);

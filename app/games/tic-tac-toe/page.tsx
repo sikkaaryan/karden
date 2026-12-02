@@ -7,6 +7,7 @@ import { ensureGuest, supabase } from "@/lib/supabase";
 import "./tic-tac-toe.css";
 import { Celebration } from "@/components/celebration";
 import { playKardenSound } from "@/lib/audio";
+import { shareGameInvite } from "@/lib/game-invites";
 
 type Match = {
   id: string; code: string; hostId: string; player1Name: string;
@@ -24,7 +25,13 @@ export default function TicTacToePage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
+  const [inviteStatus, setInviteStatus] = useState<"shared" | "copied" | null>(null);
   const channelRef = useRef<ReturnType<ReturnType<typeof supabase>["channel"]> | null>(null);
+
+  useEffect(() => {
+    const room = new URLSearchParams(window.location.search).get("room");
+    if (room) setJoinCode(room.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6));
+  }, []);
 
   const refresh = useCallback(async (roomCode: string) => {
     const { data, error } = await supabase().rpc("karden_game3_snapshot", { p_code: roomCode });
@@ -102,6 +109,17 @@ export default function TicTacToePage() {
     catch { setError("Clipboard access is unavailable. Share the code manually."); }
   };
 
+  const shareInvite = async () => {
+    if (!match) return;
+    try {
+      const result = await shareGameInvite("Tic Tac Toe", "/games/tic-tac-toe", match.code);
+      setInviteStatus(result);
+      window.setTimeout(() => setInviteStatus(null), 1800);
+    } catch (e) {
+      if (e instanceof Error && e.name !== "AbortError") setError("Could not share invite. Copy the room code instead.");
+    }
+  };
+
   const isX = !!match && match.hostId === uid;
   const myMark = isX ? "X" : "O";
   const opponentName = match?.player2Name || "Waiting for player";
@@ -157,7 +175,7 @@ export default function TicTacToePage() {
               </div>
             </div>
             {match.status === "waiting" ? (
-              <div className="ttt-waiting"><div className="ttt-wait-pulse"><Users size={25}/></div><h2>Waiting for your opponent</h2><p>Share the room code. Your match begins as soon as they join.</p><button onClick={() => void copyCode()}><Share2 size={16}/> {copied ? "CODE COPIED" : "INVITE A FRIEND"}</button></div>
+              <div className="ttt-waiting"><div className="ttt-wait-pulse"><Users size={25}/></div><h2>Waiting for your opponent</h2><p>Share the room code. Your match begins as soon as they join.</p><button onClick={() => void shareInvite()}><Share2 size={16}/> {inviteStatus === "shared" ? "INVITE SENT" : inviteStatus === "copied" ? "LINK COPIED" : "INVITE A FRIEND"}</button></div>
             ) : (
               <>
                 <div className={"ttt-turn-banner " + (match.status === "finished" ? "finished" : myTurn ? "your-turn" : "")}>

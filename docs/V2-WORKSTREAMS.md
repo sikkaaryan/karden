@@ -460,3 +460,13 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - This is a test-harness reliability safeguard only. It does not change game behavior or claim the earlier timeout root cause is conclusively fixed.
 - V2 CI #557 continues to verify the preceding change; this bounded version is committed separately and will receive its own workflow run. No pass is claimed until the browser step completes.
 - Main, production deployment, and production database remain untouched; all commits remain on V2.
+
+
+### WS-02 — room-specific share links across multiplayer games — 2026-12-02
+- Added a shared `shareGameInvite` helper that builds a game-specific `?room=CODE` URL, invokes the native Web Share sheet when available, and copies the full invite link as the fallback. Share cancellation is treated as a user dismissal rather than an application error.
+- Added invite sharing to Blackjack's in-table controls, UNO's in-game header, and the existing waiting-room invite actions in Tic Tac Toe and Rock Paper Scissors. Existing room-code copy controls remain available.
+- Added deep-link room-code prefill to the Blackjack, UNO, Tic Tac Toe, and Rock Paper Scissors lobbies. UNO switches to Join mode when a room query parameter is present; the other games prefill their existing join-code field. Teen Patti already supported `?room=CODE` and its own native-share/copy fallback.
+- Added mocked Chromium checks for all four new invite entry points: the incoming room code must populate the correct field and leave the Join action enabled. No join RPC is sent by these tests.
+- Changed files: `lib/game-invites.ts`, `app/games/blackjack/page.tsx`, `app/games/uno/page.tsx`, `app/games/tic-tac-toe/page.tsx`, `app/games/rock-paper-scissors/page.tsx`, `scripts/mobile-layout-test.mjs`.
+- CI verification is pending on this commit. The Web Share sheet itself is not exercised by the mocked browser suite; the clipboard fallback and live OS share UI require device testing. No RPC, schema, migration, or database changes were made.
+- Main, production deployment, and production database remain untouched. All work remains on V2.
