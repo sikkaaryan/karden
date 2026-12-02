@@ -181,7 +181,7 @@ export default function TicTacToePage() {
           <section className="ttt-match">
             <div className="ttt-match-top">
               <div><p className="ttt-eyebrow">PRIVATE MATCH</p><h1>Tic Tac Toe</h1></div>
-              <button className="ttt-code" onClick={() => void copyCode()}><span>ROOM CODE</span><b>{match.code}</b><small><Copy size={12}/>{copied ? " COPIED" : " COPY"}</small></button>
+              <div className="flex items-center gap-2"><button className="ttt-code" onClick={() => void copyCode()}><span>ROOM CODE</span><b>{match.code}</b><small><Copy size={12}/>{copied ? " COPIED" : " COPY"}</small></button><button type="button" className="ttt-code" aria-label="Share match invite" onClick={() => void shareInvite()}><Share2 size={17}/><small>{inviteStatus==="shared"?"SHARED":inviteStatus==="copied"?"LINK COPIED":"SHARE"}</small></button></div>
             </div>
             <div className="ttt-players">
               <div className={"ttt-player " + (match.turnMark === "X" && match.status === "playing" ? "active" : "")}>
