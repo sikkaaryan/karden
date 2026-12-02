@@ -33,6 +33,7 @@ let celebrationPassed = 0;
 let blackjackCelebrationPassed = 0;
 let teenPattiCelebrationPassed = 0;
 let unoCelebrationPassed = 0;
+let celebrationSoundPassed = 0;
 let invitePrefillPassed = 0;
 
 try {
@@ -84,6 +85,35 @@ try {
           },
         }));
       }, { storageKey });
+
+      await page.addInitScript(() => {
+        window.__kardenAudioFrequencies = [];
+        class TestAudioContext {
+          state = "running";
+          currentTime = 0;
+          destination = {};
+          createOscillator() {
+            return {
+              type: "sine",
+              frequency: {
+                setValueAtTime: value => window.__kardenAudioFrequencies.push(value),
+                exponentialRampToValueAtTime: value => window.__kardenAudioFrequencies.push(value),
+              },
+              connect() {},
+              start() {},
+              stop() {},
+            };
+          }
+          createGain() {
+            return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} };
+          }
+          createBiquadFilter() {
+            return { type: "lowpass", frequency: { value: 0 }, connect() {} };
+          }
+          resume() { return Promise.resolve(); }
+        }
+        Object.defineProperty(window, "AudioContext", { configurable: true, value: TestAudioContext });
+      });
 
       const supabaseOrigin = new URL(supabaseUrl).origin;
       await page.route(`${supabaseOrigin}/**`, async (route) => {
@@ -281,6 +311,11 @@ try {
           await page.reload({ waitUntil: "domcontentloaded" });
           const celebration = page.locator(".karden-celebration");
           await celebration.waitFor({ state: "visible" });
+          await page.waitForFunction(() => window.__kardenAudioFrequencies?.includes(990), null, { timeout: 5000 });
+          const celebrationFrequencies = await page.evaluate(() => window.__kardenAudioFrequencies);
+          assert.ok(celebrationFrequencies.includes(660) && celebrationFrequencies.includes(990),
+            "opening a victory celebration should play the success chime");
+          celebrationSoundPassed++;
           assert.equal(await celebration.getAttribute("aria-live"), "polite",
             "the match-finish overlay should announce its result politely");
           assert.equal(await celebration.locator('[role="status"]').count(), 1,
@@ -589,6 +624,34 @@ try {
         user,
       }));
     }, { storageKey, user: gameUser });
+    await page.addInitScript(() => {
+      window.__kardenAudioFrequencies = [];
+      class TestAudioContext {
+        state = "running";
+        currentTime = 0;
+        destination = {};
+        createOscillator() {
+        return {
+          type: "sine",
+          frequency: {
+            setValueAtTime: value => window.__kardenAudioFrequencies.push(value),
+            exponentialRampToValueAtTime: value => window.__kardenAudioFrequencies.push(value),
+          },
+          connect() {},
+          start() {},
+          stop() {},
+        };
+        }
+        createGain() {
+        return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} };
+        }
+        createBiquadFilter() {
+        return { type: "lowpass", frequency: { value: 0 }, connect() {} };
+        }
+        resume() { return Promise.resolve(); }
+      }
+      Object.defineProperty(window, "AudioContext", { configurable: true, value: TestAudioContext });
+    });
     return page;
   }
 
@@ -1012,5 +1075,5 @@ try {
   await browser.close();
 }
 
-console.log(`Mobile layout checks: ${passed} passed across ${playerCounts.length} player counts and ${viewports.length} phone viewports. Shared audio regression checks: ${audioPassed} passed. Avatar upload validation checks: ${avatarPassed} passed. KARDEN room celebration checks: ${celebrationPassed} passed. Blackjack celebration checks: ${blackjackCelebrationPassed} passed. Teen Patti celebration checks: ${teenPattiCelebrationPassed} passed. UNO finish celebration checks: ${unoCelebrationPassed} passed. Room invite prefill checks: ${invitePrefillPassed} passed.`);
+console.log(`Mobile layout checks: ${passed} passed across ${playerCounts.length} player counts and ${viewports.length} phone viewports. Shared audio regression checks: ${audioPassed} passed. Avatar upload validation checks: ${avatarPassed} passed. KARDEN room celebration checks: ${celebrationPassed} passed. Celebration success-sound checks: ${celebrationSoundPassed} passed. Blackjack celebration checks: ${blackjackCelebrationPassed} passed. Teen Patti celebration checks: ${teenPattiCelebrationPassed} passed. UNO finish celebration checks: ${unoCelebrationPassed} passed. Room invite prefill checks: ${invitePrefillPassed} passed.`);
 if (failures) process.exit(1);

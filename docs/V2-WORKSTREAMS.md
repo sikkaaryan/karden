@@ -479,3 +479,11 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - The invite tests verify that the `?room=INV123` link prepopulates the corresponding join field and leaves the Join control enabled. They do not send a join RPC or exercise the native OS share sheet/clipboard fallback; those still need device/manual testing.
 - Earlier #555/#556 failures remain documented as history. The missing-create-RPC symptom was resolved in the browser harness by waiting for the profile-driven client render and create/snapshot responses before asserting finish UI.
 - Main remains at `f057cd34035d97bfc5e8970a5e4e9a5f8b1ced23`; no merge, production deployment, or production database change was made. All implementation commits remain on V2.
+
+
+### WS-06 — shared win sound on game celebrations — 2026-12-02
+- Connected the shared `Celebration` component to the existing preference-aware Web Audio engine. A newly opened victory banner plays the locally generated success chime; a draw banner uses the softer tap tone. The sound is emitted only on the closed-to-open transition, not on every React render, and remains silent when effects are disabled in audio preferences.
+- Added a mocked Chromium AudioContext regression that records oscillator frequencies and verifies the victory banner emits the success sweep (660 Hz rising to 990 Hz). The test does not claim audible output from physical speakers or iOS Safari.
+- Changed files: `components/celebration.tsx`, `scripts/mobile-layout-test.mjs`.
+- CI verification is pending. No game rules, RPC, schema, migration, or database state was changed.
+- Main, production deployment, and production database remain untouched. All work remains on V2.

@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { Sparkles, Trophy } from "lucide-react";
+import { playKardenSound } from "@/lib/audio";
 
 type CelebrationProps = {
   open: boolean;
@@ -10,6 +12,12 @@ type CelebrationProps = {
 };
 
 export function Celebration({ open, title, subtitle, draw = false }: CelebrationProps) {
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (open && !wasOpen.current) playKardenSound(draw ? "tap" : "success");
+    wasOpen.current = open;
+  }, [open, draw]);
+
   if (!open) return null;
   return (
     <div className="karden-celebration" aria-live="polite" aria-atomic="true">
