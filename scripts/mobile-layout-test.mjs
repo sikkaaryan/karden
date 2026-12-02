@@ -446,8 +446,15 @@ try {
 
   try {
     await profilePage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/profile`, { waitUntil: "domcontentloaded" });
-    const avatarInput = profilePage.locator('input[type="file"]');
+    const avatarInput = profilePage.getByLabel("Upload profile photo");
     await avatarInput.waitFor({ state: "attached" });
+    await avatarInput.focus();
+    const uploadFocus = await avatarInput.evaluate(element => ({
+      within: element.parentElement?.matches(":focus-within"),
+      shadow: element.parentElement ? getComputedStyle(element.parentElement).boxShadow : "none",
+    }));
+    assert.equal(uploadFocus.within, true, "keyboard focus must be reflected on the upload tile");
+    assert.notEqual(uploadFocus.shadow, "none", "the focused upload tile must show a visible focus ring");
     await avatarInput.setInputFiles({
       name: "accepted.png",
       mimeType: "image/png",
@@ -460,12 +467,19 @@ try {
       mimeType: "text/plain",
       buffer: Buffer.from("not an image"),
     });
-    await profilePage.getByText("Choose a JPG, PNG or WebP image.").waitFor({ state: "visible" });
+    const uploadError = profilePage.getByRole("alert");
+    await uploadError.getByText("Choose a JPG, PNG or WebP image.").waitFor({ state: "visible" });
+    assert.equal(await avatarInput.getAttribute("aria-invalid"), "true", "a rejected image must mark the upload control invalid");
+    assert.equal(await avatarInput.getAttribute("aria-describedby"), "avatar-upload-error", "the upload error must be associated with the control");
     assert.equal(
       await profilePage.getByText("accepted.png · ready to upload").count(),
       0,
       "a rejected replacement must clear the previously accepted file",
     );
+
+    await profilePage.getByRole("button", { name: "Choose avatar 01" }).click();
+    assert.equal(await profilePage.getByRole("alert").count(), 0, "choosing a built-in avatar must clear the upload error");
+    assert.equal(await avatarInput.getAttribute("aria-invalid"), null, "the upload control must return to a valid state");
 
     await profilePage.getByRole("button", { name: "Save profile" }).click();
     await profilePage.getByText("Your profile is saved.").waitFor({ state: "visible" });
