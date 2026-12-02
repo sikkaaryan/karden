@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Copy, RotateCcw, Share2, ShieldCheck, Users, Timer, Check } from "lucide-react";
 import { ensureGuest, supabase } from "@/lib/supabase";
+import { Celebration } from "@/components/celebration";
+import { playKardenSound } from "@/lib/audio";
 import "./rock-paper-scissors.css";
 
 type Choice = "rock" | "paper" | "scissors";
@@ -36,7 +38,7 @@ export default function RockPaperScissorsPage(){
  }catch(e){if(live)setError(e instanceof Error?e.message:"Could not connect to KARDEN.");}})();return()=>{live=false}},[]);
  useEffect(()=>{const t=window.setInterval(()=>setNow(Date.now()),200);return()=>window.clearInterval(t)},[]);
  useEffect(()=>{if(!match?.code)return;const code=match.code;const poll=window.setInterval(()=>{void refresh(code).catch(e=>setError(e.message))},1100);return()=>window.clearInterval(poll)},[match?.code,refresh]);
- const run=async(fn:string,args:Record<string,unknown>)=>{setBusy(true);setError("");try{const {data,error}=await supabase().rpc(fn,args);if(error)throw error;if(data?.code)await refresh(data.code);else if(match?.code)await refresh(match.code);return data}catch(e){setError(e instanceof Error?e.message:"Action could not be completed.");return null}finally{setBusy(false)}};
+ const run=async(fn:string,args:Record<string,unknown>)=>{setBusy(true);setError("");try{const {data,error}=await supabase().rpc(fn,args);if(error)throw error;playKardenSound(fn.includes("choice")||fn.includes("move")?"card":"tap");if(data?.code)await refresh(data.code);else if(match?.code)await refresh(match.code);return data}catch(e){setError(e instanceof Error?e.message:"Action could not be completed.");return null}finally{setBusy(false)}};
  const create=async()=>{const r=await run("karden_game5_create",{p_name:name.trim()});if(r?.code)await refresh(r.code)};
  const join=async()=>{const r=await run("karden_game5_join",{p_code:joinCode.trim().toUpperCase(),p_name:name.trim()});if(r?.code)await refresh(r.code)};
  const pick=(choice:Choice)=>{if(match&&!match.myChoice&&match.status==="playing")void run("karden_game5_pick",{p_code:match.code,p_choice:choice})};
@@ -86,6 +88,7 @@ export default function RockPaperScissorsPage(){
    </div>}
    {error&&<p className="rps-error" role="alert">{error}</p>}
   </section>}
+  <Celebration open={match?.status==="finished"} title={!match?.winnerId?"MATCH DRAW":match.winnerId===uid?"YOU WIN!":"MATCH COMPLETE"} subtitle={match?`${myScore} — ${theirScore} · Best of 5`:""} draw={!match?.winnerId}/>
   <footer className="rps-footer">BEST OF 5 <i>·</i> 15 SECOND TIMER <i>·</i> NO LEADERBOARD</footer>
  </div></main>;
 }

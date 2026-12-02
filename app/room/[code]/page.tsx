@@ -2,36 +2,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { CharacterAvatar } from "@/components/character-avatar";
-import { ArrowLeft, Copy, Crown, Shield, Users, Clock, MessageCircle, Send, Share2 } from "lucide-react";
+import { ArrowLeft, Copy, Crown, Shield, Users, Clock, MessageCircle, Share2 } from "lucide-react";
 import { ensureGuest, supabase } from "@/lib/supabase";
 import type { Card, RoomSnapshot } from "@/lib/types";
+import { playKardenSound } from "@/lib/audio";
+import { SharedChat } from "@/components/shared-chat";
+import { Celebration } from "@/components/celebration";
 
 const suitGlyph = { S: "♠", H: "♥", D: "♦", C: "♣" };
-function playCardSound() {
-  try {
-    const ctx = new AudioContext();
-    const length = Math.floor(ctx.sampleRate * 0.055);
-    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-    const samples = buffer.getChannelData(0);
-    for (let i = 0; i < length; i++) {
-      const fade = 1 - i / length;
-      samples[i] = (Math.random() * 2 - 1) * fade * fade;
-    }
-    const source = ctx.createBufferSource();
-    source.buffer = buffer;
-    const filter = ctx.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.value = 2600;
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.12, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.055);
-    source.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
-    source.onended = () => void ctx.close();
-    source.start();
-  } catch {}
-}
+function playCardSound() { playKardenSound("card"); }
 function PlayingCard({ card, selected, onClick, disabled = false }: { card: Card; selected?: boolean; onClick?: () => void; disabled?: boolean }) {
   const red = card.suit === "H" || card.suit === "D";
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -325,8 +304,8 @@ export default function Room() {
       setError(e instanceof Error ? e.message : `Could not copy the invite link: ${invite}`);
     }
   }
-  async function sendChat(body: string, kind: "text" | "reaction") {
-    if (!body.trim()) return;
+  async function sendChat(body: string, kind: "text" | "reaction"): Promise<void> {
+    if (!body.trim()) throw new Error("Message cannot be empty");
     setBusy(true);
     setError("");
     try {
@@ -336,10 +315,14 @@ export default function Room() {
         p_kind: kind,
       });
       if (error) throw error;
-      if (kind === "text") setChatText("");
-      await refresh();
+      try {
+        await refresh();
+      } catch {
+        setError("Message sent. Chat refresh is delayed and will update automatically.");
+      }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not send message");
+      const message = e instanceof Error ? e.message : "Could not send message";
+      throw new Error(message);
     } finally {
       setBusy(false);
     }
@@ -350,6 +333,7 @@ export default function Room() {
   if (loading) return <main className="min-h-screen grid place-items-center muted text-sm">Opening your private table…</main>;
   return (
     <main className="karden-room min-h-screen px-3 py-4 flex justify-center safe-area">
+      <Celebration open={room?.status === "finished"} title={room?.lastAction === "The host ended the room" ? "Table closed" : room?.roundResult?.tie ? "It’s a tie" : room?.players.find((p) => !p.eliminated)?.name ?? "The Champion"} subtitle={room?.lastAction === "The host ended the room" ? "This table has been closed." : "KARDEN · Match complete"} draw={!!room?.roundResult?.tie || room?.lastAction === "The host ended the room"} />
       <div className="w-full max-w-md">
         <header className="flex justify-between items-center mb-6">
           <button className="secondary !p-2" onClick={() => router.push("/")}>
@@ -359,7 +343,7 @@ export default function Room() {
             <span className="brand-spade">♠</span>KARDEN
           </span>
           <div className="flex gap-2">
-            <button className="secondary !p-2 text-xs gold" onClick={() => setShowChat((v) => !v)}>
+            <button aria-label={showChat ? "Close table chat" : "Open table chat"} className="secondary !p-2 text-xs gold" onClick={() => setShowChat((v) => !v)}>
               <MessageCircle size={16} />
             </button>
             <button className="secondary !p-2 text-xs gold" onClick={() => void inviteFriend()} aria-label="Share room"><Share2 size={15}/></button>
@@ -744,43 +728,8 @@ export default function Room() {
                     Close
                   </button>
                 </div>
-                <div className="max-h-48 overflow-y-auto space-y-2 mb-3">
-                  {room.messages?.length ? (
-                    room.messages.map((m) => (
-                      <div key={m.id} className="flex gap-2 text-xs">
-                        <span className="gold shrink-0">{m.name}</span>
-                        <span className={m.kind === "reaction" ? "text-lg" : "text-[#d8ddd5]"}>{m.body}</span>
-                        <span className="muted ml-auto shrink-0">
-                          {new Date(m.createdAt).toLocaleTimeString([], {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
-                        </span>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="muted text-xs">No messages yet. Break the ice.</p>
-                  )}
-                </div>
-                <div className="flex gap-2 mb-3">
-                  {["👍", "😂", "🔥", "👏", "❤️", "😮"].map((emoji) => (
-                    <button key={emoji} disabled={busy} onClick={() => void sendChat(emoji, "reaction")} className="rounded-lg bg-white/5 px-2 py-1.5 text-lg disabled:opacity-40">
-                      {emoji}
-                    </button>
-                  ))}
-                </div>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void sendChat(chatText, "text");
-                  }}
-                  className="flex gap-2"
-                >
-                  <input value={chatText} onChange={(e) => setChatText(e.target.value)} maxLength={240} placeholder="Send a message…" className="field min-w-0" />
-                  <button disabled={busy || !chatText.trim()} className="primary !px-3 disabled:opacity-40">
-                    <Send size={16} />
-                  </button>
-                </form>
+                <SharedChat messages={(room.messages ?? []).map((m) => ({id:m.id,userId:m.playerId,name:m.name,body:m.body,createdAt:m.createdAt,kind:m.kind}))} currentUserId={room.me.id} currentUserName={room.players.find(player => player.id === room.me.id)?.name || "You"} draft={chatText} onDraftChange={setChatText} onSend={message => sendChat(message,"text")} onReaction={reaction => sendChat(reaction,"reaction")} busy={busy} maxLength={240} emptyMessage="No messages yet. Break the ice."/>
+                
               </section>
             )}
             {showScores && (

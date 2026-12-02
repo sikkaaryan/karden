@@ -1,0 +1,318 @@
+# KARDEN V2 — Workstream Setup
+
+## Governance
+- Target branch: `V2`.
+- Protected production branch: `main`.
+- No merge, cherry-pick, production migration, or production deployment without explicit user approval.
+- Each workstream owns a bounded scope and publishes changed-file list, test evidence, and integration notes.
+- Shared contracts are approved before parallel implementation.
+- A lead integrator resolves conflicts and assembles the integrated V2 branch.
+- Twelve independent QA roles test the integrated result; implementers do not self-approve.
+
+## Technical audit gate
+See [V2 Technical Audit](./V2-TECHNICAL-AUDIT.md). Migration drift and the flagged SECURITY DEFINER/search_path findings must be resolved or explicitly risk-accepted before relevant database changes.
+
+## Six implementation workstreams
+
+### WS-01 — Shared multiplayer chat
+Scope: shared chat UI, text messages, emoji/reactions, quick presets, timestamps, optimistic/send-error states, room isolation, mobile composer, UNO iOS input zoom fix.
+Integrations: KARDEN, Blackjack, Teen Patti, UNO, Tic Tac Toe, Rock Paper Scissors.
+Out of scope: Lucky Spin, Slots and Wordle room chat.
+Acceptance: room A cannot read/write room B; only authenticated room members can read/send; room cleanup is backend-enforced; messages are bounded and validated.
+
+### WS-02 — Cross-game friend invitations
+Scope: shared friend list/invite panel, incoming invite UI, accept/decline, expiry, duplicate prevention, room-capacity checks and game-aware destination routing.
+Integrations: KARDEN, Blackjack, Teen Patti, UNO, Tic Tac Toe, Rock Paper Scissors.
+Acceptance: invite opens the correct game and room; invalid/full/closed rooms fail safely; non-members cannot forge or accept another user's invite.
+
+### WS-03 — Shared animation and celebration engine
+Scope: shared motion primitives, round/match result reveals, confetti, transitions, active-player feedback and reduced-motion support.
+Integrations: all nine games, with effects adapted to each game's rules and visual language.
+Acceptance: no layout shift, no blocked input, no duplicate celebration, reduced-motion preference honoured.
+
+### WS-04 — Avatar/profile system
+Scope: twelve original 3D-style avatar assets, common avatar catalogue, selection/preview/crop, profile persistence and consistent rendering.
+Integrations: lobby, profile, chat, seats, scoreboards and invitations.
+Acceptance: same avatar everywhere; safe fallback; upload constraints enforced server-side; align client file-size validation with existing 2 MB bucket limit.
+
+### WS-05 — Animated visual identity
+Scope: lobby tile motion, icon/art direction, transitions, shared visual tokens and game-specific presentation polish.
+Integrations: lobby and all nine games.
+Acceptance: retain emerald/gold identity, portrait-first layout, no accidental scroll/layout overflow, accessible reduced-motion behaviour.
+
+### WS-06 — Unified audio engine
+Scope: shared audio provider, game sound catalogue, per-player preferences, separate music/effects controls, mute, deduplication and mobile audio unlock.
+Integrations: all nine games.
+Acceptance: no sound before browser interaction unlock, no overlapping duplicate effects, preferences persist, mute is respected globally.
+
+## Shared interface contracts (proposed; not implemented)
+- Chat adapter: game key + room identity + membership-scoped list/send/subscribe/cleanup.
+- Invitation adapter: game key + room identity + recipient + expiry + capacity-aware accept.
+- Avatar identity: canonical avatar ID or validated uploaded-photo URL.
+- Effects API: named event + game theme + reduced-motion preference.
+- Audio API: named event + game theme + user sound preferences.
+
+## Integration order
+1. Reconcile database migration history and security findings.
+2. Approve shared interfaces and file ownership.
+3. Implement chat and invitation adapters.
+4. Implement avatar, effects, visual and audio systems in parallel.
+5. Integrate game-by-game without changing game rules.
+6. Run twelve-role independent QA and regression.
+7. Verify Vercel preview, production build, mobile and real multiplayer.
+8. Request explicit approval before any main merge or production DB change.
+
+## Twelve independent QA roles
+1. Chat functionality.
+2. Chat security / cross-room isolation.
+3. Invitation flows.
+4. Multiplayer and room capacity.
+5. Animation and celebration.
+6. Avatar/profile and upload security.
+7. Audio and mobile autoplay.
+8. iPhone Safari / PWA / responsive UX.
+9. Game rules and regression.
+10. Realtime/network/reconnect reliability.
+11. Performance/accessibility/browser compatibility.
+12. Release captain and evidence sign-off.
+
+## Definition of done
+- CI green on V2.
+- Lint, typecheck, production build and applicable automated tests pass.
+- No unresolved Critical/High security findings.
+- Every multiplayer game passes room isolation, invitation and reconnect tests.
+- iPhone Safari and installed PWA checks pass.
+- All findings have severity, reproduction steps, environment and evidence.
+- Independent retest after each fix.
+- User approves release before V2 is merged into main.
+
+
+## Implementation progress — 2026-12-02
+
+### WS-05 — first implementation slice committed
+- Added a motion-safe lobby entrance sequence with restrained staggered timing.
+- Added hover/focus feedback and a subtle light sweep for lobby game tiles on hover-capable devices.
+- Added a small featured-banner hover response.
+- Explicitly disables the new lobby animations/transitions under `prefers-reduced-motion: reduce`.
+- Changed file: `app/globals.css`.
+- Commit: `154b4ede213be1a40001096ecb2fafac2d60ae99`.
+- Scope note: this is the first visual-identity slice only. It does not complete WS-05's game icon/art refresh, shared design tokens, or responsive QA.
+
+### Verification status
+- The immediately preceding audit commit `ddbed6b` passed CI: lint, typecheck, build and dependency audit all completed successfully.
+- The new visual-identity commit `154b4ede` has been pushed to V2; its own CI run must pass before this slice is marked verified.
+- No production deployment, production database migration, or main-branch change was made.
+
+
+### Database security implementation update
+- Fixed the live UNO challenge non-member authorization bypass with additive migration `20261201200237_uno_challenge_reject_non_members`.
+- Mirrored the exact migration in V2 under `supabase/migrations/`.
+- Verified the deployed function definition and ran a synthetic authenticated non-member regression probe; rejection occurred before state mutation.
+- Legitimate challenge success/failure game-flow tests remain outstanding. Issue #21 remains open pending those tests.
+- No destructive schema operation or player/game data change was performed.
+
+
+### Additional database hardening
+- Restricted `public.karden_wordle_probe()` execution to `service_role`; revoked PUBLIC, anon, and authenticated grants after confirming no dependent database objects. Verified the live ACL and mirrored the additive migration into V2.
+
+
+### WS-04 implementation progress
+- Aligned client avatar selection and upload validation to the existing 2 MB Supabase Storage bucket limit. Both picker and upload helper enforce the same limit. Server-side bucket policy remains unchanged.
+
+
+### WS-04 implementation progress — avatar catalogue
+- Expanded the built-in avatar picker catalogue from 8 to 11, mapped all three additional legacy/database-approved stored avatar symbols, and added three distinct character illustrations. Existing database validation already supports these values, so no schema change was required.
+
+
+### WS-04 implementation progress — 12-avatar catalogue
+- Completed the 12-option built-in avatar catalogue with unique illustrations and stored-value mappings.
+- Added `🦋` to the server-side profile RPC and avatar validation allowlists through an additive migration; the exact migration is mirrored in V2.
+- Verified the live RPC accepts the new value in a rollback-scoped probe, preserving the existing saved profile.
+
+
+### WS-06 implementation progress — shared audio foundation
+- Added shared `lib/audio.ts` effects API with persisted enable/effects/music preferences and a reusable Web Audio context.
+- Added a lobby sound on/off control and routed KARDEN card feedback through the shared engine; added lobby entry feedback.
+- Remaining: volume controls, game-specific event integration, optional music, mobile browser QA, reduced-motion/accessibility checks.
+
+
+### WS-01 implementation progress — shared chat UI
+- Created reusable `SharedChat` feed/composer and integrated it into KARDEN, UNO and Teen Patti. Each game retains its existing backend chat RPCs and membership enforcement; no chat schema or authorization change was made.
+- Shared composer enforces a 16px input font for iOS Safari, message length limits, send-disabled state, timestamps and sender labels.
+- Remaining: Blackjack and mini-game chat scope decision, optimistic delivery/error UX, realtime consistency, reaction parity and multi-room isolation QA.
+
+- Added effects and music volume controls to the lobby audio settings popover. Music volume is currently a persisted preference only; no background music playback has been introduced yet.
+- Added preference-aware shared audio feedback to successful Blackjack table actions: card/action sound for gameplay moves and a light tap for other successful RPC-backed table actions. This remains optional and does not gate game actions.
+
+- Extended shared card-effect integration to UNO and Teen Patti. KARDEN, UNO and Teen Patti card taps now use the same preference-aware audio helper.
+- Added preference-aware action feedback to Blackjack, Tic Tac Toe and Rock Paper Scissors after successful game RPCs. This broadens effects coverage without changing game rules or blocking actions.
+
+
+### WS-03 — shared celebration engine, first implementation slice
+- Added `components/celebration.tsx`, a reusable game-result overlay with winner/draw variants and accessible live announcement semantics.
+- Added shared emerald/gold celebration styling with lightweight confetti and a reduced-motion override.
+- Integrated the shared overlay into Tic Tac Toe's finished-match state; existing result text and rematch controls remain available beneath it.
+- No game rules, RPCs, or database objects changed.
+- Scope remains partial: KARDEN round/match banners, UNO round/grand-champion flow, Teen Patti, Blackjack, RPS and the remaining mini-games still need adapter-based integration and regression QA.
+
+
+- Extended the shared celebration overlay to KARDEN final match results and UNO round/grand-champion results. Existing scoreboards, result details, countdowns and rematch controls remain in place; the overlay is non-interactive and does not block controls.
+- Game-specific result state remains authoritative; no database/RPC/game-rule changes.
+
+- Added the shared result celebration to Teen Patti's settled-winner state. The existing winner panel, winning cards, pot amount and next-dealer controls remain intact.
+
+
+- Integrated the shared celebration overlay into Rock Paper Scissors' finished best-of-five match state. The authoritative winner/draw and final score remain on the existing result screen; the shared overlay is decorative and non-interactive. No game rules, RPCs, or database objects changed. CI verification is pending.
+
+- Extended WS-03 celebrations to Rock Paper Scissors match completion, solved Wordle puzzles, and winning Slots spins. Existing result panels, score details, and controls remain authoritative; the shared overlay is non-interactive. No game rules, RPCs, or database objects changed. CI verification is pending.
+
+- Integrated the shared celebration overlay into Blackjack's settled-round state. The overlay summarizes each settled player's existing hand outcome; the existing round result panel and controls remain authoritative. No blackjack rules, RPCs, or database objects changed. CI verification is pending.
+
+### WS-03 coverage note
+- Shared celebration overlay now covers KARDEN, UNO, Teen Patti, Blackjack, Tic Tac Toe, Rock Paper Scissors, Wordle and winning Slots spins.
+- Lucky Spin retains its existing dedicated prize-result modal rather than stacking a second overlay; this is intentional to avoid duplicate result UI.
+- This completes the first shared celebration integration pass across the nine game experiences. Full device-level visual QA, result-state timing checks and accessibility review remain outstanding.
+
+- WS-03 regression refinement: limited UNO's shared full-screen celebration to the grand-champion state. Its existing round-winner card remains the sole round result surface, avoiding two stacked result cards.
+
+
+### WS-06 integration pass — mini-games
+- Added preference-aware sound feedback to Lucky Spin after the server confirms a spin, with the prize/result cue played only after the wheel animation completes.
+- Added reel-stop feedback to Slots and a win cue only when the authoritative spin result has a positive payout.
+- Added guess feedback to Wordle only after the guess RPC succeeds; solved guesses use the success cue.
+- No game rules, wallet logic, RPCs, or database objects changed. Audio remains optional and failures are swallowed by the shared helper.
+- Combined with the previously integrated KARDEN, UNO, Teen Patti, Blackjack, Tic Tac Toe and Rock Paper Scissors paths, shared effects are now wired across all nine game experiences.
+- Remaining WS-06 acceptance work: test audio unlock/preferences on real iOS Safari and installed PWA, check for overlapping effects, decide whether to add an actual music catalogue/player (music volume is currently only persisted), and perform accessibility/reduced-motion review.
+
+
+### WS-06 mobile audio-unlock hardening
+- Added a global, one-time audio unlock listener mounted in the root layout. The first pointer, touch or keyboard interaction creates/resumes the shared Web Audio context while still inside the browser's user-gesture event.
+- This addresses the timing gap where game sounds are triggered only after an asynchronous Supabase RPC resolves, outside the original tap event. The audio context resume is best-effort and never blocks gameplay.
+- `lib/audio.ts` now exposes `unlockKardenAudio()` and safely handles a rejected resume promise.
+- Changed files: `lib/audio.ts`, `components/audio-unlock.tsx`, `app/layout.tsx`.
+- CI and real-device validation are required; this code-level change does not prove iOS Safari/PWA playback until tested on devices.
+
+
+### WS-01 — optimistic chat delivery and retry states
+- Upgraded the shared chat composer with an optimistic pending-message row, explicit Sending/Sent/Not sent status, inline send-error feedback and a Retry action. The draft is retained after failure and cleared only after the send RPC succeeds.
+- Integrated the promise-based send contract into KARDEN room chat, UNO and Teen Patti. Each adapter now propagates RPC errors to the shared composer instead of swallowing them, while retaining the existing game-specific chat RPC and membership enforcement.
+- The composer prevents duplicate submissions while a send is in flight and keeps the mobile-friendly 16px input sizing and existing message bounds.
+- The KARDEN room adapter now treats the post-send room refresh as best-effort: if the send RPC succeeds but refresh fails, the message remains marked sent instead of becoming retryable and risking a duplicate.
+- Commits: shared component `fb4ceca0`, UNO `139f80fa`, Teen Patti `dcf50bef`, KARDEN room `b8d08155`, send-state race guard `3d1530a3`.
+- No database schema, RPC definitions, authorization policies, game rules, main-branch commits or production deployments were changed.
+- Remaining WS-01 work: Blackjack chat adapter/backend availability, reactions and presets parity in the shared UI, independent multi-room isolation/security tests, realtime delivery/reconnect QA, and mobile visual/accessibility testing. These code changes have not yet been validated on real devices; CI is the next verification gate.
+
+
+### WS-03 — Blackjack result duplication refinement
+- The shared full-screen celebration previously repeated the same per-player hand-outcome sentence already rendered in the inline ROUND RESULTS panel.
+- Kept the shared celebration headline and changed its subtitle to direct players to the existing per-seat result tags. The detailed inline result panel and per-seat outcomes remain authoritative; no game logic or settlement code changed.
+- Changed file: `app/games/blackjack/page.tsx`.
+- Commit: `2279cde9`.
+- Visual/device validation remains outstanding; CI is the verification gate for this code-only refinement.
+
+
+### Dependency audit — Tailwind transitive tar advisory
+- CI exposed `tar@7.5.24` through `@tailwindcss/postcss@4.1.11 → @tailwindcss/oxide@4.1.11`, triggering high-severity GHSA-25mm-r35j-6hgm.
+- Upgraded the paired Tailwind packages `tailwindcss` and `@tailwindcss/postcss` to `4.3.5`. Added a lightweight CI diagnostic that prints the resolved `tar` dependency tree.
+- On the resulting V2 run, `npm ls tar --all` returned empty, `npm audit` reported 0 vulnerabilities, and lint, typecheck and production build all passed.
+- Commits: package update `befe1cf9`; CI diagnostic cleanup `ffaf45cd`. Verified run: [GitHub Actions #46751298595](https://github.com/sikkaaryan/karden/actions/runs/46751298595).
+- Follow-up: the repository still has no committed `package-lock.json`, so transitive dependency resolution is not fully reproducible between installs. Do not treat this as a permanent substitute for a lockfile.
+
+
+### KARDEN portrait mobile regression coverage — 2026-12-02
+- Expanded the Playwright room smoke test to cover every player count from 2 through 8 across four portrait viewport profiles: 393×852 (iPhone 16 Pro), 390×844 (compact iPhone), 375×667 (small iPhone) and 430×932 (large phone).
+- Each scenario verifies no horizontal page overflow; all opponent seats remain inside the felt and do not overlap each other or the center stack; the local seat is contained and clear of the center; the hand, action bar and CALL control remain visible; and draw/open-pile actions reach the expected `karden_take_card` RPC source values.
+- The first browser run exposed real layout collisions: the center stack overlapped the local seat at 2–4 players and opponent rows at 5–8 players. Reworked the portrait center into a compact two-column grid, moved 4–5 opponents into a single compact row, and tightened the 6–7-opponent layout on short phones.
+- The mobile harness uses a synthetic local session, a dedicated localhost Supabase URL, mocked RPC responses and blocks non-RPC Supabase traffic. It does not read or mutate live room, player, wallet or database state.
+- Final code verification: [GitHub Actions #46761531864](https://github.com/sikkaaryan/karden/actions/runs/46761531864) — **28/28 mobile layout scenarios passed**, with dependency audit reporting 0 vulnerabilities; lint, typecheck and production build also passed.
+- CI now installs Chromium and runs this matrix after the production build. Failure screenshots are uploaded as a short-retention artifact. The workflow uses current Node 24-compatible checkout/setup-node actions with read-only repository contents permission and a 15-minute job limit.
+- Scope limitation: these are desktop Chromium browser simulations at mobile viewport/touch settings, not tests on physical iPhone Safari or an installed PWA. Real-device, real multiplayer/realtime, audio and accessibility acceptance remain open.
+
+### Wordle probe call-site review — 2026-12-02
+- Reviewed the Wordle client page and confirmed its active RPC calls are snapshot, leaderboard and guess; the page does not call `karden_wordle_probe`.
+- The live probe remains service-role-only. A repository-wide GitHub code-search query returned no indexed match but was marked incomplete, so the repo-wide absence is not treated as fully proven. See the technical audit for the limitation.
+
+
+### WS-01 — prevent false-positive optimistic chat delivery
+- Fixed a delivery-matching edge case in the shared chat composer: a recent earlier message with identical text from the same player could previously make a new pending message disappear before it was delivered.
+- Delivery reconciliation now compares incoming message IDs against the message IDs present when the send began. A matching text only resolves the pending row when it is a newly observed message, rather than any message inside a three-second timestamp window.
+- Corrected the pending row's accessible label so the Sent state is announced as “Message sent”, not “Message sending”.
+- Added an accessible name to the KARDEN table-chat toggle and extended the mocked Chromium smoke test with a same-player/same-text regression case.
+- No RPC, database schema, room membership, game rules, production data or main-branch files were changed.
+- Verified by [GitHub Actions #46769730879](https://github.com/sikkaaryan/karden/actions/runs/46769730879): dependency audit, lint, typecheck, production build and the mobile browser suite all passed. The suite reports **28/28 layout scenarios passed**, including the same-player/same-text chat-delivery regression case. The browser test uses the isolated synthetic session and mocked RPC responses; it does not constitute live multiplayer or physical-device QA.
+
+
+### Reproducible npm dependency lockfile — 2026-12-02
+- Added a committed npm lockfile (lockfileVersion 3), generated from the exact V2 package manifest in a clean Node 22 / npm 10.9.9 CI environment. It contains 423 package entries (223,438 bytes); the direct dependency versions match package.json, and the resolved tree contains no `tar` package.
+- Verified the generated lockfile with `npm ci` before committing it. GitHub Actions run [#46779899067](https://github.com/sikkaaryan/karden/actions/runs/46779899067) passed dependency audit (**0 vulnerabilities**), lint, TypeScript typecheck, production build and the Chromium mobile suite (**28/28** scenarios).
+- The lockfile was committed to V2 as `3434b4f0bac6acf18ff95a46ca7b426598b6808a`.
+- CI now installs exclusively with `npm ci`; the temporary lockfile-bootstrap/artifact/auto-commit steps have been removed, and workflow permissions are back to read-only.
+- No main-branch, database, player-data or production deployment changes were made.
+
+
+### WS-01 — reconcile delayed chat delivery and clear stale errors — 2026-12-02
+- When a send RPC times out after the server has committed, a later room snapshot/realtime echo can prove delivery. The shared composer already reconciled the pending row by new message ID, but left the earlier transport error visible.
+- The composer now clears the stale send-error alert when a newly observed matching message resolves the pending row.
+- Extended the isolated Chromium smoke case to simulate a lost acknowledgement followed by a late room snapshot, then separately exercise a failed send followed by a successful Retry.
+- No chat RPC, membership check, schema, RLS policy, game rule, live database or production data was changed.
+- Verification is pending on the CI run triggered by this commit. The test remains a mocked local Chromium simulation, not live multiplayer/realtime or physical-device QA.
+
+
+### WS-01 — stabilize chat regression assertions — 2026-12-02
+- Inspected failed CI run [#46780593924](https://github.com/sikkaaryan/karden/actions/runs/46780593924). Dependency audit, lint, typecheck and production build passed; the mobile suite reported 27/28 scenarios passed.
+- The sole failure was the shared-chat regression test waiting for exact text “Not sent”. The pending row renders that status beside a nested Retry button, so its parent text content is not an exact text match. The uploaded failure screenshot showed the failed pending row, “Not sent” status, Retry action and error alert rendered; this was a brittle test selector rather than evidence of a layout regression.
+- Replaced the exact-text waits for failed/sent states with the component’s explicit accessible row labels (“Message failed to send” and “Message sent”). The test still separately verifies the error alert clears after a late server echo and that a genuine failure succeeds after Retry.
+- This is a test-harness correction only; no chat behavior, RPC, schema, database, player data or production configuration changed. The corrected selector passed in [V2 CI #46787786595](https://github.com/sikkaaryan/karden/actions/runs/46787786595), including the full 28/28 mobile matrix and the late-delivery/retry chat case.
+
+### WS-01 — shared quick emoji and preset messages — 2026-12-02
+- Added one compact horizontally scrollable quick-chat row to the shared composer: six emoji actions plus “Nice move!”, “Good game!” and “Well played!” presets.
+- KARDEN routes emoji actions through its existing membership-checked karden_send_message RPC with p_kind reaction. UNO and Teen Patti use their existing membership-checked chat-send RPCs and store the emoji as a normal bounded message; no new backend contract or database migration is introduced.
+- Removed KARDEN’s duplicate reaction row so the shared composer owns the quick actions. All quick sends reuse the same pending/sent/failed state, retry handling, disabled state and accessible status announcements as typed messages.
+- Extended the isolated Chromium smoke case to assert the KARDEN reaction and preset RPC payloads. Verified in [V2 CI #46787786595](https://github.com/sikkaaryan/karden/actions/runs/46787786595): dependency audit (0 vulnerabilities), lint, typecheck, production build and all 28/28 mobile scenarios passed. The first 2-player iPhone 16 Pro scenario also exercises late-delivery reconciliation, retry, quick emoji reaction payload and quick preset text payload. UNO/Teen Patti inherit the shared component, but have not yet had separate end-to-end browser scenarios.
+- No database, RPC definition, RLS, membership policy, game rules, player data, main branch or production deployment was changed.
+
+### WS-01 — scope the chat alert regression assertion — 2026-12-02
+- The follow-up CI run [#46787330397](https://github.com/sikkaaryan/karden/actions/runs/46787330397) passed dependency audit, lint, typecheck and build; 27/28 mobile scenarios passed. The chat case failed because the unscoped Playwright role query found two alert-role elements (2 rather than the single in-room chat error expected by the assertion).
+- Inspected the uploaded screenshot: the in-room failed-send status and error text were rendered; the failing assertion was counting outside the KARDEN room as well. Scoped both alert-count checks to the room root so the test verifies only the shared-chat error alert.
+- This is a test selector correction, not an application behavior fix. The corrected late-delivery/retry assertions subsequently passed in [#46787786595](https://github.com/sikkaaryan/karden/actions/runs/46787786595); the extended reaction-retry assertions passed in [#46788311505](https://github.com/sikkaaryan/karden/actions/runs/46788311505).
+
+### WS-01 — preserve reaction type on Retry and avoid duplicate errors — 2026-12-02
+- Fixed a retry edge case: a failed quick reaction previously retried through the default text-send path. Retry now reuses the pending message kind, so KARDEN reactions remain reactions.
+- Removed the KARDEN room adapter's duplicate parent-level error for reaction failures. The shared composer owns the single inline error/retry state for both text and reaction sends.
+- Extended the isolated browser test to force the first quick-reaction send to fail, verify exactly one in-room alert, retry it, and assert both RPC attempts carry p_kind reaction.
+- Verified by [V2 CI #46788311505](https://github.com/sikkaaryan/karden/actions/runs/46788311505): dependency audit reported 0 vulnerabilities, lint, typecheck and production build passed, and the full mobile suite passed 28/28. The 2-player iPhone 16 Pro simulation also proved the failed reaction's Retry preserved p_kind reaction on both RPC attempts and showed only one in-room error. This remains a mocked Chromium/local-session test, not live multiplayer or physical-device validation.
+
+### WS-01 — reconcile in-flight chat delivery before RPC timeout — 2026-12-02
+- Added a synchronous send lock to prevent rapid taps from starting duplicate chat/reaction RPCs before React has rendered the disabled state.
+- Delivery reconciliation now checks the latest room-message snapshot if the original send RPC rejects. If a newly observed matching message already proves delivery, the late rejection cannot restore a stale failed state or error alert.
+- Pending IDs now include a monotonic per-component sequence so two sends started within the same millisecond cannot collide.
+- Extended the isolated Chromium test to hold a mocked chat RPC open, inject an authoritative room echo while it is pending, then reject the RPC and assert that the confirmed message remains delivered with no error.
+- Changed files: `components/shared-chat.tsx`, `scripts/mobile-layout-test.mjs`.
+- CI verification is pending. The scenario uses a synthetic room and mocked RPCs; it is not live multiplayer/realtime or physical-device testing.
+- No RPC contract, schema, RLS policy, migration, player data, main branch or production deployment was changed.
+
+
+## Six-workstream implementation roll-up — 2026-12-02
+
+This roll-up distinguishes implementation already present in V2 from workstream completion. A partial integration is not marked done merely because a shared foundation exists.
+
+| Workstream | Implemented in V2 | Still required before done | Status |
+|---|---|---|---|
+| WS-01 Shared multiplayer chat | Shared composer, KARDEN/UNO/Teen Patti adapters, optimistic delivery/retry, quick emoji/presets, duplicate-send and late-ack race guards | Backend-safe integration for Blackjack/Tic Tac Toe/RPS; independent room-isolation/security and realtime/reconnect tests; separate game-specific browser coverage and iOS QA | Partial |
+| WS-02 Cross-game friend invitations | Existing KARDEN invite flow is the reference implementation | Shared invite contract and UI; recipient accept/decline/expiry; duplicate/capacity/closed-room protections; adapters for Blackjack, Teen Patti, UNO, Tic Tac Toe and RPS; authorization tests. Backend work is gated on migration reconciliation | Not complete |
+| WS-03 Shared animation/celebration | Shared celebration component integrated into KARDEN, UNO, Teen Patti, Blackjack, Tic Tac Toe, RPS, Wordle and winning Slots results; Lucky Spin retains its dedicated prize modal | Visual/timing QA across all nine experiences; no-layout-shift/input-blocking checks; reduced-motion and duplicate-result checks | Integration pass; QA open |
+| WS-04 Avatar/profile | Shared avatar rendering; 12 built-in options; client upload validation aligned to 2 MB bucket limit; new avatar value added through mirrored additive migration | Verify persistence and consistent rendering in profile/lobby/chat/seats/scoreboards/invites; test upload MIME/size/path enforcement and fallback; real-device QA | Partial |
+| WS-05 Animated visual identity | Lobby artwork tiles and first motion-safe entrance/hover slice; global emerald/gold motion primitives and reduced-motion CSS | Finish common tokens and per-game visual polish; inspect all nine screens for consistent art direction, portrait fit, overflow and reduced-motion behaviour | Partial |
+| WS-06 Unified audio | Shared Web Audio helper/preferences, lobby controls, gesture unlock, and effects wired across all nine games | Verify mute/volume/persistence and no duplicate overlap; test iOS Safari/installed PWA unlock; music preference currently has no playback catalogue/player; accessibility QA | Partial |
+
+### Execution and release order
+1. Continue frontend-only work that does not require database schema changes (shared invite presentation/contracts, avatar consistency, visual/audio QA harnesses).
+2. Keep cross-game invite/chat backend mutations blocked until the live-vs-repository migration history is reconciled and authorization design is reviewed. Recover the authoritative missing migration SQL/schema backup first; do not invent migrations.
+3. Complete the six workstreams game-by-game, recording changed paths and test evidence for each integration.
+4. Run independent QA across all nine experiences, including physical iPhone Safari/PWA and real multiplayer/realtime tests. Mocked Chromium tests are not substitutes.
+5. Keep all commits on V2. No main merge, production deployment, or production database migration without explicit approval.
+
+### CI checkpoint review
+- Inspected GitHub Actions runs #46795574748, #46795557738 and #46795537100. Each verify job completed successfully, including dependency install, audit, lint, typecheck, production build and Chromium mobile test step.
+- The latest documented in-flight-delivery race scenario has a successful browser-run result in #46795574748; this is still a synthetic/mocked browser test, not live multiplayer or physical-device verification.
+- The workflow-run lookup is scoped to pull-request runs and returned no additional runs for the documented commit; this does not establish that no other branch runs exist.
