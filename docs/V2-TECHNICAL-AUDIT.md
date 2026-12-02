@@ -332,3 +332,17 @@ Read-only Supabase advisor snapshot for project osqnoflarmkgwbrxtvwi:
 
 ### Wordle probe advisor interpretation
 - The probe's EXECUTE grant remains restricted to postgres and service_role; anon/authenticated are not granted execution. The advisor's remaining mutable-search-path warning is therefore an unnecessary exposed-function configuration issue, not evidence that the browser can execute it. Correcting its function configuration requires a reviewed additive migration after the migration gate reopens.
+
+## Read-only migration history comparison — 2026-12-02
+
+A fresh read-only comparison was performed against Supabase project `osqnoflarmkgwbrxtvwi` and the V2 repository tree:
+
+- Live `supabase_migrations.schema_migrations`: **114 entries**.
+- Repository `supabase/migrations`: **64 SQL files**, representing **62 unique filename version prefixes**.
+- **80 live version prefixes** have no same-version filename in the repository.
+- **32 repository migration filenames** have no same-version entry in live history.
+- Duplicate repository version prefixes: `20261130150000` and `20261130170000`.
+
+This is a filename/version comparison, not proof that the corresponding SQL changes are absent or present in the live schema. Several historical migrations may have been rebased, consolidated into a baseline, or applied under different version identifiers. The duplicate prefixes also prevent treating the repository directory as a clean, directly replayable migration sequence. No migration was applied and no database object was changed during this check.
+
+**Gate remains closed:** do not add chat tables/RPCs for Blackjack, Tic Tac Toe or Rock Paper Scissors, and do not apply other DDL, until a per-version reconciliation manifest is produced. The next step is to inventory each live version against Git history and current table/function definitions, classify exact/renamed/squashed/missing changes, then establish one canonical baseline and a forward-only migration sequence. This must be reviewed before any DDL is applied.

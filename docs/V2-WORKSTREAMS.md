@@ -598,3 +598,9 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - CI #592 caught a declaration-order issue in the new reconnect hook integration: Tic Tac Toe's `resumeRoom` callback was placed before its `refresh` callback, triggering TS2448/TS2454. Moved the hook callback and invocation immediately after `refresh`; no runtime behavior changed.
 - Lint passed in #592; typecheck failed before build/browser steps, so no browser verification is claimed for that commit. The correction is committed on V2 and a fresh CI run is pending.
 - Previous runs #590 and #591 passed the manual room-code normalization checks and nine-tile motion checks respectively. Reconnect implementation still awaits its new CI verification.
+
+### WS-01 / DB gate — migration history reconciliation required — 2026-12-02
+- Read-only live migration history now reports 114 entries versus 64 repository migration files (62 unique version prefixes); 80 live prefixes do not match a repository filename, 32 repository filenames are absent from live history, and two repository version prefixes are duplicated. This is a version-name comparison only, not a SQL-content equivalence proof.
+- Cross-game chat for Blackjack, Tic Tac Toe and Rock Paper Scissors remains blocked because their live room schemas currently expose no game-specific chat RPC/table contract. Do not invent client RPCs or add DDL until migration history is reconciled and a canonical baseline/forward-only sequence is agreed.
+- Exact next step: generate a per-version manifest using live history, repository file hashes and Git history; inspect live table/function definitions for the affected games; classify renamed, squashed, missing and unapplied changes; then review the proposed baseline before any database migration.
+- This run used read-only catalog queries only. No Supabase schema, data, migration history, main branch or production deployment was changed by this work.
