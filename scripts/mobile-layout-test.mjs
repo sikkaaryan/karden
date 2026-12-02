@@ -54,6 +54,7 @@ try {
       };
       const page = await browser.newPage({ viewport, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
       const rpcCalls = [];
+      const chatAttempts = new Map();
       page.setDefaultTimeout(10000);
       page.setDefaultNavigationTimeout(15000);
       let layoutSnapshot = null;
@@ -87,7 +88,22 @@ try {
         if (url.endsWith("/karden_room_snapshot")) {
           return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(room) });
         }
-        rpcCalls.push({ name: url.split("/").pop(), payload: route.request().postDataJSON?.() ?? {} });
+        const name = url.split("/").pop();
+        const payload = route.request().postDataJSON?.() ?? {};
+        rpcCalls.push({ name, payload });
+        if (name === "karden_send_message") {
+          const body = payload.p_body ?? "";
+          const attempts = (chatAttempts.get(body) ?? 0) + 1;
+          chatAttempts.set(body, attempts);
+          // Simulate a lost acknowledgement after commit, then a normal retry failure.
+          if (body === "gg" || (body === "retry-me" && attempts === 1)) {
+            return route.fulfill({
+              status: 500,
+              contentType: "application/json",
+              body: JSON.stringify({ message: "Simulated transport timeout" }),
+            });
+          }
+        }
         return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
       });
 
@@ -162,18 +178,37 @@ try {
         
         if (playerCount === 2 && viewport.name === "iPhone 16 Pro") {
           await page.locator('button[aria-label="Open table chat"]').click();
-          await page.locator('input[aria-label="Table chat message"]').fill("gg");
+          const chatInput = page.locator('input[aria-label="Table chat message"]');
+          await chatInput.fill("gg");
           await page.locator('button[aria-label="Send chat message"]').click();
+          await page.getByText("Not sent", { exact: true }).waitFor();
+          assert.equal(await page.getByRole("alert").count(), 1, "failed send should expose its error");
+
+          // The server committed the message, but the RPC acknowledgement was lost.
+          // A later room snapshot must reconcile the pending row and clear the stale error.
+          room.messages.push({
+            id: "late-echo",
+            playerId: me,
+            name: "You",
+            body: "gg",
+            createdAt: new Date().toISOString(),
+            kind: "text",
+          });
+          await page.locator('button[aria-label="Draw a card from the deck"]').click();
+          await page.locator('[aria-label="Message failed to send"]').waitFor({ state: "detached" });
+          assert.equal(await page.getByRole("alert").count(), 0, "late delivery must clear the stale send error");
+          assert.equal(await page.getByText("gg", { exact: true }).count(), 2, "the late server echo should replace the pending row");
+
+          // A genuine failure remains retryable; retrying the same draft can then succeed.
+          await chatInput.fill("retry-me");
+          await page.locator('button[aria-label="Send chat message"]').click();
+          await page.getByText("Not sent", { exact: true }).waitFor();
+          await page.getByRole("button", { name: /Retry/ }).click();
           await page.getByText("Sent", { exact: true }).waitFor();
-          assert.equal(
-            await page.getByText("gg", { exact: true }).count(),
-            2,
-            "a recent identical message must not hide the new optimistic chat row",
-          );
           assert.equal(
             await page.locator('[aria-label="Message sent"]').count(),
             1,
-            "the pending row must expose its delivered status accessibly",
+            "a successful retry must expose its delivered status accessibly",
           );
         }
 

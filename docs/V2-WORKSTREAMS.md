@@ -248,3 +248,11 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 - The lockfile was committed to V2 as `3434b4f0bac6acf18ff95a46ca7b426598b6808a`.
 - CI now installs exclusively with `npm ci`; the temporary lockfile-bootstrap/artifact/auto-commit steps have been removed, and workflow permissions are back to read-only.
 - No main-branch, database, player-data or production deployment changes were made.
+
+
+### WS-01 — reconcile delayed chat delivery and clear stale errors — 2026-12-02
+- When a send RPC times out after the server has committed, a later room snapshot/realtime echo can prove delivery. The shared composer already reconciled the pending row by new message ID, but left the earlier transport error visible.
+- The composer now clears the stale send-error alert when a newly observed matching message resolves the pending row.
+- Extended the isolated Chromium smoke case to simulate a lost acknowledgement followed by a late room snapshot, then separately exercise a failed send followed by a successful Retry.
+- No chat RPC, membership check, schema, RLS policy, game rule, live database or production data was changed.
+- Verification is pending on the CI run triggered by this commit. The test remains a mocked local Chromium simulation, not live multiplayer/realtime or physical-device QA.

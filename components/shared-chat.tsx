@@ -50,7 +50,11 @@ export function SharedChat({
   const [pending, setPending] = useState<PendingMessage | null>(null);
 
   useEffect(() => {
-    if (isPendingDelivered(pending, messages)) setPending(null);
+    if (isPendingDelivered(pending, messages)) {
+      setPending(null);
+      // A late realtime/snapshot echo is authoritative even if the original RPC timed out.
+      setSendError("");
+    }
   }, [messages, pending]);
 
   async function sendMessage(body: string) {
