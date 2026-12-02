@@ -544,3 +544,9 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Changed file: `scripts/mobile-layout-test.mjs`. This adds ten mocked browser scenarios (five accepted joins and five rejected joins). No application runtime code, RPC, schema, migration or production data was changed.
 - The tests mock Supabase auth, profile, join RPCs and room snapshots. They verify client behavior when the backend accepts or rejects a join; they do not prove that the live database correctly enforces room capacity, closure, membership, expiry, or authorization. Those require backend contract/security tests and real multiplayer QA.
 - CI for this new test slice is pending; no pass is claimed until its browser job completes. All work remains on V2. Main, production deployment and production database remain untouched.
+
+### WS-02 — invite join regression harness hardening — 2026-12-02
+- Follow-up inspection of the new invite-join test implementation caught two harness issues before relying on its CI result: the prefill readiness callback needed to destructure the expected code, and successful joins needed to await the game snapshot response explicitly rather than infer readiness from the lobby transition alone.
+- Corrected the readiness callback and made each success case await a successful game-specific snapshot response before asserting the lobby has transitioned. This is test-only hardening; no runtime application code changed.
+- Commits: `f43944c392ff1d73b02452b0a9cc0d8ff41acadb` (initial ten scenarios); `23cdb80b597da65d2d1b2646fdd16311a530fa35` (readiness/snapshot wait correction).
+- CI is triggered by the latest V2 commit; no browser pass is claimed until the latest run completes.
