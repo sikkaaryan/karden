@@ -271,6 +271,115 @@ try {
       }
     }
   }
+  // Shared audio settings: no autoplay before a gesture, opt-in ambient playback,
+  // independent volume control, clean shutdown, and persisted master mute.
+  const audioPage = await browser.newPage({ viewport: viewports[0], deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  audioPage.setDefaultTimeout(10000);
+  await audioPage.addInitScript(({ storageKey }) => {
+    localStorage.setItem(storageKey, JSON.stringify({
+      access_token: "playwright-access-token",
+      token_type: "bearer",
+      expires_in: 3600,
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+      refresh_token: "playwright-refresh-token",
+      user: {
+        id: "00000000-0000-4000-8000-000000000001",
+        aud: "authenticated",
+        role: "authenticated",
+        email: "audio-test@example.com",
+        app_metadata: { provider: "anonymous", providers: ["anonymous"] },
+        user_metadata: {},
+        created_at: new Date().toISOString(),
+      },
+    }));
+
+    window.__audioProbe = { contexts: 0, resumed: 0, started: 0, stopped: 0 };
+    class FakeAudioParam {
+      value = 0;
+      setValueAtTime(value) { this.value = value; }
+      exponentialRampToValueAtTime(value) { this.value = value; }
+      setTargetAtTime(value) { this.value = value; }
+      cancelScheduledValues() {}
+    }
+    class FakeAudioNode {
+      gain = new FakeAudioParam();
+      frequency = new FakeAudioParam();
+      type = "sine";
+      connect() { return this; }
+      disconnect() {}
+      start() { window.__audioProbe.started += 1; }
+      stop() { window.__audioProbe.stopped += 1; }
+    }
+    class FakeAudioContext {
+      state = "suspended";
+      currentTime = 1;
+      destination = new FakeAudioNode();
+      constructor() { window.__audioProbe.contexts += 1; }
+      resume() {
+        this.state = "running";
+        window.__audioProbe.resumed += 1;
+        return Promise.resolve();
+      }
+      createOscillator() { return new FakeAudioNode(); }
+      createGain() { return new FakeAudioNode(); }
+      createBiquadFilter() { return new FakeAudioNode(); }
+    }
+    Object.defineProperty(window, "AudioContext", { configurable: true, value: FakeAudioContext });
+  }, { storageKey });
+
+  await audioPage.route(`${supabaseOrigin}/**`, async route => {
+    if (route.request().url().includes("/rest/v1/rpc/")) {
+      return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+    }
+    return route.abort();
+  });
+
+  try {
+    await audioPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/`, { waitUntil: "domcontentloaded" });
+    await audioPage.getByRole("button", { name: "Audio settings" }).waitFor({ state: "visible" });
+    assert.deepEqual(
+      await audioPage.evaluate(() => window.__audioProbe),
+      { contexts: 0, resumed: 0, started: 0, stopped: 0 },
+      "audio must not create or play before the first user gesture",
+    );
+
+    await audioPage.getByRole("button", { name: "Audio settings" }).click();
+    await audioPage.getByRole("button", { name: "Enable ambient music" }).click();
+    await audioPage.waitForFunction(() => window.__audioProbe.started === 3);
+    assert.equal(
+      await audioPage.evaluate(() => JSON.parse(localStorage.getItem("karden-audio-preferences")).ambientMusic),
+      true,
+      "ambient music opt-in must persist",
+    );
+
+    await audioPage.locator('input[aria-label="Music volume"]').evaluate(element => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+      setter.call(element, "0.35");
+      element.dispatchEvent(new Event("input", { bubbles: true }));
+      element.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await audioPage.waitForFunction(() =>
+      JSON.parse(localStorage.getItem("karden-audio-preferences")).musicVolume === 0.35
+    );
+
+    await audioPage.getByRole("button", { name: "Disable ambient music" }).click();
+    await audioPage.waitForFunction(() => window.__audioProbe.stopped === 3, { timeout: 3000 });
+    await audioPage.getByRole("button", { name: "Mute all game audio" }).click();
+    assert.equal(
+      await audioPage.evaluate(() => JSON.parse(localStorage.getItem("karden-audio-preferences")).enabled),
+      false,
+      "master mute must persist independently of the ambient music toggle",
+    );
+    passed++;
+    console.log("PASS shared audio · gesture unlock, opt-in ambient, volume, stop and persisted mute");
+  } catch (error) {
+    failures++;
+    console.error(`FAIL shared audio: ${error.message}`);
+    await audioPage.screenshot({ path: "/tmp/karden-audio-failure.png", fullPage: true }).catch(() => {});
+  } finally {
+    await audioPage.close();
+  }
+
 } finally {
   await browser.close();
 }
