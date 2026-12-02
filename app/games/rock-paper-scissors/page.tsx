@@ -41,6 +41,7 @@ export default function RockPaperScissorsPage(){
   const {data,error}=await supabase().rpc("karden_game5_snapshot",{p_code:code});
   if(error)throw error;setMatch(data as Match);
  },[]);
+ useEffect(()=>{const params=new URLSearchParams(window.location.search);const room=params.get("room");if(params.get("joined")==="1"&&room){void refresh(normalizeGameRoomCode(room)).catch(e=>setError(e instanceof Error?e.message:"Could not open the invited match."));}},[refresh]);
  const resumeRoom=useCallback(()=>{if(match?.code)void refresh(match.code).catch(e=>setError(e.message));},[match?.code,refresh]);
   useRoomResume(resumeRoom,!!match?.code);
   useEffect(()=>{let live=true;void(async()=>{try{const user=await ensureGuest();if(!live)return;setUid(user.id);
