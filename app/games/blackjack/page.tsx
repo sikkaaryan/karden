@@ -21,6 +21,7 @@ export default function BlackjackPage(){
  const chatScope=uid&&snapshot?.id?uid+":"+snapshot.id:"";const visibleChatMessages=chatMessagesScope===chatScope?chatMessages:[];const visibleChatDraft=chatDraftScope===chatScope?chatDraft:"";const visibleChatError=chatErrorScope===chatScope?chatError:"";
  const channelRef=useRef<ReturnType<ReturnType<typeof supabase>["channel"]>|null>(null);
  const refresh=useCallback(async(c:string)=>{const {data,error}=await supabase().rpc("blackjack_snapshot",{p_code:c});if(error)throw error;setSnapshot(data as Snapshot);setWallet(Number((data as Snapshot).balance));},[]);
+ useEffect(()=>{const params=new URLSearchParams(window.location.search);const room=params.get("room");if(params.get("joined")==="1"&&room){const code=normalizeGameRoomCode(room);void refresh(code).then(()=>setPhase("table")).catch(e=>setError(e instanceof Error?e.message:"Could not open the invited Blackjack table."));}},[refresh]);
  const resumeRoom=useCallback(()=>{if(snapshot?.code)void refresh(snapshot.code).catch(e=>setError(e.message));},[snapshot?.code,refresh]);
   useRoomResume(resumeRoom,!!snapshot?.code);
   useEffect(()=>{const room=new URLSearchParams(window.location.search).get("room");if(room)setJoinCode(normalizeGameRoomCode(room));},[]);
