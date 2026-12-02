@@ -27,6 +27,7 @@ const playerCounts = [2, 3, 4, 5, 6, 7, 8];
 const browser = await chromium.launch({ headless: true });
 let failures = 0;
 let passed = 0;
+let audioPassed = 0;
 
 try {
   for (const viewport of viewports) {
@@ -370,7 +371,7 @@ try {
       false,
       "master mute must persist independently of the ambient music toggle",
     );
-    passed++;
+    audioPassed++;
     console.log("PASS shared audio · gesture unlock, opt-in ambient, volume, stop and persisted mute");
   } catch (error) {
     failures++;
@@ -384,5 +385,5 @@ try {
   await browser.close();
 }
 
-console.log(`Mobile layout checks: ${passed} passed, ${failures} failed across ${playerCounts.length} player counts and ${viewports.length} phone viewports.`);
+console.log(`Mobile layout checks: ${passed} passed across ${playerCounts.length} player counts and ${viewports.length} phone viewports. Shared audio regression checks: ${audioPassed} passed.`);
 if (failures) process.exit(1);
