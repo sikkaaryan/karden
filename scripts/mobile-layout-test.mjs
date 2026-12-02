@@ -29,6 +29,7 @@ let failures = 0;
 let passed = 0;
 let audioPassed = 0;
 let avatarPassed = 0;
+let celebrationPassed = 0;
 
 try {
   for (const viewport of viewports) {
@@ -268,6 +269,44 @@ try {
           await page.locator('[aria-label="Message sent"]').filter({ hasText: "Nice move!" }).waitFor({ state: "visible" });
           assert.ok(rpcCalls.some(call => call.name === "karden_send_message" && call.payload.p_body === "Nice move!" && call.payload.p_kind === "text"),
             "quick preset should use the normal text-message RPC contract");
+
+          // Shared match-finish celebration must announce politely, never block controls,
+          // and fully honor the OS reduced-motion preference.
+          room.status = "finished";
+          await page.emulateMedia({ reducedMotion: "reduce" });
+          await page.reload({ waitUntil: "domcontentloaded" });
+          const celebration = page.locator(".karden-celebration");
+          await celebration.waitFor({ state: "visible" });
+          assert.equal(await celebration.getAttribute("aria-live"), "polite",
+            "the match-finish overlay should announce its result politely");
+          assert.equal(await celebration.locator('[role="status"]').count(), 1,
+            "the result should expose a single status region");
+          const celebrationStyles = await page.evaluate(() => {
+            const overlay = document.querySelector(".karden-celebration");
+            const card = document.querySelector(".karden-celebration__card");
+            const confetti = document.querySelector(".karden-celebration__confetti i");
+            return {
+              pointerEvents: getComputedStyle(overlay).pointerEvents,
+              overlayAnimation: getComputedStyle(overlay).animationName,
+              cardAnimation: getComputedStyle(card).animationName,
+              confettiAnimation: getComputedStyle(confetti).animationName,
+              scrollWidth: document.documentElement.scrollWidth,
+              clientWidth: document.documentElement.clientWidth,
+            };
+          });
+          assert.equal(celebrationStyles.pointerEvents, "none",
+            "the celebration overlay must not intercept game controls");
+          assert.equal(celebrationStyles.overlayAnimation, "none",
+            "reduced motion must disable the celebration overlay animation");
+          assert.equal(celebrationStyles.cardAnimation, "none",
+            "reduced motion must disable the celebration card animation");
+          assert.equal(celebrationStyles.confettiAnimation, "none",
+            "reduced motion must disable confetti animation");
+          assert.equal(celebrationStyles.scrollWidth, celebrationStyles.clientWidth,
+            "the celebration overlay must not introduce horizontal overflow");
+          await page.getByRole("button", { name: "Rematch · Play again" }).click({ trial: true });
+          celebrationPassed++;
+          console.log("PASS shared celebration · polite status, non-blocking overlay, reduced motion and no overflow");
         }
 
         passed++;
@@ -515,5 +554,5 @@ try {
   await browser.close();
 }
 
-console.log(`Mobile layout checks: ${passed} passed across ${playerCounts.length} player counts and ${viewports.length} phone viewports. Shared audio regression checks: ${audioPassed} passed. Avatar upload validation checks: ${avatarPassed} passed.`);
+console.log(`Mobile layout checks: ${passed} passed across ${playerCounts.length} player counts and ${viewports.length} phone viewports. Shared audio regression checks: ${audioPassed} passed. Avatar upload validation checks: ${avatarPassed} passed. Shared celebration checks: ${celebrationPassed} passed.`);
 if (failures) process.exit(1);
