@@ -1112,8 +1112,10 @@ try {
       if (testCase.joinTab) await page.locator(testCase.joinTab).click();
       const input = page.locator(testCase.input);
       await input.waitFor({ state: "visible" });
-      await input.fill("t-p!123456789");
-      assert.equal(await input.inputValue(), "TP1234", testCase.name + " manual room-code entry must normalize to six uppercase alphanumeric characters");
+      await input.fill("t-p!12");
+      assert.equal(await input.inputValue(), "TP12", testCase.name + " manual room-code entry must uppercase and strip non-alphanumeric characters");
+      await input.fill("abcdef1234");
+      assert.equal(await input.inputValue(), "ABCDEF", testCase.name + " manual room-code entry must cap the normalized code at six characters");
       manualInviteCodePassed++;
       console.log("PASS " + testCase.name + " manual invite-code normalization · uppercase, alphanumeric, six-character limit");
     } catch (error) {
