@@ -353,3 +353,5 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Latest prior V2 workflow run #526 (`57f7d885`) completed successfully, including dependency audit, lint, typecheck, production build, Chromium install, and mobile layout test step.
 - Earlier ambient-audio smoke-test runs #522–#525 failed during iterative test setup; the subsequent UI stacking fix and latest #526 green run supersede those failures for the current baseline. Audio hardware output and iOS Safari/PWA playback remain unverified.
 - No pending V2 workflow run was reported at checkpoint review. All subsequent work remains scoped to V2; main and production deployment/database remain untouched.
+
+- CI correction: the first avatar integration run caught a missing `CharacterAvatar` import (lint error). Added the missing import in commit `27428073f716bea53d81fd1de150cc8ee98aed6e`; the new run is the authoritative verification for the corrected source. The earlier failure is retained in the history rather than hidden.
