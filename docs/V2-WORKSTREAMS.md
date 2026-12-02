@@ -593,3 +593,8 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Expanded the five-game mocked join suite: background polling intervals are disabled in those scenarios, then an `online` event is dispatched after a successful join. Each game must issue a fresh snapshot RPC and receive the mocked room state. This verifies client resume wiring, not real network reconnection or server heartbeat semantics.
 - Existing server heartbeat coverage remains for KARDEN, Blackjack and Teen Patti. UNO, Tic Tac Toe and Rock Paper Scissors still rely on snapshot polling plus client resume refresh; no new heartbeat RPC or database change was added.
 - CI for the implementation and new reconnect regression is pending. No game rules, database schema, migrations, main branch or production deployment changed.
+
+### WS-10 — Tic Tac Toe resume hook typecheck correction — 2026-12-02
+- CI #592 caught a declaration-order issue in the new reconnect hook integration: Tic Tac Toe's `resumeRoom` callback was placed before its `refresh` callback, triggering TS2448/TS2454. Moved the hook callback and invocation immediately after `refresh`; no runtime behavior changed.
+- Lint passed in #592; typecheck failed before build/browser steps, so no browser verification is claimed for that commit. The correction is committed on V2 and a fresh CI run is pending.
+- Previous runs #590 and #591 passed the manual room-code normalization checks and nine-tile motion checks respectively. Reconnect implementation still awaits its new CI verification.
