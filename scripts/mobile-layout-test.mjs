@@ -1411,6 +1411,152 @@ try {
   }
   await runGameInviteShareScenario(crossGameInviteCases.find(testCase => testCase.name === "Teen Patti"), "clipboard");
 
+
+  // Exercise the real join buttons after following game-specific invite URLs.
+  // Success and backend rejection are mocked; no live room is joined or mutated.
+  let inviteJoinPassed = 0;
+  const rpsInviteJoinSnapshot = {
+    id: "rps-invite-join-test", code: "RPS123", hostId: gameUserId,
+    player1Name: "Host", player2Id: gameUserId, player2Name: "Finish Tester",
+    status: "waiting", roundNumber: 1, player1Score: 0, player2Score: 0,
+    myChoice: null, opponentLocked: false, opponentChoice: null,
+    player1Choice: null, player2Choice: null, roundDeadline: null,
+    roundWinner: null, roundResult: null, winnerId: null, rematchVotes: [],
+    myId: gameUserId,
+  };
+  const inviteJoinCases = [
+    {
+      name: "Blackjack", path: "/games/blackjack", code: "BJTEST",
+      input: ".bj-join input.field", profile: ".bj-lobby-panel input.field",
+      join: ".bj-outline-button", error: ".bj-error",
+      joinRpc: "blackjack_join_table", snapshotRpc: "blackjack_snapshot",
+      snapshot: blackjackSnapshot,
+    },
+    {
+      name: "Teen Patti", path: "/games/teen-patti", code: "TPTEST",
+      input: ".tp-create-code", profile: ".tp-create-name:not(.tp-create-code)",
+      join: ".tp-create-submit", error: ".tp-error",
+      joinRpc: "teen_patti_join", snapshotRpc: "teen_patti_snapshot",
+      snapshot: teenPattiSnapshot,
+    },
+    {
+      name: "UNO", path: "/games/uno", code: "UNOTEST",
+      input: 'input[placeholder="ROOM CODE"]', profile: ".uno-profile-name strong",
+      join: ".uno-entry .uno-primary", error: ".uno-error",
+      joinRpc: "uno_join_room", snapshotRpc: "uno_snapshot",
+      snapshot: unoInviteSnapshot,
+    },
+    {
+      name: "Tic Tac Toe", path: "/games/tic-tac-toe", code: "TTTEST",
+      input: 'input[aria-label="Match code"]', profile: "#ttt-name",
+      join: ".ttt-join-row button", error: ".ttt-error",
+      joinRpc: "karden_game3_join", snapshotRpc: "karden_game3_snapshot",
+      snapshot: inviteTttSnapshot,
+    },
+    {
+      name: "Rock Paper Scissors", path: "/games/rock-paper-scissors", code: "RPS123",
+      input: 'input[aria-label="Room code"]', profile: "#rps-name",
+      join: ".rps-join button", error: ".rps-error",
+      joinRpc: "karden_game5_join", snapshotRpc: "karden_game5_snapshot",
+      snapshot: rpsInviteJoinSnapshot,
+    },
+  ];
+
+  async function runInviteJoinScenario(testCase, shouldSucceed) {
+    const page = await createInviteTestPage();
+    const requested = [];
+    const code = shouldSucceed ? testCase.code : "BAD999";
+    const rpcCode = shouldSucceed ? testCase.code : "BAD999";
+    try {
+      await page.route(gameOrigin + "/**", async route => {
+        const url = route.request().url();
+        if (url.includes("/auth/v1/user")) {
+          return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameUser) });
+        }
+        if (!url.includes("/rest/v1/rpc/")) return route.abort();
+        const name = url.split("/").pop();
+        if (name === "karden_my_profile") {
+          return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameProfile) });
+        }
+        if (name === "blackjack_wallet") {
+          return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ balance: 200000 }) });
+        }
+        if (name === "teen_patti_chat_list" || name === "uno_chat_list" || name === "karden_room_invites") {
+          return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+        }
+        if (name === testCase.joinRpc) {
+          const payload = route.request().postDataJSON?.() ?? {};
+          requested.push({ name, payload });
+          if (!shouldSucceed) {
+            return route.fulfill({
+              status: 400, contentType: "application/json",
+              body: JSON.stringify({ message: "Room is unavailable, full, or closed." }),
+            });
+          }
+          return route.fulfill({
+            status: 200, contentType: "application/json",
+            body: JSON.stringify({ code: rpcCode }),
+          });
+        }
+        if (name === testCase.snapshotRpc) {
+          requested.push({ name, payload: route.request().postDataJSON?.() ?? {} });
+          return route.fulfill({
+            status: 200, contentType: "application/json",
+            body: JSON.stringify({ ...testCase.snapshot, code: rpcCode }),
+          });
+        }
+        return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+      });
+
+      await page.goto((process.env.BASE_URL ?? "http://127.0.0.1:3000") + testCase.path + "?room=" + code, { waitUntil: "domcontentloaded" });
+      await page.waitForFunction(({ inputSelector, profileSelector }) => {
+        const input = document.querySelector(inputSelector);
+        const profile = document.querySelector(profileSelector);
+        const profileReady = !!profile && (
+          ("value" in profile && profile.value === "Finish Tester") ||
+          profile.textContent?.trim() === "Finish Tester"
+        );
+        return !!input && "value" in input && input.value === codeForPage && profileReady;
+      }, { inputSelector: testCase.input, profileSelector: testCase.profile, codeForPage: code }, { timeout: 10000 });
+
+      const joinButton = page.locator(testCase.join);
+      await joinButton.waitFor({ state: "visible" });
+      assert.equal(await page.locator(testCase.input).inputValue(), code, testCase.name + " invite code should be prefilled");
+      assert.equal(await joinButton.isEnabled(), true, testCase.name + " join action should be enabled");
+      const joinResponse = page.waitForResponse(response => response.url().includes("/rest/v1/rpc/" + testCase.joinRpc), { timeout: 10000 });
+      await joinButton.click();
+      const response = await joinResponse;
+      if (shouldSucceed) {
+        assert.equal(response.status(), 200, testCase.name + " join RPC should succeed");
+        const joinCall = requested.find(call => call.name === testCase.joinRpc);
+        assert.equal(joinCall?.payload.p_code, testCase.code, testCase.name + " must send the invite's exact room code");
+        await page.waitForFunction(({ rpcName }) => window.__unusedNever === undefined && document.body.innerText.length > 0, { rpcName: testCase.snapshotRpc }, { timeout: 1000 });
+        await page.locator(testCase.join).waitFor({ state: "hidden", timeout: 10000 });
+        assert.ok(requested.some(call => call.name === testCase.snapshotRpc), testCase.name + " must load the joined room snapshot");
+        inviteJoinPassed++;
+        console.log("PASS " + testCase.name + " invite acceptance · join RPC receives the exact room code and opens the room");
+      } else {
+        assert.equal(response.status(), 400, testCase.name + " invalid-room join should be rejected by the backend");
+        await page.locator(testCase.error).getByText("Room is unavailable, full, or closed.").waitFor({ state: "visible" });
+        assert.equal(await page.locator(testCase.join).isVisible(), true, testCase.name + " should remain in the lobby after rejection");
+        assert.equal(requested.some(call => call.name === testCase.snapshotRpc), false, testCase.name + " must not load a room snapshot after rejection");
+        inviteJoinPassed++;
+        console.log("PASS " + testCase.name + " invite rejection · backend error is visible and lobby remains usable");
+      }
+    } catch (error) {
+      failures++;
+      console.error("FAIL " + testCase.name + " invite " + (shouldSucceed ? "acceptance" : "rejection") + ": " + error.message + "; RPC=" + JSON.stringify(requested));
+      await page.screenshot({ path: "/tmp/karden-" + testCase.name.toLowerCase().replace(/[^a-z]+/g, "-") + "-invite-join-" + (shouldSucceed ? "success" : "reject") + "-failure.png", fullPage: true }).catch(() => {});
+    } finally {
+      await page.close();
+    }
+  }
+
+  for (const testCase of inviteJoinCases) {
+    await runInviteJoinScenario(testCase, true);
+    await runInviteJoinScenario(testCase, false);
+  }
+
   // Touch-first lobby artwork gets a slow staggered sheen, but never animates for reduced-motion users.
   const lobbyMotionPage = await createFinishTestPage();
   try {
@@ -1459,5 +1605,5 @@ try {
   await browser.close();
 }
 
-console.log(`Mobile layout checks: ${passed} passed across ${playerCounts.length} player counts and ${viewports.length} phone viewports. Shared audio regression checks: ${audioPassed} passed. Avatar upload validation checks: ${avatarPassed} passed. KARDEN room celebration checks: ${celebrationPassed} passed. Celebration success-sound checks: ${celebrationSoundPassed} passed. Blackjack celebration checks: ${blackjackCelebrationPassed} passed. Teen Patti celebration checks: ${teenPattiCelebrationPassed} passed. UNO finish celebration checks: ${unoCelebrationPassed} passed. Room invite prefill checks: ${invitePrefillPassed} passed. Invite sharing checks: ${inviteSharePassed} passed. Lobby tile motion checks: ${lobbyMotionPassed} passed.`);
+console.log(`Mobile layout checks: ${passed} passed across ${playerCounts.length} player counts and ${viewports.length} phone viewports. Shared audio regression checks: ${audioPassed} passed. Avatar upload validation checks: ${avatarPassed} passed. KARDEN room celebration checks: ${celebrationPassed} passed. Celebration success-sound checks: ${celebrationSoundPassed} passed. Blackjack celebration checks: ${blackjackCelebrationPassed} passed. Teen Patti celebration checks: ${teenPattiCelebrationPassed} passed. UNO finish celebration checks: ${unoCelebrationPassed} passed. Room invite prefill checks: ${invitePrefillPassed} passed. Invite sharing checks: ${inviteSharePassed} passed. Invite join acceptance/rejection checks: ${inviteJoinPassed} passed. Lobby tile motion checks: ${lobbyMotionPassed} passed.`);
 if (failures) process.exit(1);
