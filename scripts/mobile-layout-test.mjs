@@ -28,6 +28,7 @@ const browser = await chromium.launch({ headless: true });
 let failures = 0;
 let passed = 0;
 let audioPassed = 0;
+let avatarPassed = 0;
 
 try {
   for (const viewport of viewports) {
@@ -389,9 +390,100 @@ try {
     await audioPage.close();
   }
 
+  // Rejecting a replacement avatar must also clear any previously accepted file.
+  // Otherwise an invalid second selection can still be uploaded when the profile is saved.
+  const profilePage = await browser.newPage({ viewport: viewports[0], deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  profilePage.setDefaultTimeout(10000);
+  const profileUser = {
+    id: "00000000-0000-4000-8000-000000000001",
+    aud: "authenticated",
+    role: "authenticated",
+    email: "avatar-test@example.com",
+    app_metadata: { provider: "anonymous", providers: ["anonymous"] },
+    user_metadata: {},
+    created_at: new Date().toISOString(),
+  };
+  const profileData = { displayName: "Avatar Tester", avatar: "ace", gamesPlayed: 4, wins: 2, losses: 1, draws: 1 };
+  let avatarUploadCount = 0;
+  let profileUpdatePayload = null;
+  await profilePage.addInitScript(({ storageKey }) => {
+    localStorage.setItem(storageKey, JSON.stringify({
+      access_token: "playwright-access-token",
+      token_type: "bearer",
+      expires_in: 3600,
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+      refresh_token: "playwright-refresh-token",
+      user: {
+        id: "00000000-0000-4000-8000-000000000001",
+        aud: "authenticated",
+        role: "authenticated",
+        email: "avatar-test@example.com",
+        app_metadata: { provider: "anonymous", providers: ["anonymous"] },
+        user_metadata: {},
+        created_at: new Date().toISOString(),
+      },
+    }));
+  }, { storageKey });
+
+  await profilePage.route(`${new URL(supabaseUrl).origin}/**`, async route => {
+    const url = route.request().url();
+    if (url.includes("/auth/v1/user")) {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(profileUser) });
+    }
+    if (url.endsWith("/rest/v1/rpc/karden_my_profile")) {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(profileData) });
+    }
+    if (url.endsWith("/rest/v1/rpc/karden_update_profile")) {
+      profileUpdatePayload = route.request().postDataJSON?.() ?? null;
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(profileData) });
+    }
+    if (url.includes("/storage/v1/object/karden-avatars/")) {
+      avatarUploadCount++;
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ Key: "karden-avatars/test/avatar" }) });
+    }
+    return route.abort();
+  });
+
+  try {
+    await profilePage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/profile`, { waitUntil: "domcontentloaded" });
+    const avatarInput = profilePage.locator('input[type="file"]');
+    await avatarInput.waitFor({ state: "attached" });
+    await avatarInput.setInputFiles({
+      name: "accepted.png",
+      mimeType: "image/png",
+      buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=", "base64"),
+    });
+    await profilePage.getByText("accepted.png · ready to upload").waitFor({ state: "visible" });
+
+    await avatarInput.setInputFiles({
+      name: "rejected.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("not an image"),
+    });
+    await profilePage.getByText("Choose a JPG, PNG or WebP image.").waitFor({ state: "visible" });
+    assert.equal(
+      await profilePage.getByText("accepted.png · ready to upload").count(),
+      0,
+      "a rejected replacement must clear the previously accepted file",
+    );
+
+    await profilePage.getByRole("button", { name: "Save profile" }).click();
+    await profilePage.getByText("Your profile is saved.").waitFor({ state: "visible" });
+    assert.equal(avatarUploadCount, 0, "saving after a rejected replacement must not upload the stale accepted file");
+    assert.equal(profileUpdatePayload?.p_avatar, "ace", "the saved profile should retain its current built-in avatar");
+    avatarPassed++;
+    console.log("PASS avatar upload validation · rejected replacement clears prior file and blocks stale upload");
+  } catch (error) {
+    failures++;
+    console.error(`FAIL avatar upload validation: ${error.message}`);
+    await profilePage.screenshot({ path: "/tmp/karden-avatar-upload-failure.png", fullPage: true }).catch(() => {});
+  } finally {
+    await profilePage.close();
+  }
+
 } finally {
   await browser.close();
 }
 
-console.log(`Mobile layout checks: ${passed} passed across ${playerCounts.length} player counts and ${viewports.length} phone viewports. Shared audio regression checks: ${audioPassed} passed.`);
+console.log(`Mobile layout checks: ${passed} passed across ${playerCounts.length} player counts and ${viewports.length} phone viewports. Shared audio regression checks: ${audioPassed} passed. Avatar upload validation checks: ${avatarPassed} passed.`);
 if (failures) process.exit(1);
