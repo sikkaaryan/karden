@@ -189,9 +189,17 @@ try {
         if (playerCount === 2 && viewport.name === "iPhone 16 Pro") {
           await page.locator('button[aria-label="Open table chat"]').click();
           const chatInput = page.locator('input[aria-label="Table chat message"]');
+          assert.ok(
+            await page.locator('svg[role="img"][aria-label="You illustrated avatar"]').count() >= 2,
+            "room chat should render the sender profile avatar beside an existing message",
+          );
           await chatInput.fill("gg");
           await page.locator('button[aria-label="Send chat message"]').click();
           await page.locator('[aria-label="Message failed to send"]').waitFor({ state: "visible" });
+          assert.ok(
+            await page.locator('svg[role="img"][aria-label="You illustrated avatar"]').count() >= 3,
+            "optimistic pending chat sends should retain the current player's profile avatar",
+          );
           assert.equal(await page.locator('.karden-room [role="alert"]').count(), 1, "failed send should expose its error");
 
           // The server committed the message, but the RPC acknowledgement was lost.
