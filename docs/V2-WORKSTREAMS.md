@@ -416,3 +416,11 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - V2 CI #547 also passed on the progress-log commit `21b3ef075af7679e2ea806f93eea87576c0095f4`, including the same mobile browser suite.
 - V2 CI #548 is the first run containing the new celebration reduced-motion/non-blocking scenario. At this log update it has passed audit, lint, typecheck and production build; Chromium installation is in progress and the browser result is pending.
 - The earlier #544/#545 failures are now explained by the page-wide alert selector matching Next.js's persistent route announcer. The scoped selector correction is verified by #546/#547; the new celebration QA remains a separate pending check.
+
+
+### WS-03 — celebration regression verification — 2026-12-02
+- V2 CI #549 passed on commit `7190c313defb2bfc36aacfafd3d8d1b2d170c158`: dependency audit, lint, typecheck, production build, all 28 mobile layout cases, shared audio regression, avatar upload validation, and the new shared-celebration regression.
+- The celebration assertion passed: one polite status region, non-blocking pointer behavior, reduced-motion suppression for overlay/card/confetti, no horizontal overflow, and a Playwright trial-click confirmed the underlying Rematch control remains hit-testable without sending a rematch RPC.
+- The same run confirmed the avatar picker regression for unsupported MIME and oversized image rejection, including clearing the stale accepted selection.
+- This browser evidence is for mocked Chromium on the KARDEN room finish state. It is not a physical iPhone Safari/PWA test or a separate end-state test for all other games.
+- No runtime game logic, database/RPC/migration, main branch, production database, or production deployment was changed.
