@@ -264,3 +264,38 @@ Next steps:
 5. Only after review, define a forward-only additive migration workflow. Do not reset, replay, repair migration history, or apply production DDL as part of this investigation.
 
 No migration or database object was changed during this comparison.
+
+
+## Baseline marker provenance and timestamp-renamed content review — 2026-12-02
+
+### KARDEN baseline-covered markers
+
+Git history for `20261127201514_karden_rooms_and_guest_lobby.sql` shows the baseline was deliberately expanded before the following history markers were recorded:
+- `e521182`: “Align migration baseline with deployed Supabase history” (2026-11-27 20:22:44 UTC)
+- `6a4f420`: “Sync baseline with private Realtime and chat implementation” (20:25:21 UTC)
+- `390bdfc`: “Include chat indexes in KARDEN baseline” (20:25:56 UTC)
+- `40cec40`: “Sync baseline with pending-card cleanup rules” (20:27:21 UTC)
+
+Inspected all 14 V2 files from `20261127201643` through `20261127202702`. Every file explicitly says its SQL is already included in the `20261127201514` baseline and that it is a no-op marker preserving live migration history. These 14 non-matching content pairs are therefore intentional baseline markers in the repository's fresh-project sequence, subject to confirming the baseline's object coverage. `20261127205225_karden_editable_profile.sql` is also an explicit no-op marker for a second live history entry after the editable-profile migration.
+
+### Same-name, different-version content comparison
+
+Compared all 27 live-to-repository pairs that share a migration name but have different version IDs. Using the same conservative comment/case/whitespace normalization:
+- **22/27** pairs normalized to the same SQL text.
+- **5/27** cross-pairs did not match. Two are the crossed duplicate `karden_editable_profile` pair; the exact-version `20261127205118` pair itself does normalize-match.
+- After accounting for that crossed duplicate, four live entries still need final-object/statement reconciliation:
+
+| Live entry | V2 same-name candidate | Unresolved difference |
+|---|---|---|
+| `20261127205225_karden_editable_profile` | `20261127205118_karden_editable_profile.sql` | The live second entry contains a different `karden_update_profile` implementation; the file at the live version is a no-op marker. Compare the final live profile RPC and baseline/file definitions before classifying it. |
+| `20261129205548_karden_lucky_spin` | `20261130120000_karden_lucky_spin.sql` | Stored SQL and candidate differ in index/function details; compare final live Lucky Spin RPCs and wallet state. |
+| `20261129211125_lucky_spin_shared_chip_wallet` | `20261130130000_lucky_spin_shared_chip_wallet.sql` | Stored SQL and candidate differ in wallet insert/select logic; compare final live wallet RPCs and constraints. |
+| `20261130113836_karden_game3_tic_tac_toe` | `20261130172000_karden_game3_tic_tac_toe.sql` | Initial live SQL uses `auth.uid() NOT IN (...)`; the V2 candidate uses an explicit NULL-safe identity comparison. A later live `20261130113934_karden_game3_membership_guard` exists, so compare final live functions rather than the initial migration alone. |
+
+The other same-name/different-version pairs normalized to the same text after the stated normalization. This is useful evidence for timestamp renames, but remains a text-normalization result rather than a parsed semantic proof.
+
+### Refined reconciliation status
+
+The 21 non-normalized exact-version pairs consist of the 14 explicitly documented KARDEN baseline markers plus seven other cases: the baseline snapshot itself, four KARDEN profile/presence/avatar migrations, the duplicate editable-profile history entry, and the Teen Patti chat/timeout migration. The baseline marker group is now classified by repository intent; the remaining seven and four timestamp-renamed live entries still need object-level comparison.
+
+No migration was applied, no migration history was repaired or reset, and no live database object or data was changed.

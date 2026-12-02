@@ -674,3 +674,11 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Found 27 same-name/different-timestamp candidate pairs; these are not treated as equivalent without content review. The migration map and full exact-version comparison table are in `docs/V2-MIGRATION-RECONCILIATION.md`.
 - No authoritative baseline is selected. AUD-01 remains open; do not replay/repair history, apply production DDL, or deploy until the remaining content/catalog reconciliation is reviewed.
 - Next concrete step: diff the 21 non-normalized exact-version pairs and map the 27 timestamp-renamed candidates, then compare the V2 baseline snapshot with a read-only schema-only export of live Supabase.
+
+
+### AUD-01 migration reconciliation — baseline provenance and candidate review
+- Inspected all 14 early KARDEN no-op files (`20261127201643`–`20261127202702`): each explicitly states that its SQL is included in the `20261127201514` baseline. The baseline's Git history records updates for deployed schema alignment, private Realtime/chat, chat indexes and pending-card cleanup. The second editable-profile history entry `20261127205225` is also explicitly a no-op marker.
+- Compared all 27 same-name/different-version candidate pairs against live stored SQL: 22 normalized matches, 5 non-matches. After accounting for the crossed duplicate editable-profile pair, four live entries still need final-object comparison: the second editable-profile entry, Lucky Spin, Lucky Spin shared wallet and Tic Tac Toe.
+- The 21 non-normalized exact-version pairs now separate into 14 documented baseline markers plus 7 cases needing object-level review. This narrows AUD-01 but does not establish the authoritative whole-project baseline.
+- No migration repair/reset, DDL, production data change, main-branch update or deployment was made. AUD-01 remains open.
+- Next concrete step: compare the four unresolved timestamp candidates and seven non-marker exact-version cases against final live function/table definitions, then verify baseline object coverage.
