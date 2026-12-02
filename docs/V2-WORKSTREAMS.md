@@ -723,3 +723,16 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Consolidate the V2-only work into `main`, preserving the main-only manual invite-code normalization and its five-game regression coverage.
 - The shared Blackjack / Tic Tac Toe / Rock Paper Scissors chat migration is applied in the connected Supabase project as `20261202143320_multiplayer_chat_blackjack_ttt_rps`; keep this exact version in the repository and remove the superseded duplicate migration filename.
 - User will perform live gameplay and device testing. No manual gameplay test is claimed by this consolidation.
+
+
+### AUD-01 — recover missing applied Blackjack and Teen Patti core SQL — 2026-12-02
+- Used the read-only `supabase_migrations.schema_migrations.statements[1]` history as the authoritative source for **17 Blackjack/shared-wallet migrations** and **3 Teen Patti core migrations** that had no corresponding repository files. Each selected live record contained exactly one non-null SQL statement.
+- Reconstructed the 20 version/name files under `supabase/migrations/` without editing or executing their SQL. Source commit: `f408a77086a30c1995bef894879fc0083d2d7db5`. Total recovered SQL: 115,124 characters.
+- Refreshed inventory: 115 live history entries; 85 SQL files; 83 unique version prefixes; 53 exact version overlaps; 62 live versions without an exact repository filename; 32 repository file entries without an exact live version; duplicate prefixes remain `20261130150000` and `20261130170000`.
+- This closes the previously identified missing source set for the Blackjack module and the three Teen Patti core migrations. It does not resolve the baseline, all remaining timestamp/name mismatches, or the two duplicate repository prefixes. AUD-01 stays open.
+- No migration was applied, replayed, reset or repaired. No production DDL/data was changed by this source-recovery work.
+
+### Release-governance observation — 2026-12-02
+- The consolidation merge commit is `9b5b072b4b022e8005dc02524a43074bfb5fbcf1`; current `main` is the sole development branch. `V2` is frozen and must not receive further development commits.
+- The source-recovery work above is already in the shared history. This documentation records it on `main`; it does not authorize further database changes or a production deployment.
+- A Vercel deployment limit was reported during the earlier consolidation attempt. No deployment was triggered by this documentation update; verify deployment status separately before describing production as updated.
