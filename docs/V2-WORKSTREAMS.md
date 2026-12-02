@@ -710,3 +710,15 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - This was catalog verification only. No synthetic auth probes, cross-room message tests, live reconnect tests, manual gameplay or physical-device QA were run; the user reserved manual testing.
 - The migration inventory is refreshed in `docs/V2-MIGRATION-RECONCILIATION.md`. The wider AUD-01 baseline/history reconciliation remains open, and no further production DDL is permitted without explicit approval.
 - Main remains at `936141c604d13927d5fa10f5406368d8317fa906`; all source/documentation work remains on V2. No merge or deployment was performed.
+
+### AUD-01 — recover missing applied Blackjack and Teen Patti core SQL — 2026-12-02
+- Used the read-only `supabase_migrations.schema_migrations.statements[1]` history as the authoritative source for **17 Blackjack/shared-wallet migrations** and **3 Teen Patti core migrations** that had no corresponding V2 files. Each selected live record contained exactly one non-null SQL statement.
+- Reconstructed the 20 version/name files under `supabase/migrations/` without editing or executing their SQL. Commit: `f408a77086a30c1995bef894879fc0083d2d7db5`. Total recovered SQL: 115,124 characters.
+- Refreshed inventory: 115 live history entries; 85 V2 SQL files; 83 unique V2 version prefixes; 53 exact version overlaps; 62 live versions without an exact V2 filename; 32 repository file entries without an exact live version; duplicate prefixes remain `20261130150000` and `20261130170000`.
+- This closes the previously identified missing source set for the Blackjack module and the three Teen Patti core migrations. It does not yet resolve the baseline, all remaining timestamp/name mismatches, or the two duplicate repository prefixes. AUD-01 stays open.
+- No migration was applied, replayed, reset or repaired. No production DDL/data was changed by this source-recovery work.
+
+### Release-governance observation — main advanced outside this run — 2026-12-02
+- During this run, GitHub showed `main` advanced to `9b5b072b4b022e8005dc02524a43074bfb5fbcf1` via the merge commit “Merge V2 consolidation into main”. This run did not create that commit, update `main`, or initiate a merge. The V2 source-recovery commit `f408a770` is later than that merge and remains only on V2.
+- Vercel's latest existing production deployment is older (commit `c845827d`, created 2026-12-02 02:55:48 UTC). No production deployment was found for the current `main` head `9b5b072`. This run did not create, promote or roll back any deployment.
+- Keep all further work on V2. Do not perform another merge or production deployment without explicit approval.
