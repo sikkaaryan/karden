@@ -424,3 +424,14 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - The same run confirmed the avatar picker regression for unsupported MIME and oversized image rejection, including clearing the stale accepted selection.
 - This browser evidence is for mocked Chromium on the KARDEN room finish state. It is not a physical iPhone Safari/PWA test or a separate end-state test for all other games.
 - No runtime game logic, database/RPC/migration, main branch, production database, or production deployment was changed.
+
+
+### WS-03 — per-game finish-state celebration regression coverage — 2026-12-02
+- Confirmed V2 CI run #551 passed on commit `d387777a834170e33ae04e584a23fdb56a4f64e4` (dependency audit, lint, typecheck, production build, Chromium mobile layout matrix and existing audio/avatar/KARDEN-room celebration regressions).
+- Added mocked Chromium finish-state scenarios for Blackjack and Teen Patti. Each creates a test-only room through intercepted RPC responses, supplies a settled snapshot, and checks the shared celebration's polite status announcement, reduced-motion suppression, non-blocking overlay, and no horizontal overflow. The scenarios trial-click an underlying table/navigation control without invoking a game action.
+- Added a corresponding UNO match-finished scenario that verifies the champion title, match-level subtitle, polite status, reduced-motion suppression, no horizontal overflow, and Rematch hit-testing (trial click only; no rematch RPC is sent).
+- Changed file: `scripts/mobile-layout-test.mjs`.
+- Commits: `0f9b1b6a95655cff0fe614ac650592de2c4062c2` (Blackjack and Teen Patti scenarios); `2237f2c96f6d61cbee2af61a6159c51ec35fde20` (UNO scenario).
+- CI runs #552 and #553 are in progress at this log update. Dependency audit, lint, typecheck, production build and Chromium installation have passed on #552; its browser regression is still running. #553 is still in its dependency-install stage. No pass is claimed yet for the new game-specific scenarios.
+- All new scenarios use mocked Supabase RPC/auth responses and test only the browser presentation of supplied settled snapshots. They do not test real game settlement, multiplayer synchronization, live wallet writes, production Supabase, physical iPhone Safari/PWA behavior, or game rematch execution.
+- No gameplay runtime code, schema, RPC, migration, production database, production deployment, or main branch was changed. All work remains on V2.
