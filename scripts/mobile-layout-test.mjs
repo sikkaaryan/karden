@@ -182,7 +182,7 @@ try {
           await chatInput.fill("gg");
           await page.locator('button[aria-label="Send chat message"]').click();
           await page.locator('[aria-label="Message failed to send"]').waitFor({ state: "visible" });
-          assert.equal(await page.getByRole("alert").count(), 1, "failed send should expose its error");
+          assert.equal(await page.locator('.karden-room [role="alert"]').count(), 1, "failed send should expose its error");
 
           // The server committed the message, but the RPC acknowledgement was lost.
           // A later room snapshot must reconcile the pending row and clear the stale error.
@@ -196,7 +196,7 @@ try {
           });
           await page.locator('button[aria-label="Draw a card from the deck"]').click();
           await page.locator('[aria-label="Message failed to send"]').waitFor({ state: "detached" });
-          assert.equal(await page.getByRole("alert").count(), 0, "late delivery must clear the stale send error");
+          assert.equal(await page.locator('.karden-room [role="alert"]').count(), 0, "late delivery must clear the stale send error");
           assert.equal(await page.getByText("gg", { exact: true }).count(), 2, "the late server echo should replace the pending row");
 
           // A genuine failure remains retryable; retrying the same draft can then succeed.
