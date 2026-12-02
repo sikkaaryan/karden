@@ -689,7 +689,7 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Text messages, emoji reactions and preset messages are provided by the existing shared component.
 - Each game uses its own message table and RPC pair. Server functions verify the authenticated user is currently seated in the Blackjack table or is one of the two players in Tic Tac Toe / Rock Paper Scissors before reading or sending.
 - History refreshes on room entry, every 3 seconds while visible, and on browser online/visibility return. The client clears history when the active room/user changes.
-- Migration `20261202170000_multiplayer_chat_blackjack_ttt_rps.sql` is committed but intentionally not applied to production while AUD-01 migration-history reconciliation remains open. The connected schema catalog confirms the referenced Blackjack and mini-game room/seat tables and columns exist.
+- The chat migration is now stored on V2 as `supabase/migrations/20261202143320_multiplayer_chat_blackjack_ttt_rps.sql`. A read-only check during this run found the connected Supabase project already records version `20261202143320` as applied; its stored SQL matches the V2 file byte-for-byte (10,816 characters). This run did not apply the migration or execute DDL.
 - User asked to perform manual game/browser/device testing themselves. No manual gameplay, live multiplayer, or iOS device testing is claimed.
 - No main-branch update, merge, or deployment was performed as part of this V2 port.
 
@@ -702,3 +702,11 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - CI triage: runs #611, #612 and #613 failed only at TypeScript checking because the RPS `chatError` setter had been assigned a string rather than initialized with `useState`. Corrected in commit `857c6b18`; run #614 passed. The three room-scope commits then passed lint/typecheck as they entered CI; production builds/mobile checks were still running when this note was written (#615–#617).
 - No live schema, function, RLS, migration history, game rules or player data was changed. The chat backend migration remains committed on V2 but unapplied while AUD-01 is open. The user reserved manual gameplay/device testing; none is claimed here.
 - No write to `main`, merge, production deployment or production DDL was performed.
+
+### WS-01 — live chat migration state and catalog security review — 2026-12-02
+- The connected Supabase project now reports **115** migration-history entries and includes `20261202143320_multiplayer_chat_blackjack_ttt_rps`. The three chat tables and all six public chat RPCs are present. The matching V2 migration file is byte-for-byte identical to the live stored SQL (10,816 characters). This run only observed and inspected that state; it did not apply the migration or execute DDL.
+- Read-only catalog checks: all three chat tables have RLS enabled, zero client policies, and no direct SELECT/INSERT privilege for `anon` or `authenticated`. The six public wrappers are SECURITY INVOKER with an empty search path; the six private implementations are SECURITY DEFINER with an empty search path. EXECUTE is granted to `authenticated`, not `anon`. The private implementations bind `auth.uid()` to the seated Blackjack user or one of the two Tic Tac Toe / RPS match participants.
+- Database constraints enforce 1–300 character messages, `text`/`reaction` kinds, and cascade cleanup when a room or auth user is deleted.
+- This was catalog verification only. No synthetic auth probes, cross-room message tests, live reconnect tests, manual gameplay or physical-device QA were run; the user reserved manual testing.
+- The migration inventory is refreshed in `docs/V2-MIGRATION-RECONCILIATION.md`. The wider AUD-01 baseline/history reconciliation remains open, and no further production DDL is permitted without explicit approval.
+- Main remains at `936141c604d13927d5fa10f5406368d8317fa906`; all source/documentation work remains on V2. No merge or deployment was performed.
