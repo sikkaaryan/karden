@@ -340,3 +340,16 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - The live history contains three duplicate migration names; the repository still has duplicate version timestamps `20261130150000` and `20261130170000`. Main and V2 currently contain the same 64 migration filenames.
 - The twelfth-avatar SQL is present in V2 as `20261202120000_add_twelfth_builtin_avatar.sql`, while live history records `20261201200622_add_twelfth_builtin_avatar`. A read-only `pg_get_functiondef` comparison confirms the two function definitions currently installed match the repository SQL, but the migration tracking version still differs. Do not rename, replay or apply this file automatically.
 - No database DDL, migration, player data or production configuration was changed. The exact next step is to recover authoritative SQL for the 57 live migration records with no same-name repository file, compare the 27 same-name/version-different entries by content, and resolve duplicate names/timestamps plus the avatar version mismatch before designing any deterministic baseline. Keep the migration gate closed until that evidence exists.
+
+
+### WS-04 — Teen Patti seat avatar integration — 2026-12-02
+- Replaced the generic crown/user glyph in each Teen Patti seat with the shared `CharacterAvatar` renderer, using the avatar already present in each player's room snapshot.
+- Retained dealer identity as a separate small crown marker so avatar identity and dealer status are both visible.
+- Added responsive portrait sizing for the seat layout; no RPC, schema, profile, or game-rule changes.
+- Changed files: `app/games/teen-patti/page.tsx`, `app/games/teen-patti/teen-patti.css`.
+- Verification: pending CI on this commit. No live multiplayer session or physical-device screenshot has been run for this slice.
+
+### CI checkpoint — 2026-12-02
+- Latest prior V2 workflow run #526 (`57f7d885`) completed successfully, including dependency audit, lint, typecheck, production build, Chromium install, and mobile layout test step.
+- Earlier ambient-audio smoke-test runs #522–#525 failed during iterative test setup; the subsequent UI stacking fix and latest #526 green run supersede those failures for the current baseline. Audio hardware output and iOS Safari/PWA playback remain unverified.
+- No pending V2 workflow run was reported at checkpoint review. All subsequent work remains scoped to V2; main and production deployment/database remain untouched.
