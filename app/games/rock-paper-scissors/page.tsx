@@ -6,6 +6,7 @@ import { ArrowLeft, Copy, RotateCcw, Share2, ShieldCheck, Users, Timer, Check } 
 import { ensureGuest, supabase } from "@/lib/supabase";
 import { Celebration } from "@/components/celebration";
 import { playKardenSound } from "@/lib/audio";
+import { useRoomResume } from "@/lib/room-resume";
 import { isValidGameRoomCode, normalizeGameRoomCode, shareGameInvite } from "@/lib/game-invites";
 import "./rock-paper-scissors.css";
 
@@ -35,7 +36,9 @@ export default function RockPaperScissorsPage(){
   const {data,error}=await supabase().rpc("karden_game5_snapshot",{p_code:code});
   if(error)throw error;setMatch(data as Match);
  },[]);
- useEffect(()=>{let live=true;void(async()=>{try{const user=await ensureGuest();if(!live)return;setUid(user.id);
+ const resumeRoom=useCallback(()=>{if(match?.code)void refresh(match.code).catch(e=>setError(e.message));},[match?.code,refresh]);
+  useRoomResume(resumeRoom,!!match?.code);
+  useEffect(()=>{let live=true;void(async()=>{try{const user=await ensureGuest();if(!live)return;setUid(user.id);
   const {data,error}=await supabase().rpc("karden_my_profile");if(error)throw error;
   if(live&&data?.displayName)setName(data.displayName);
  }catch(e){if(live)setError(e instanceof Error?e.message:"Could not connect to KARDEN.");}})();return()=>{live=false}},[]);

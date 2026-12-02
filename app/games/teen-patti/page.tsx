@@ -5,7 +5,7 @@ import {ArrowLeft,ArrowRight,Shuffle,Crown,Dices,Check,Users,Coins,Eye,Copy,LogO
 import {ensureGuest,supabase} from "@/lib/supabase";
 import "./teen-patti.css";
 import {SharedChat} from "@/components/shared-chat";import {Celebration} from "@/components/celebration";
-import {playKardenSound} from "@/lib/audio";
+import {playKardenSound} from "@/lib/audio";import {useRoomResume} from "@/lib/room-resume";
 import {CharacterAvatar} from "@/components/character-avatar";
 import {isValidGameRoomCode,normalizeGameRoomCode,shareGameInvite} from "@/lib/game-invites";
 
@@ -25,7 +25,9 @@ export default function TeenPattiPage(){
  useEffect(()=>{const t=window.setInterval(()=>setClockNow(Date.now()),1000);return()=>window.clearInterval(t);},[]);
  const me=snap?.players.find(p=>p.user_id===uid);const isTurn=!!snap&&snap.turn_seat===me?.seat&&!me?.folded;const live=snap?.players.filter(p=>!p.folded)||[];const myCards=me?.cards||[];const variationName=variations.find(v=>v[0]===snap?.variation)?.[1]||snap?.variation;const minBet=me?.seen?(snap?.current_bet||100)*(snap?.last_bet_type==="blind"?2:1):(snap?.current_bet||100);const turnSeconds=snap?.last_action_at?Math.max(0,60-Math.floor((clockNow-new Date(snap.last_action_at).getTime())/1000)):60;
  const refresh=useCallback(async(code:string)=>{const {data,error}=await supabase().rpc("teen_patti_snapshot",{p_code:code});if(error)throw error;setSnap(data as Snap);setJoinCode(code);},[]);
- useEffect(()=>{const code=new URLSearchParams(window.location.search).get("room");if(code){setJoinCode(normalizeGameRoomCode(code));setEntryMode("join");}},[]);
+ const resumeRoom=useCallback(()=>{if(snap?.code)void refresh(snap.code).catch(e=>setError(e.message));},[snap?.code,refresh]);
+  useRoomResume(resumeRoom,!!snap?.code);
+  useEffect(()=>{const code=new URLSearchParams(window.location.search).get("room");if(code){setJoinCode(normalizeGameRoomCode(code));setEntryMode("join");}},[]);
  useEffect(()=>{let live=true;void(async()=>{try{const user=await ensureGuest();if(!live)return;setUid(user.id);const {data,error}=await supabase().rpc("karden_my_profile");if(error)throw error;if(data?.displayName)setName(data.displayName);if(data?.avatar)setAvatar(data.avatar);}catch(e){if(live)setError(e instanceof Error?e.message:"Could not connect.");}})();return()=>{live=false}},[]);
  useEffect(()=>{if(!snap?.code)return;let active=true;const db=supabase();const tick=()=>{if(active)void refresh(snap.code).catch(()=>{});};const timer=window.setInterval(tick,2500);const channel=db.channel("teen-patti:"+snap.id).on("postgres_changes",{event:"*",schema:"public",table:"teen_patti_rooms",filter:"id=eq."+snap.id},tick).subscribe();const heartbeat=window.setInterval(()=>{void db.rpc("teen_patti_heartbeat",{p_code:snap.code}).then(({data,error})=>{if(!error&&active)setSnap(data as Snap);},()=>{});},12000);return()=>{active=false;window.clearInterval(timer);window.clearInterval(heartbeat);void db.removeChannel(channel);};},[snap?.id,snap?.code,refresh]);
  const rpc=async(fn:string,args:Record<string,unknown>)=>{setBusy(true);setError("");try{const {data,error}=await supabase().rpc(fn,args);if(error)throw error;if(data&&typeof data==="object"&&"players"in data){setSnap(data as Snap);return data;}if(fn==="teen_patti_create"||fn==="teen_patti_join"){const code=String(data?.code||"");await refresh(code);return data;}if(snap?.code)await refresh(snap.code);return data;}catch(e){setError(e instanceof Error?e.message:"Action failed.");return null;}finally{setBusy(false)}};

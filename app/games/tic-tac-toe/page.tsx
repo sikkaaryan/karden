@@ -7,6 +7,7 @@ import { ensureGuest, supabase } from "@/lib/supabase";
 import "./tic-tac-toe.css";
 import { Celebration } from "@/components/celebration";
 import { playKardenSound } from "@/lib/audio";
+import { useRoomResume } from "@/lib/room-resume";
 import { isValidGameRoomCode, normalizeGameRoomCode, shareGameInvite } from "@/lib/game-invites";
 
 type Match = {
@@ -27,6 +28,11 @@ export default function TicTacToePage() {
   const [copied, setCopied] = useState(false);
   const [inviteStatus, setInviteStatus] = useState<"shared" | "copied" | null>(null);
   const channelRef = useRef<ReturnType<ReturnType<typeof supabase>["channel"]> | null>(null);
+
+  const resumeRoom = useCallback(() => {
+    if (match?.code) void refresh(match.code).catch(e => setError(e.message));
+  }, [match?.code, refresh]);
+  useRoomResume(resumeRoom, !!match?.code);
 
   useEffect(() => {
     const room = new URLSearchParams(window.location.search).get("room");

@@ -5,6 +5,7 @@ import {Crown,Minus,Plus,Spade,Users,Copy,LogOut,Settings,Info,ChartNoAxesColumn
 import {ensureGuest,supabase} from "@/lib/supabase";
 import { Celebration } from "@/components/celebration";
 import { playKardenSound } from "@/lib/audio";
+import { useRoomResume } from "@/lib/room-resume";
 import { isValidGameRoomCode, normalizeGameRoomCode, shareGameInvite } from "@/lib/game-invites";
 type Card={rank:string;suit:string;value:number;hidden?:boolean};
 type Seat={user_id:string;seat:number;name:string;bet:number;hands:Card[][];active_hand:number;status:string;connected:boolean;balance:number};
@@ -16,7 +17,9 @@ export default function BlackjackPage(){
  const [inviteStatus,setInviteStatus]=useState<"shared"|"copied"|null>(null);
  const channelRef=useRef<ReturnType<ReturnType<typeof supabase>["channel"]>|null>(null);
  const refresh=useCallback(async(c:string)=>{const {data,error}=await supabase().rpc("blackjack_snapshot",{p_code:c});if(error)throw error;setSnapshot(data as Snapshot);setWallet(Number((data as Snapshot).balance));},[]);
- useEffect(()=>{const room=new URLSearchParams(window.location.search).get("room");if(room)setJoinCode(normalizeGameRoomCode(room));},[]);
+ const resumeRoom=useCallback(()=>{if(snapshot?.code)void refresh(snapshot.code).catch(e=>setError(e.message));},[snapshot?.code,refresh]);
+  useRoomResume(resumeRoom,!!snapshot?.code);
+  useEffect(()=>{const room=new URLSearchParams(window.location.search).get("room");if(room)setJoinCode(normalizeGameRoomCode(room));},[]);
  useEffect(()=>{let live=true;void(async()=>{try{const user=await ensureGuest();if(!live)return;setUid(user.id);const db=supabase();const {data}=await db.rpc("karden_my_profile");if(data?.displayName)setName(data.displayName);const {data:w,error}=await db.rpc("blackjack_wallet");if(error)throw error;setWallet(Number(w.balance));}catch(e){if(live)setError(e instanceof Error?e.message:"Could not connect to game server.");}})();return()=>{live=false}},[]);
  useEffect(()=>{if(!snapshot?.id)return;const db=supabase();const channel=db.channel("blackjack:"+snapshot.id).on("postgres_changes",{event:"*",schema:"public",table:"blackjack_table_updates",filter:"table_id=eq."+snapshot.id},()=>{void refresh(snapshot.code).catch(e=>setError(e.message));}).subscribe();channelRef.current=channel;const heartbeat=window.setInterval(()=>{void db.rpc("blackjack_heartbeat",{p_code:snapshot.code}).then(({data,error})=>{if(error)throw error;setSnapshot(data as Snapshot);setWallet(Number((data as Snapshot).balance));},()=>{});},15000);const poll=window.setInterval(()=>{void refresh(snapshot.code).catch(()=>{});},5000);return()=>{window.clearInterval(heartbeat);window.clearInterval(poll);void db.removeChannel(channel);channelRef.current=null}},[snapshot?.id,snapshot?.code,refresh]);
  const call=async(fn:string,args:Record<string,unknown>)=>{setBusy(true);setError("");try{const {data,error}=await supabase().rpc(fn,args);if(error)throw error;playKardenSound(fn==="blackjack_action"?"card":"tap");if(data?.balance!==undefined)setWallet(Number(data.balance));if(data?.code){setPhase("table");await refresh(data.code)}else if(snapshot?.code)await refresh(snapshot.code);return data}catch(e){const m=typeof e==="object"&&e!==null&&"message"in e?String((e as {message?:unknown}).message||""):e instanceof Error?e.message:"";setError(m||"Action could not be completed.");return null}finally{setBusy(false)}};
