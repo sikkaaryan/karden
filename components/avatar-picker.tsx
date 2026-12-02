@@ -18,9 +18,17 @@ export function AvatarPicker({ avatar, onChange, file, onFileChange }: {
   }, [file]);
   function chooseFile(next: File | undefined) {
     setUploadError("");
-    if (!next) return;
-    if (!["image/jpeg", "image/png", "image/webp"].includes(next.type)) { setUploadError("Choose a JPG, PNG or WebP image."); return; }
-    if (next.size > 2 * 1024 * 1024) { setUploadError("Your photo must be 2 MB or smaller."); return; }
+    if (!next) { onFileChange(null); return; }
+    if (!["image/jpeg", "image/png", "image/webp"].includes(next.type)) {
+      onFileChange(null);
+      setUploadError("Choose a JPG, PNG or WebP image.");
+      return;
+    }
+    if (next.size > 2 * 1024 * 1024) {
+      onFileChange(null);
+      setUploadError("Your photo must be 2 MB or smaller.");
+      return;
+    }
     onFileChange(next);
   }
   return <div>
@@ -29,7 +37,7 @@ export function AvatarPicker({ avatar, onChange, file, onFileChange }: {
       {CHARACTER_AVATARS.map(v => <button key={v} type="button" aria-label={`Choose avatar ${v.slice(-2)}`} aria-pressed={!file && avatar===v} onClick={() => { onFileChange(null); onChange(v); }} className={`grid aspect-square place-items-center rounded-2xl border p-2 transition-all ${!file && avatar===v ? "border-[#c9a96e] bg-[#c9a96e]/15" : "border-white/10 bg-white/[.03]"}`}><CharacterAvatar avatar={v} name="Avatar" size={52}/></button>)}
       <label className={`relative grid aspect-square cursor-pointer place-items-center overflow-hidden rounded-2xl border p-1 ${file ? "border-[#c9a96e] bg-[#c9a96e]/15" : "border-dashed border-white/20 bg-white/[.03]"}`}>
         {preview ? <img src={preview} alt="Uploaded avatar preview" className="h-full w-full rounded-full object-cover"/> : <span className="flex flex-col items-center gap-1 text-[#d7bd83]"><ImagePlus size={23}/><span className="text-[9px]">Upload photo</span></span>}
-        <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={e => chooseFile(e.target.files?.[0])}/>
+        <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={e => { chooseFile(e.currentTarget.files?.[0]); e.currentTarget.value = ""; }}/>
       </label>
     </div>
     {uploadError && <p className="mt-2 text-xs text-red-300">{uploadError}</p>}
