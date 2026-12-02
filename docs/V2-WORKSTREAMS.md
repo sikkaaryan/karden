@@ -692,3 +692,5 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Migration `20261202170000_multiplayer_chat_blackjack_ttt_rps.sql` is committed but intentionally not applied to production while AUD-01 migration-history reconciliation remains open. The connected schema catalog confirms the referenced Blackjack and mini-game room/seat tables and columns exist.
 - User asked to perform manual game/browser/device testing themselves. No manual gameplay, live multiplayer, or iOS device testing is claimed.
 - No main-branch update, merge, or deployment was performed as part of this V2 port.
+
+- Follow-up hardening before manual QA: clear the previous room's message list immediately whenever the active room/user changes, so a previous match's chat cannot flash while the new room history is loading.
