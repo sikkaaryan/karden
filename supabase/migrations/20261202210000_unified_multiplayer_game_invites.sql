@@ -128,9 +128,9 @@ begin
   join public.karden_profiles p on p.user_id=i.inviter_id
   where i.invitee_id=auth.uid() and i.status='pending'
     and (
-      (i.game_type='blackjack' and exists(select 1 from public.blackjack_tables r where r.code=i.room_code and r.status='waiting'))
-      or (i.game_type='teen_patti' and exists(select 1 from public.teen_patti_rooms r where r.code=i.room_code and r.phase='lobby'))
-      or (i.game_type='uno' and exists(select 1 from public.uno_rooms r where r.code=i.room_code and r.status='lobby'))
+      (i.game_type='blackjack' and exists(select 1 from public.blackjack_tables r where r.code=i.room_code and r.status='waiting' and (select count(*) from public.blackjack_seats s where s.table_id=r.id)<4))
+      or (i.game_type='teen_patti' and exists(select 1 from public.teen_patti_rooms r where r.code=i.room_code and r.phase='lobby' and (select count(*) from public.teen_patti_seats s where s.room_id=r.id)<6))
+      or (i.game_type='uno' and exists(select 1 from public.uno_rooms r where r.code=i.room_code and r.status='lobby' and (select count(*) from public.uno_players s where s.room_id=r.id)<r.max_players))
       or (i.game_type='tic_tac_toe' and exists(select 1 from public.karden_game3_rooms r where r.code=i.room_code and r.status='waiting' and r.player2_id is null))
       or (i.game_type='rock_paper_scissors' and exists(select 1 from public.karden_game5_rooms r where r.code=i.room_code and r.status='waiting' and r.player2_id is null))
     );
