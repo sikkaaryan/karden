@@ -326,3 +326,17 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Changed files: `lib/audio.ts`, `components/audio-toggle.tsx`, `scripts/mobile-layout-test.mjs`.
 - CI verification is pending for this commit. The browser scenario uses a fake AudioContext to assert lifecycle behavior; it does not prove audible output, iOS Safari/PWA unlock behavior, or physical-device battery/performance.
 - No game rules, RPCs, schema, migrations, player data, main branch, production database or deployment were changed.
+
+
+### WS-06 — audio settings overlay regression — 2026-12-02
+- The isolated Chromium audio smoke exposed a real lobby stacking-context defect: after opening Audio settings, the hero heading sat above the ambient-music control and intercepted taps.
+- Raised the lobby header stacking context so the settings popover is layered above the hero. This fixes the user-facing click target rather than bypassing Playwright with forced clicks.
+- The latest V2 CI run includes the 28-case mobile layout matrix and the new audio lifecycle scenario. Lint, typecheck and production build passed before the Chromium installation step; final browser verification is still pending.
+- Earlier intermediate CI failures were investigated: the first audio-engine commit lacked the new preference field in the toggle's initial state, and the first browser test had a loop-scoped Supabase origin reference. Both were corrected in subsequent V2 commits. The remaining UI stacking issue was corrected in the latest lobby commit.
+
+### Migration reconciliation — fresh read-only snapshot — 2026-12-02
+- The connected Supabase project now reports **114 applied migration records**; the V2 repository contains **64 migration files**. This supersedes the earlier 111/61 snapshot in the technical audit.
+- Exact version-ID overlap is 32; 82 live version IDs have no same-version repository file. By migration name, 55 unique names overlap: 57 live records have a same-named repository file (27 have a different version ID), while 57 live records have no same-named repository file. Eight unique repository migration names have no matching live name.
+- The live history contains three duplicate migration names; the repository still has duplicate version timestamps `20261130150000` and `20261130170000`. Main and V2 currently contain the same 64 migration filenames.
+- The twelfth-avatar SQL is present in V2 as `20261202120000_add_twelfth_builtin_avatar.sql`, while live history records `20261201200622_add_twelfth_builtin_avatar`. A read-only `pg_get_functiondef` comparison confirms the two function definitions currently installed match the repository SQL, but the migration tracking version still differs. Do not rename, replay or apply this file automatically.
+- No database DDL, migration, player data or production configuration was changed. The exact next step is to recover authoritative SQL for the 57 live migration records with no same-name repository file, compare the 27 same-name/version-different entries by content, and resolve duplicate names/timestamps plus the avatar version mismatch before designing any deterministic baseline. Keep the migration gate closed until that evidence exists.
