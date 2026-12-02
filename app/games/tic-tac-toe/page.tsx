@@ -49,6 +49,7 @@ export default function TicTacToePage() {
   const resumeRoom = useCallback(() => {
     if (match?.code) void refresh(match.code).catch(e => setError(e.message));
   }, [match?.code, refresh]);
+  useEffect(()=>{const params=new URLSearchParams(window.location.search);const room=params.get("room");if(params.get("joined")==="1"&&room){void refresh(normalizeGameRoomCode(room)).catch(e=>setError(e instanceof Error?e.message:"Could not open the invited Tic Tac Toe match."));}},[refresh]);
   useRoomResume(resumeRoom, !!match?.code);
 
   useEffect(() => {
