@@ -18,7 +18,7 @@ type Props = {
   onError?: (message: string) => void;
 };
 
-export function GameFriendsInvitePanel({ gameType, gameName, route, code, isHost, canInvite, variant = "blackjack", onError }: Props) {
+export function GameFriendsInvitePanel({ gameType, gameName, route, code, canInvite, variant = "blackjack", onError }: Props) {
   const [friends, setFriends] = useState<Friend[]>([]);
   const [expanded, setExpanded] = useState(true);
   const [loading, setLoading] = useState(false);
