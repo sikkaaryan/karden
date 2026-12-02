@@ -256,3 +256,10 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 - Extended the isolated Chromium smoke case to simulate a lost acknowledgement followed by a late room snapshot, then separately exercise a failed send followed by a successful Retry.
 - No chat RPC, membership check, schema, RLS policy, game rule, live database or production data was changed.
 - Verification is pending on the CI run triggered by this commit. The test remains a mocked local Chromium simulation, not live multiplayer/realtime or physical-device QA.
+
+
+### WS-01 — stabilize chat regression assertions — 2026-12-02
+- Inspected failed CI run [#46780593924](https://github.com/sikkaaryan/karden/actions/runs/46780593924). Dependency audit, lint, typecheck and production build passed; the mobile suite reported 27/28 scenarios passed.
+- The sole failure was the shared-chat regression test waiting for exact text “Not sent”. The pending row renders that status beside a nested Retry button, so its parent text content is not an exact text match. The uploaded failure screenshot showed the failed pending row, “Not sent” status, Retry action and error alert rendered; this was a brittle test selector rather than evidence of a layout regression.
+- Replaced the exact-text waits for failed/sent states with the component’s explicit accessible row labels (“Message failed to send” and “Message sent”). The test still separately verifies the error alert clears after a late server echo and that a genuine failure succeeds after Retry.
+- This is a test-harness correction only; no chat behavior, RPC, schema, database, player data or production configuration changed. The corrected test is pending a fresh V2 CI run.
