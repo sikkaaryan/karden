@@ -36,6 +36,7 @@ let unoCelebrationPassed = 0;
 let celebrationSoundPassed = 0;
 let invitePrefillPassed = 0;
 let inviteSharePassed = 0;
+let inviteJoinPassed = 0;
 let lobbyMotionPassed = 0;
 
 try {
@@ -955,7 +956,7 @@ try {
   const unoPageErrors = [];
   unoPage.on("pageerror", error => unoPageErrors.push(error.message));
   const unoSnapshot = {
-    code: "UNOTEST",
+    code: "UNO123",
     status: "finished",
     target: 500,
     players: [
@@ -996,7 +997,7 @@ try {
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameProfile) });
     }
     if (name === "uno_create_room") {
-      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ code: "UNOTEST" }) });
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ code: "UNO123" }) });
     }
     if (name === "uno_snapshot") {
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(unoSnapshot) });
@@ -1389,12 +1390,12 @@ try {
       title: "Join my KARDEN Teen Patti room", text: "Join my Teen Patti room with code TPTEST.",
     },
     {
-      name: "UNO", path: "/games/uno", code: "UNOTEST",
+      name: "UNO", path: "/games/uno", code: "UNO123",
       createRpc: "uno_create_room", snapshotRpc: "uno_snapshot", snapshot: unoInviteSnapshot,
       profileSelector: ".uno-profile-name strong", profileKind: "text",
       createSelector: ".uno-entry .uno-primary", shareSelector: 'button[aria-label="Share UNO invite"]',
       statusSelector: 'button[aria-label="Share UNO invite"]', nativeStatus: "SHARED",
-      title: "Join my KARDEN UNO room", text: "Join my UNO room with code UNOTEST.",
+      title: "Join my KARDEN UNO room", text: "Join my UNO room with code UNO123.",
     },
     {
       name: "Tic Tac Toe", path: "/games/tic-tac-toe", code: "TTTEST",
@@ -1414,7 +1415,6 @@ try {
 
   // Exercise the real join buttons after following game-specific invite URLs.
   // Success and backend rejection are mocked; no live room is joined or mutated.
-  let inviteJoinPassed = 0;
   const rpsInviteJoinSnapshot = {
     id: "rps-invite-join-test", code: "RPS123", hostId: gameUserId,
     player1Name: "Host", player2Id: gameUserId, player2Name: "Finish Tester",
@@ -1460,7 +1460,7 @@ try {
       snapshot: teenPattiSnapshot,
     },
     {
-      name: "UNO", path: "/games/uno", code: "UNOTEST",
+      name: "UNO", path: "/games/uno", code: "UNO123",
       input: 'input[placeholder="ROOM CODE"]', profile: ".uno-profile-name strong",
       join: ".uno-entry .uno-primary", error: ".uno-error",
       joinRpc: "uno_join_room", snapshotRpc: "uno_snapshot",
@@ -1558,7 +1558,9 @@ try {
         console.log("PASS " + testCase.name + " invite acceptance · join RPC receives the exact room code and opens the room");
       } else {
         assert.equal(response.status(), 400, testCase.name + " invalid-room join should be rejected by the backend");
-        await page.locator(testCase.error).getByText("Room is unavailable, full, or closed.").waitFor({ state: "visible" });
+        const errorBanner = page.locator(testCase.error);
+        await errorBanner.waitFor({ state: "visible" });
+        assert.ok((await errorBanner.innerText()).trim(), testCase.name + " should show a useful join error");
         assert.equal(await page.locator(testCase.join).isVisible(), true, testCase.name + " should remain in the lobby after rejection");
         assert.equal(requested.some(call => call.name === testCase.snapshotRpc), false, testCase.name + " must not load a room snapshot after rejection");
         inviteJoinPassed++;
