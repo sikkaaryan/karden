@@ -639,3 +639,9 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Added a Lucky Spin scenario with a controlled 7.2-second wheel-completion timer. It verifies the server-selected prize, updated wallet balance and remaining daily chance, accessible modal semantics, no horizontal overflow, and the Continue action. The test accelerates only that specific timer; it does not simulate payout logic or touch production wallet data.
 - CI verification for these two new scenarios is pending. The fixtures intercept Supabase RPCs and do not test live wallet settlement, prize probabilities, physical-device animation/audio or iOS Safari/PWA behavior.
 - No game rules, backend RPCs, schema, migrations, player data, main branch or production deployment were changed.
+
+
+### WS-03 — normalize Lucky Spin wallet-row assertion — 2026-12-02
+- V2 CI [#601](https://github.com/sikkaaryan/karden/actions/runs/46888544973) passed dependency audit, lint, typecheck, build, the 28 responsive checks, and all game regressions except one Lucky Spin assertion. The new Slots winning-spin celebration regression passed.
+- The Lucky Spin dialog itself opened and displayed the prize/reward; the test failed because its wallet label and bold amount are separate flex items, so browser `innerText` includes a line break between them. This was a test-text normalization issue, not a game or wallet failure.
+- Updated the assertion to normalize whitespace in the wallet row before checking the displayed label and authoritative amount. No application code or wallet behavior changed. Fresh CI verification is pending.
