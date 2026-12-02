@@ -568,3 +568,11 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Standardized manual room-code input on Blackjack and UNO to match Teen Patti, Tic Tac Toe, Rock Paper Scissors, and the deep-link handlers: uppercase, strip non-alphanumeric characters, and cap at six characters.
 - Added mocked Chromium coverage for manual code entry across all five multiplayer games, including switching to Join mode where the input is initially hidden. The regression checks client-side input normalization only; server-side room validity and authorization remain enforced by the game RPCs.
 - Implemented directly on `main` after PR #23 merged. No schema, migration, production data, or production deployment changes.
+
+
+### WS-01 — Chat integration for Blackjack, Tic Tac Toe and Rock Paper Scissors — 2026-12-02
+- Added the shared chat panel to Blackjack, Tic Tac Toe and Rock Paper Scissors, retaining text, emoji reactions and preset messages.
+- Added per-game chat tables and authenticated RPCs in migration `20261202170000_multiplayer_chat_blackjack_ttt_rps.sql`. Each game's send and history RPC checks authenticated room membership before reading or writing; direct table privileges are revoked and RLS is enabled.
+- Added room-scoped history refresh with a 3-second foreground poll and immediate refresh on browser online/visibility return.
+- The migration is committed but deliberately not applied to live Supabase because its migration history still requires reconciliation. The new RPCs will not be available in production until safely applied.
+- User requested to perform their own gameplay/browser/device testing. No manual gameplay, live multiplayer, browser or iOS tests are claimed here.
