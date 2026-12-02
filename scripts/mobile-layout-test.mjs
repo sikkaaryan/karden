@@ -648,7 +648,19 @@ try {
 
   try {
     await blackjackPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/games/blackjack`, { waitUntil: "domcontentloaded" });
+    // Wait for the client profile effect before clicking: SSR markup can be visible before React handlers hydrate.
+    await blackjackPage.waitForFunction(() =>
+      document.querySelector(".bj-lobby-panel input.field")?.value === "Finish Tester",
+    );
+    const createTableResponse = blackjackPage.waitForResponse(response =>
+      response.url().includes("/rest/v1/rpc/blackjack_create_table"),
+    );
+    const snapshotResponse = blackjackPage.waitForResponse(response =>
+      response.url().includes("/rest/v1/rpc/blackjack_snapshot"),
+    );
     await blackjackPage.locator(".bj-gold-button").click();
+    assert.equal((await createTableResponse).status(), 200, "Blackjack create-table RPC must succeed");
+    assert.equal((await snapshotResponse).status(), 200, "Blackjack settled snapshot RPC must succeed");
     const celebration = blackjackPage.locator(".karden-celebration");
     await celebration.waitFor({ state: "visible" });
     assert.equal(await celebration.getAttribute("aria-live"), "polite",
@@ -690,6 +702,9 @@ try {
 
   // Teen Patti: create a mocked room whose first snapshot contains a settled winner.
   const teenPattiPage = await createFinishTestPage();
+  const teenPattiRpcCalls = [];
+  const teenPattiPageErrors = [];
+  teenPattiPage.on("pageerror", error => teenPattiPageErrors.push(error.message));
   const teenPattiSnapshot = {
     id: "teen-patti-finish-test",
     code: "TPTEST",
@@ -745,6 +760,7 @@ try {
     }
     if (!url.includes("/rest/v1/rpc/")) return route.abort();
     const name = url.split("/").pop();
+    if (route.request().method() === "POST") teenPattiRpcCalls.push({ name, body: route.request().postData() });
     if (name === "karden_my_profile") {
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameProfile) });
     }
@@ -762,7 +778,18 @@ try {
 
   try {
     await teenPattiPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/games/teen-patti`, { waitUntil: "domcontentloaded" });
+    await teenPattiPage.waitForFunction(() =>
+      document.querySelector(".tp-create-panel .tp-create-name")?.value === "Finish Tester",
+    );
+    const createRoomResponse = teenPattiPage.waitForResponse(response =>
+      response.url().includes("/rest/v1/rpc/teen_patti_create"),
+    );
+    const snapshotResponse = teenPattiPage.waitForResponse(response =>
+      response.url().includes("/rest/v1/rpc/teen_patti_snapshot"),
+    );
     await teenPattiPage.locator(".tp-create-submit").click();
+    assert.equal((await createRoomResponse).status(), 200, "Teen Patti create-room RPC must succeed");
+    assert.equal((await snapshotResponse).status(), 200, "Teen Patti settled snapshot RPC must succeed");
     const celebration = teenPattiPage.locator(".karden-celebration");
     await celebration.waitFor({ state: "visible" });
     assert.equal(await celebration.getAttribute("aria-live"), "polite",
@@ -796,7 +823,9 @@ try {
     console.log("PASS Teen Patti celebration · settled winner, polite status, pot subtitle, reduced motion, no overflow and non-blocking navigation");
   } catch (error) {
     failures++;
-    console.error(`FAIL Teen Patti celebration: ${error.message}`);
+    const bodyText = await teenPattiPage.locator("body").innerText().catch(() => "<body unavailable>");
+    const uiError = await teenPattiPage.locator(".tp-error").innerText().catch(() => "");
+    console.error(`FAIL Teen Patti celebration: ${error.message}; RPC=${JSON.stringify(teenPattiRpcCalls)}; UI=${uiError}; PAGE_ERRORS=${JSON.stringify(teenPattiPageErrors)}; BODY=${bodyText.slice(0, 1800)}`);
     await teenPattiPage.screenshot({ path: "/tmp/karden-teen-patti-celebration-failure.png", fullPage: true }).catch(() => {});
   } finally {
     await teenPattiPage.close();
@@ -805,6 +834,9 @@ try {
 
   // UNO: create a mocked finished match and verify its shared celebration.
   const unoPage = await createFinishTestPage();
+  const unoRpcCalls = [];
+  const unoPageErrors = [];
+  unoPage.on("pageerror", error => unoPageErrors.push(error.message));
   const unoSnapshot = {
     code: "UNOTEST",
     status: "finished",
@@ -833,6 +865,7 @@ try {
     }
     if (!url.includes("/rest/v1/rpc/")) return route.abort();
     const name = url.split("/").pop();
+    if (route.request().method() === "POST") unoRpcCalls.push({ name, body: route.request().postData() });
     if (name === "karden_my_profile") {
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameProfile) });
     }
@@ -850,7 +883,18 @@ try {
 
   try {
     await unoPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/games/uno`, { waitUntil: "domcontentloaded" });
+    await unoPage.waitForFunction(() =>
+      document.querySelector(".uno-profile-name strong")?.textContent?.trim() === "Finish Tester",
+    );
+    const createRoomResponse = unoPage.waitForResponse(response =>
+      response.url().includes("/rest/v1/rpc/uno_create_room"),
+    );
+    const snapshotResponse = unoPage.waitForResponse(response =>
+      response.url().includes("/rest/v1/rpc/uno_snapshot"),
+    );
     await unoPage.locator(".uno-entry .uno-primary").click();
+    assert.equal((await createRoomResponse).status(), 200, "UNO create-room RPC must succeed");
+    assert.equal((await snapshotResponse).status(), 200, "UNO finished snapshot RPC must succeed");
     const celebration = unoPage.locator(".karden-celebration");
     await celebration.waitFor({ state: "visible" });
     assert.equal(await celebration.getAttribute("aria-live"), "polite",
@@ -884,7 +928,9 @@ try {
     console.log("PASS UNO finish celebration · match champion, polite status, reduced motion, no overflow and rematch hit-test");
   } catch (error) {
     failures++;
-    console.error(`FAIL UNO finish celebration: ${error.message}`);
+    const bodyText = await unoPage.locator("body").innerText().catch(() => "<body unavailable>");
+    const uiError = await unoPage.locator(".uno-error").innerText().catch(() => "");
+    console.error(`FAIL UNO finish celebration: ${error.message}; RPC=${JSON.stringify(unoRpcCalls)}; UI=${uiError}; PAGE_ERRORS=${JSON.stringify(unoPageErrors)}; BODY=${bodyText.slice(0, 1800)}`);
     await unoPage.screenshot({ path: "/tmp/karden-uno-celebration-failure.png", fullPage: true }).catch(() => {});
   } finally {
     await unoPage.close();
