@@ -67,7 +67,7 @@ export default function TeenPattiPage(){
    </section>}
    {snap.phase==="settled"&&<div className="tp-settled-info"><b>ROUND FINISHED</b><p>Winner: {winner?.name||"—"} · {money(snap.pot)} chips awarded</p></div>}
   </>}
-  {snap&&<section className="tp-panel tp-chat-panel"><div className="tp-section-title"><Users size={18}/><div><h2>Table Chat</h2><p>Messages are visible to everyone at this table</p></div></div><SharedChat messages={chatMessages.map(m=>({id:m.id,userId:m.user_id,name:m.name,body:m.message,createdAt:m.created_at}))} currentUserId={uid} currentUserName={me?.name||name} draft={chatDraft} onDraftChange={setChatDraft} onSend={sendChat} busy={busy} maxLength={300} emptyMessage="No messages yet. Say hello to the table."/></section>}
+  {snap&&<section className="tp-panel tp-chat-panel"><div className="tp-section-title"><Users size={18}/><div><h2>Table Chat</h2><p>Messages are visible to everyone at this table</p></div></div><SharedChat messages={chatMessages.map(m=>({id:m.id,userId:m.user_id,name:m.name,body:m.message,createdAt:m.created_at,avatar:snap?.players.find(p=>p.user_id===m.user_id)?.avatar}))} currentUserId={uid} currentUserName={me?.name||name} currentUserAvatar={me?.avatar||avatar} draft={chatDraft} onDraftChange={setChatDraft} onSend={sendChat} busy={busy} maxLength={300} emptyMessage="No messages yet. Say hello to the table."/></section>}
   {error&&<p className="tp-error">{error}</p>}
   <footer className="tp-footer">KARDEN · TEEN PATTI · PLAY THE TABLE</footer>
  </div></main>;
