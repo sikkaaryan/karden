@@ -32,6 +32,7 @@ let avatarPassed = 0;
 let celebrationPassed = 0;
 let blackjackCelebrationPassed = 0;
 let teenPattiCelebrationPassed = 0;
+let unoCelebrationPassed = 0;
 
 try {
   for (const viewport of viewports) {
@@ -795,9 +796,97 @@ try {
     await teenPattiPage.close();
   }
 
+
+  // UNO: create a mocked finished match and verify its shared celebration.
+  const unoPage = await createFinishTestPage();
+  const unoSnapshot = {
+    code: "UNOTEST",
+    status: "finished",
+    target: 500,
+    players: [
+      { id: gameUserId, name: "Finish Tester", seat: 0, cardCount: 0, score: 500, isHost: true },
+      { id: "00000000-0000-4000-8000-000000000002", name: "Opponent", seat: 1, cardCount: 3, score: 200, isHost: false },
+    ],
+    hand: [],
+    top: { id: "uno-top", color: "red", value: "5" },
+    drawCount: 30,
+    currentPlayerId: null,
+    meId: gameUserId,
+    activeColor: "red",
+    unoPending: null,
+    winnerId: gameUserId,
+    lastAction: "Match complete",
+    pendingChallenge: false,
+    challengeBy: null,
+    roundEndedAt: new Date().toISOString(),
+  };
+  await unoPage.route(`${gameOrigin}/**`, async route => {
+    const url = route.request().url();
+    if (url.includes("/auth/v1/user")) {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameUser) });
+    }
+    if (!url.includes("/rest/v1/rpc/")) return route.abort();
+    const name = url.split("/").pop();
+    if (name === "karden_my_profile") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameProfile) });
+    }
+    if (name === "uno_create_room") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ code: "UNOTEST" }) });
+    }
+    if (name === "uno_snapshot") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(unoSnapshot) });
+    }
+    if (name === "uno_chat_list") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+    }
+    return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+  });
+
+  try {
+    await unoPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/games/uno`, { waitUntil: "domcontentloaded" });
+    await unoPage.locator(".uno-entry .uno-primary").click();
+    const celebration = unoPage.locator(".karden-celebration");
+    await celebration.waitFor({ state: "visible" });
+    assert.equal(await celebration.getAttribute("aria-live"), "polite",
+      "UNO's finished match should announce politely");
+    assert.equal(await celebration.locator('[role="status"]').count(), 1,
+      "UNO should expose one celebration status region");
+    assert.match(await celebration.innerText(), /Finish Tester/,
+      "UNO should announce the match champion");
+    assert.match(await celebration.innerText(), /UNO · Match champion/,
+      "UNO should identify the match-level result");
+    const styles = await unoPage.evaluate(() => {
+      const overlay = document.querySelector(".karden-celebration");
+      const card = document.querySelector(".karden-celebration__card");
+      const confetti = document.querySelector(".karden-celebration__confetti i");
+      return {
+        pointerEvents: getComputedStyle(overlay).pointerEvents,
+        overlayAnimation: getComputedStyle(overlay).animationName,
+        cardAnimation: getComputedStyle(card).animationName,
+        confettiAnimation: getComputedStyle(confetti).animationName,
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      };
+    });
+    assert.equal(styles.pointerEvents, "none", "UNO's celebration must not intercept game controls");
+    assert.equal(styles.overlayAnimation, "none", "reduced motion must disable UNO's overlay animation");
+    assert.equal(styles.cardAnimation, "none", "reduced motion must disable UNO's card animation");
+    assert.equal(styles.confettiAnimation, "none", "reduced motion must disable UNO's confetti animation");
+    assert.equal(styles.scrollWidth, styles.clientWidth, "UNO's celebration must not add horizontal overflow");
+    await unoPage.getByRole("button", { name: /REMATCH/ }).click({ trial: true });
+    unoCelebrationPassed++;
+    console.log("PASS UNO finish celebration · match champion, polite status, reduced motion, no overflow and rematch hit-test");
+  } catch (error) {
+    failures++;
+    console.error(`FAIL UNO finish celebration: ${error.message}`);
+    await unoPage.screenshot({ path: "/tmp/karden-uno-celebration-failure.png", fullPage: true }).catch(() => {});
+  } finally {
+    await unoPage.close();
+  }
+
 } finally {
   await browser.close();
 }
 
-console.log(`Mobile layout checks: ${passed} passed across ${playerCounts.length} player counts and ${viewports.length} phone viewports. Shared audio regression checks: ${audioPassed} passed. Avatar upload validation checks: ${avatarPassed} passed. KARDEN room celebration checks: ${celebrationPassed} passed. Blackjack celebration checks: ${blackjackCelebrationPassed} passed. Teen Patti celebration checks: ${teenPattiCelebrationPassed} passed.`);
+console.log(`Mobile layout checks: ${passed} passed across ${playerCounts.length} player counts and ${viewports.length} phone viewports. Shared audio regression checks: ${audioPassed} passed. Avatar upload validation checks: ${avatarPassed} passed. KARDEN room celebration checks: ${celebrationPassed} passed. Blackjack celebration checks: ${blackjackCelebrationPassed} passed. Teen Patti celebration checks: ${teenPattiCelebrationPassed} passed. UNO finish celebration checks: ${unoCelebrationPassed} passed.`);
 if (failures) process.exit(1);
