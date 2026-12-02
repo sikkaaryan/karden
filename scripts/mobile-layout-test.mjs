@@ -1091,6 +1091,40 @@ try {
     return page;
   }
 
+  let manualInviteCodePassed = 0;
+
+  // Manual room-code entry follows the same uppercase/alphanumeric/six-character contract as invite links.
+  const manualInviteCodeCases = [
+    { name: "Blackjack", path: "/games/blackjack", input: ".bj-join input.field", profile: ".bj-lobby-panel input.field" },
+    { name: "Teen Patti", path: "/games/teen-patti", input: ".tp-create-code", profile: ".tp-create-name:not(.tp-create-code)", joinTab: ".tp-entry-tabs button:nth-child(2)" },
+    { name: "UNO", path: "/games/uno", input: '.uno-entry input[placeholder="ROOM CODE"]', profile: ".uno-profile-name strong", joinTab: ".uno-tabs button:nth-child(2)" },
+    { name: "Tic Tac Toe", path: "/games/tic-tac-toe", input: 'input[aria-label="Match code"]', profile: "#ttt-name" },
+    { name: "Rock Paper Scissors", path: "/games/rock-paper-scissors", input: 'input[aria-label="Room code"]', profile: "#rps-name" },
+  ];
+  for (const testCase of manualInviteCodeCases) {
+    const page = await createInviteTestPage();
+    try {
+      await page.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}${testCase.path}`, { waitUntil: "domcontentloaded" });
+      await page.waitForFunction(({ profileSelector }) => {
+        const profile = document.querySelector(profileSelector);
+        return !!profile && (("value" in profile && profile.value === "Finish Tester") || profile.textContent?.trim() === "Finish Tester");
+      }, { profileSelector: testCase.profile }, { timeout: 10000 });
+      if (testCase.joinTab) await page.locator(testCase.joinTab).click();
+      const input = page.locator(testCase.input);
+      await input.waitFor({ state: "visible" });
+      await input.fill("t-p!123456789");
+      assert.equal(await input.inputValue(), "TP1234", testCase.name + " manual room-code entry must normalize to six uppercase alphanumeric characters");
+      manualInviteCodePassed++;
+      console.log("PASS " + testCase.name + " manual invite-code normalization · uppercase, alphanumeric, six-character limit");
+    } catch (error) {
+      failures++;
+      console.error("FAIL " + testCase.name + " manual invite-code normalization: " + error.message);
+      await page.screenshot({ path: "/tmp/karden-" + testCase.name.toLowerCase().replace(/[^a-z]+/g, "-") + "-manual-invite-code-failure.png", fullPage: true }).catch(() => {});
+    } finally {
+      await page.close();
+    }
+  }
+
   const invitePrefillCases = [
     { name: "Blackjack", path: "/games/blackjack", input: ".bj-join input.field", profile: ".bj-lobby-panel input.field", join: ".bj-outline-button" },
     { name: "UNO", path: "/games/uno", input: '.uno-entry input[placeholder="ROOM CODE"]', profile: ".uno-profile-name strong", join: ".uno-entry .uno-primary" },
@@ -1626,5 +1660,5 @@ try {
   await browser.close();
 }
 
-console.log(`Mobile layout checks: ${passed} passed across ${playerCounts.length} player counts and ${viewports.length} phone viewports. Shared audio regression checks: ${audioPassed} passed. Avatar upload validation checks: ${avatarPassed} passed. KARDEN room celebration checks: ${celebrationPassed} passed. Celebration success-sound checks: ${celebrationSoundPassed} passed. Blackjack celebration checks: ${blackjackCelebrationPassed} passed. Teen Patti celebration checks: ${teenPattiCelebrationPassed} passed. UNO finish celebration checks: ${unoCelebrationPassed} passed. Room invite prefill checks: ${invitePrefillPassed} passed. Invite sharing checks: ${inviteSharePassed} passed. Invite join acceptance/rejection checks: ${inviteJoinPassed} passed. Lobby tile motion checks: ${lobbyMotionPassed} passed.`);
+console.log(`Mobile layout checks: ${passed} passed across ${playerCounts.length} player counts and ${viewports.length} phone viewports. Shared audio regression checks: ${audioPassed} passed. Avatar upload validation checks: ${avatarPassed} passed. KARDEN room celebration checks: ${celebrationPassed} passed. Celebration success-sound checks: ${celebrationSoundPassed} passed. Blackjack celebration checks: ${blackjackCelebrationPassed} passed. Teen Patti celebration checks: ${teenPattiCelebrationPassed} passed. UNO finish celebration checks: ${unoCelebrationPassed} passed. Room invite prefill checks: ${invitePrefillPassed} passed. Invite sharing checks: ${inviteSharePassed} passed. Invite join acceptance/rejection checks: ${inviteJoinPassed} passed. Manual invite-code normalization checks: ${manualInviteCodePassed} passed. Lobby tile motion checks: ${lobbyMotionPassed} passed.`);
 if (failures) process.exit(1);
