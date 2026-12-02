@@ -1,5 +1,7 @@
 "use client";
 
+import { GameFriendsInvitePanel } from "@/components/game-friends-invite-panel";
+
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Copy, RotateCcw, Share2, ShieldCheck, Users, Timer, Check } from "lucide-react";
@@ -83,7 +85,7 @@ export default function RockPaperScissorsPage(){
     <div className="rps-score-mid"><span>ROUND</span><b>{Math.min(match.roundNumber,5)}<i>/5</i></b><small>FIRST TO 3</small></div>
     <div className="rps-player opponent"><span className="rps-avatar">{isHost?"♦":"♠"}</span><b>{opponent}</b><small>{match.player2Id?"OPPONENT":"WAITING"}</small><strong>{theirScore}</strong></div>
    </div>
-   {match.status==="waiting"?<div className="rps-wait"><div className="rps-wait-icon"><Users size={26}/></div><h2>Waiting for your opponent</h2><p>Share your room code. The 15-second rounds begin when your friend joins.</p><button onClick={()=>void shareInvite()}><Share2 size={16}/>{inviteStatus==="shared"?"INVITE SENT":inviteStatus==="copied"?"LINK COPIED":"INVITE A FRIEND"}</button></div>:match.status==="finished"?<div className="rps-result">
+   {match.status==="waiting"?<div className="rps-wait"><div className="rps-wait-icon"><Users size={26}/></div><h2>Waiting for your opponent</h2><p>Share your room code. The 15-second rounds begin when your friend joins.</p><button onClick={()=>void shareInvite()}><Share2 size={16}/>{inviteStatus==="shared"?"INVITE SENT":inviteStatus==="copied"?"LINK COPIED":"INVITE A FRIEND"}</button></div><GameFriendsInvitePanel gameType="rock_paper_scissors" gameName="Rock Paper Scissors" route="/games/rock-paper-scissors" code={match.code} isHost={isHost} canInvite={match.status==="waiting"} variant="rock-paper-scissors" onError={setError}/>:match.status==="finished"?<div className="rps-result">
     <div className="rps-trophy">{match.winnerId===uid?"🏆":"✦"}</div><p className="rps-eyebrow">MATCH COMPLETE</p><h2>{match.winnerId===uid?"VICTORY":match.winnerId?"MATCH LOST":"IT'S A DRAW"}</h2><p>{match.winnerId===uid?"You won the best of five.":match.winnerId?opponent+" takes the match.":"Neither player reached three wins."}</p>
     <div className="rps-final-score"><b>{myScore}</b><span>—</span><b>{theirScore}</b></div>
     <button className="rps-primary" disabled={busy||voted} onClick={rematch}><RotateCcw size={16}/>{voted?"WAITING FOR OPPONENT":"REMATCH"}</button><p className="rps-rematch-note">{voted?"Your rematch vote is in.":"Both players must agree to start again."}</p><Link href="/" className="rps-back-home">BACK TO MINI GAMES</Link>
