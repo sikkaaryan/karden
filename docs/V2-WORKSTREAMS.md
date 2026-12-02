@@ -290,3 +290,29 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 - Changed files: `components/shared-chat.tsx`, `scripts/mobile-layout-test.mjs`.
 - CI verification is pending. The scenario uses a synthetic room and mocked RPCs; it is not live multiplayer/realtime or physical-device testing.
 - No RPC contract, schema, RLS policy, migration, player data, main branch or production deployment was changed.
+
+
+## Six-workstream implementation roll-up — 2026-12-02
+
+This roll-up distinguishes implementation already present in V2 from workstream completion. A partial integration is not marked done merely because a shared foundation exists.
+
+| Workstream | Implemented in V2 | Still required before done | Status |
+|---|---|---|---|
+| WS-01 Shared multiplayer chat | Shared composer, KARDEN/UNO/Teen Patti adapters, optimistic delivery/retry, quick emoji/presets, duplicate-send and late-ack race guards | Backend-safe integration for Blackjack/Tic Tac Toe/RPS; independent room-isolation/security and realtime/reconnect tests; separate game-specific browser coverage and iOS QA | Partial |
+| WS-02 Cross-game friend invitations | Existing KARDEN invite flow is the reference implementation | Shared invite contract and UI; recipient accept/decline/expiry; duplicate/capacity/closed-room protections; adapters for Blackjack, Teen Patti, UNO, Tic Tac Toe and RPS; authorization tests. Backend work is gated on migration reconciliation | Not complete |
+| WS-03 Shared animation/celebration | Shared celebration component integrated into KARDEN, UNO, Teen Patti, Blackjack, Tic Tac Toe, RPS, Wordle and winning Slots results; Lucky Spin retains its dedicated prize modal | Visual/timing QA across all nine experiences; no-layout-shift/input-blocking checks; reduced-motion and duplicate-result checks | Integration pass; QA open |
+| WS-04 Avatar/profile | Shared avatar rendering; 12 built-in options; client upload validation aligned to 2 MB bucket limit; new avatar value added through mirrored additive migration | Verify persistence and consistent rendering in profile/lobby/chat/seats/scoreboards/invites; test upload MIME/size/path enforcement and fallback; real-device QA | Partial |
+| WS-05 Animated visual identity | Lobby artwork tiles and first motion-safe entrance/hover slice; global emerald/gold motion primitives and reduced-motion CSS | Finish common tokens and per-game visual polish; inspect all nine screens for consistent art direction, portrait fit, overflow and reduced-motion behaviour | Partial |
+| WS-06 Unified audio | Shared Web Audio helper/preferences, lobby controls, gesture unlock, and effects wired across all nine games | Verify mute/volume/persistence and no duplicate overlap; test iOS Safari/installed PWA unlock; music preference currently has no playback catalogue/player; accessibility QA | Partial |
+
+### Execution and release order
+1. Continue frontend-only work that does not require database schema changes (shared invite presentation/contracts, avatar consistency, visual/audio QA harnesses).
+2. Keep cross-game invite/chat backend mutations blocked until the live-vs-repository migration history is reconciled and authorization design is reviewed. Recover the authoritative missing migration SQL/schema backup first; do not invent migrations.
+3. Complete the six workstreams game-by-game, recording changed paths and test evidence for each integration.
+4. Run independent QA across all nine experiences, including physical iPhone Safari/PWA and real multiplayer/realtime tests. Mocked Chromium tests are not substitutes.
+5. Keep all commits on V2. No main merge, production deployment, or production database migration without explicit approval.
+
+### CI checkpoint review
+- Inspected GitHub Actions runs #46795574748, #46795557738 and #46795537100. Each verify job completed successfully, including dependency install, audit, lint, typecheck, production build and Chromium mobile test step.
+- The latest documented in-flight-delivery race scenario has a successful browser-run result in #46795574748; this is still a synthetic/mocked browser test, not live multiplayer or physical-device verification.
+- The workflow-run lookup is scoped to pull-request runs and returned no additional runs for the documented commit; this does not establish that no other branch runs exist.
