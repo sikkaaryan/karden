@@ -240,3 +240,11 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 - Added an accessible name to the KARDEN table-chat toggle and extended the mocked Chromium smoke test with a same-player/same-text regression case.
 - No RPC, database schema, room membership, game rules, production data or main-branch files were changed.
 - Verified by [GitHub Actions #46769730879](https://github.com/sikkaaryan/karden/actions/runs/46769730879): dependency audit, lint, typecheck, production build and the mobile browser suite all passed. The suite reports **28/28 layout scenarios passed**, including the same-player/same-text chat-delivery regression case. The browser test uses the isolated synthetic session and mocked RPC responses; it does not constitute live multiplayer or physical-device QA.
+
+
+### Reproducible npm dependency lockfile — 2026-12-02
+- Added a committed npm lockfile (lockfileVersion 3), generated from the exact V2 package manifest in a clean Node 22 / npm 10.9.9 CI environment. It contains 423 package entries (223,438 bytes); the direct dependency versions match package.json, and the resolved tree contains no `tar` package.
+- Verified the generated lockfile with `npm ci` before committing it. GitHub Actions run [#46779899067](https://github.com/sikkaaryan/karden/actions/runs/46779899067) passed dependency audit (**0 vulnerabilities**), lint, TypeScript typecheck, production build and the Chromium mobile suite (**28/28** scenarios).
+- The lockfile was committed to V2 as `3434b4f0bac6acf18ff95a46ca7b426598b6808a`.
+- CI now installs exclusively with `npm ci`; the temporary lockfile-bootstrap/artifact/auto-commit steps have been removed, and workflow permissions are back to read-only.
+- No main-branch, database, player-data or production deployment changes were made.

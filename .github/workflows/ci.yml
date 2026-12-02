@@ -5,7 +5,7 @@ on:
   pull_request:
     branches: [main, V2]
 permissions:
-  contents: write
+  contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -15,22 +15,8 @@ jobs:
       - uses: actions/setup-node@v7.1.0
         with:
           node-version: 22
-      - name: Bootstrap V2 npm lockfile
-        id: lockfile_bootstrap
-        if: github.ref == 'refs/heads/V2' && hashFiles('package-lock.json') == ''
-        run: |
-          npm install --package-lock-only --ignore-scripts --no-audit
-          echo "generated=true" >> "$GITHUB_OUTPUT"
-      - name: Upload bootstrapped npm lockfile
-        if: steps.lockfile_bootstrap.outcome == 'success'
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: karden-v2-package-lock
-          path: package-lock.json
-          retention-days: 3
-      - name: Install dependencies from lockfile
-        run: |
-          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - name: Install dependencies
+        run: npm ci
       - name: Diagnose tar dependency resolution
         run: npm ls tar --all || true
       - name: Report dependency vulnerabilities
@@ -45,16 +31,6 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Test KARDEN mobile layouts (2–8 players)
         run: npm run test:mobile
-      - name: Commit generated V2 npm lockfile
-        if: success() && github.ref == 'refs/heads/V2' && steps.lockfile_bootstrap.outcome == 'success'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
-          if ! git diff --cached --quiet; then
-            git commit -m "chore: lock V2 npm dependency tree"
-            git push origin HEAD:V2
-          fi
       - name: Upload mobile layout failure screenshots
         if: failure()
         uses: actions/upload-artifact@v7.0.2
