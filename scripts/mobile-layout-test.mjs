@@ -328,7 +328,7 @@ try {
     Object.defineProperty(window, "AudioContext", { configurable: true, value: FakeAudioContext });
   }, { storageKey });
 
-  await audioPage.route(`${supabaseOrigin}/**`, async route => {
+  await audioPage.route(`${new URL(supabaseUrl).origin}/**`, async route => {
     if (route.request().url().includes("/rest/v1/rpc/")) {
       return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
     }
