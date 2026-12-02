@@ -487,3 +487,11 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Changed files: `components/celebration.tsx`, `scripts/mobile-layout-test.mjs`.
 - CI verification is pending. No game rules, RPC, schema, migration, or database state was changed.
 - Main, production deployment, and production database remain untouched. All work remains on V2.
+
+
+### CI verification update — shared celebration success sound — 2026-12-02
+- V2 CI #560 passed on `55e1bf93baf17a09b29103a7a19b4c5f035e1012`, confirming the preceding invite-link documentation and green verification record.
+- V2 CI #561 passed on `c73074e345d6acd86ff4f94d6f7f645e942e37ba`: dependency audit, lint, typecheck, production build, and Chromium browser tests all passed.
+- The browser test observed the celebration sound engine emit the 660 Hz start and 990 Hz end frequencies for the victory success chime. It also reconfirmed 28/28 layout scenarios, audio preferences, avatar validation, KARDEN/Blackjack/Teen Patti/UNO celebration behavior, and all four invite-prefill cases.
+- The sound assertion uses a mocked AudioContext. It verifies the application schedules the success tone, not that it is audible on a physical speaker or on iOS Safari. The existing audio preference gate remains the control for disabling effects.
+- Main remains at `f057cd34035d97bfc5e8970a5e4e9a5f8b1ced23`; no merge, production deployment, or production database change was made. All work remains on V2.
