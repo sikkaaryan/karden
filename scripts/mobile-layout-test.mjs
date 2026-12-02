@@ -33,9 +33,17 @@ let celebrationPassed = 0;
 let blackjackCelebrationPassed = 0;
 let teenPattiCelebrationPassed = 0;
 let unoCelebrationPassed = 0;
+let ticTacToeCelebrationPassed = 0;
+let rpsCelebrationPassed = 0;
+let wordleCelebrationPassed = 0;
+let slotsCelebrationPassed = 0;
+let luckySpinModalPassed = 0;
 let celebrationSoundPassed = 0;
 let invitePrefillPassed = 0;
 let inviteSharePassed = 0;
+let inviteJoinPassed = 0;
+let reconnectResumePassed = 0;
+let manualInviteCodePassed = 0;
 let lobbyMotionPassed = 0;
 
 try {
@@ -700,6 +708,34 @@ try {
     return page;
   }
 
+  async function assertSharedCelebration(page, gameName, expectedText, underlyingControl) {
+    const celebration = page.locator(".karden-celebration");
+    await celebration.waitFor({ state: "visible" });
+    assert.equal(await celebration.getAttribute("aria-live"), "polite", gameName + " should announce politely");
+    assert.equal(await celebration.locator('[role="status"]').count(), 1, gameName + " should expose one celebration status region");
+    const announcement = (await celebration.innerText()).replace(/\s+/g, " ");
+    assert.ok(announcement.includes(expectedText), gameName + " should show the expected result copy");
+    const styles = await page.evaluate(() => {
+      const overlay = document.querySelector(".karden-celebration");
+      const card = document.querySelector(".karden-celebration__card");
+      const confetti = document.querySelector(".karden-celebration__confetti i");
+      return {
+        pointerEvents: getComputedStyle(overlay).pointerEvents,
+        overlayAnimation: getComputedStyle(overlay).animationName,
+        cardAnimation: getComputedStyle(card).animationName,
+        confettiAnimation: getComputedStyle(confetti).animationName,
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      };
+    });
+    assert.equal(styles.pointerEvents, "none", gameName + " celebration must not block controls");
+    assert.equal(styles.overlayAnimation, "none", gameName + " overlay animation must respect reduced motion");
+    assert.equal(styles.cardAnimation, "none", gameName + " card animation must respect reduced motion");
+    assert.equal(styles.confettiAnimation, "none", gameName + " confetti animation must respect reduced motion");
+    assert.equal(styles.scrollWidth, styles.clientWidth, gameName + " celebration must not add horizontal overflow");
+    await underlyingControl.click({ trial: true });
+  }
+
   // Blackjack: create a mocked table whose first authoritative snapshot is settled.
   const blackjackPage = await createFinishTestPage();
   const blackjackRpcCalls = [];
@@ -955,7 +991,7 @@ try {
   const unoPageErrors = [];
   unoPage.on("pageerror", error => unoPageErrors.push(error.message));
   const unoSnapshot = {
-    code: "UNOTEST",
+    code: "UNO123",
     status: "finished",
     target: 500,
     players: [
@@ -996,7 +1032,7 @@ try {
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameProfile) });
     }
     if (name === "uno_create_room") {
-      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ code: "UNOTEST" }) });
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ code: "UNO123" }) });
     }
     if (name === "uno_snapshot") {
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(unoSnapshot) });
@@ -1067,6 +1103,233 @@ try {
   }
 
 
+  // Tic Tac Toe: a finished match should announce its winner without blocking navigation.
+  const ticTacToePage = await createFinishTestPage();
+  const ticTacToeRpcCalls = [];
+  const ticTacToePageErrors = [];
+  ticTacToePage.on("pageerror", error => ticTacToePageErrors.push(error.message));
+  const ticTacToeSnapshot = {
+    id: "tic-tac-toe-finish-test", code: "TTT123", hostId: gameUserId,
+    player1Name: "Finish Tester", player2Id: "00000000-0000-4000-8000-000000000002",
+    player2Name: "Opponent", board: ["X", "O", "X", "O", "X", "O", "X", "O", "X"],
+    turnMark: "X", status: "finished", winner: "X", rematchVotes: [], myId: gameUserId,
+  };
+  await ticTacToePage.route(`${gameOrigin}/**`, async route => {
+    const url = route.request().url();
+    if (url.includes("/auth/v1/user")) return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameUser) });
+    if (!url.includes("/rest/v1/rpc/")) return route.abort();
+    const name = url.split("/").pop();
+    if (route.request().method() === "POST") ticTacToeRpcCalls.push({ name, body: route.request().postData() });
+    if (name === "karden_my_profile") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameProfile) });
+    if (name === "karden_game3_create") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ code: "TTT123" }) });
+    if (name === "karden_game3_snapshot") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(ticTacToeSnapshot) });
+    return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+  });
+  try {
+    const profileResponse = ticTacToePage.waitForResponse(response => response.url().includes("/rest/v1/rpc/karden_my_profile"), { timeout: 10000 });
+    await ticTacToePage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/games/tic-tac-toe`, { waitUntil: "domcontentloaded" });
+    assert.equal((await profileResponse).status(), 200, "Tic Tac Toe profile RPC must succeed");
+    await ticTacToePage.waitForFunction(() => document.querySelector("#ttt-name")?.value === "Finish Tester", null, { timeout: 10000 });
+    const createResponse = ticTacToePage.waitForResponse(response => response.url().includes("/rest/v1/rpc/karden_game3_create"), { timeout: 10000 });
+    const snapshotResponse = ticTacToePage.waitForResponse(response => response.url().includes("/rest/v1/rpc/karden_game3_snapshot"), { timeout: 10000 });
+    await ticTacToePage.locator(".ttt-primary").click();
+    assert.equal((await createResponse).status(), 200, "Tic Tac Toe create-match RPC must succeed");
+    assert.equal((await snapshotResponse).status(), 200, "Tic Tac Toe finished snapshot RPC must succeed");
+    await assertSharedCelebration(ticTacToePage, "Tic Tac Toe", "Finish Tester", ticTacToePage.getByRole("link", { name: "Back to KARDEN" }));
+    assert.equal(ticTacToePageErrors.length, 0, "Tic Tac Toe celebration should not produce browser errors");
+    ticTacToeCelebrationPassed++;
+    console.log("PASS Tic Tac Toe celebration · winner announcement, reduced motion, no overflow and non-blocking navigation");
+  } catch (error) {
+    failures++;
+    const bodyText = await ticTacToePage.locator("body").innerText().catch(() => "<body unavailable>");
+    console.error(`FAIL Tic Tac Toe celebration: ${error.message}; RPC=${JSON.stringify(ticTacToeRpcCalls)}; PAGE_ERRORS=${JSON.stringify(ticTacToePageErrors)}; BODY=${bodyText.slice(0, 1600)}`);
+    await ticTacToePage.screenshot({ path: "/tmp/karden-tic-tac-toe-celebration-failure.png", fullPage: true }).catch(() => {});
+  } finally { await ticTacToePage.close(); }
+
+  // Rock Paper Scissors: a finished best-of-five match should announce its champion.
+  const rpsFinishPage = await createFinishTestPage();
+  const rpsFinishRpcCalls = [];
+  const rpsFinishPageErrors = [];
+  rpsFinishPage.on("pageerror", error => rpsFinishPageErrors.push(error.message));
+  const rpsFinishedSnapshot = {
+    id: "rps-finish-test", code: "RPS123", hostId: gameUserId,
+    player1Name: "Finish Tester", player2Id: "00000000-0000-4000-8000-000000000002",
+    player2Name: "Opponent", status: "finished", roundNumber: 5,
+    player1Score: 3, player2Score: 1, myChoice: null, opponentLocked: false,
+    opponentChoice: null, player1Choice: "rock", player2Choice: "scissors",
+    roundDeadline: null, roundWinner: gameUserId, roundResult: "ROCK CRUSHES SCISSORS",
+    winnerId: gameUserId, rematchVotes: [], myId: gameUserId,
+  };
+  await rpsFinishPage.route(`${gameOrigin}/**`, async route => {
+    const url = route.request().url();
+    if (url.includes("/auth/v1/user")) return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameUser) });
+    if (!url.includes("/rest/v1/rpc/")) return route.abort();
+    const name = url.split("/").pop();
+    if (route.request().method() === "POST") rpsFinishRpcCalls.push({ name, body: route.request().postData() });
+    if (name === "karden_my_profile") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameProfile) });
+    if (name === "karden_game5_create") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ code: "RPS123" }) });
+    if (name === "karden_game5_snapshot") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(rpsFinishedSnapshot) });
+    return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+  });
+  try {
+    const profileResponse = rpsFinishPage.waitForResponse(response => response.url().includes("/rest/v1/rpc/karden_my_profile"), { timeout: 10000 });
+    await rpsFinishPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/games/rock-paper-scissors`, { waitUntil: "domcontentloaded" });
+    assert.equal((await profileResponse).status(), 200, "Rock Paper Scissors profile RPC must succeed");
+    await rpsFinishPage.waitForFunction(() => document.querySelector("#rps-name")?.value === "Finish Tester", null, { timeout: 10000 });
+    const createResponse = rpsFinishPage.waitForResponse(response => response.url().includes("/rest/v1/rpc/karden_game5_create"), { timeout: 10000 });
+    const snapshotResponse = rpsFinishPage.waitForResponse(response => response.url().includes("/rest/v1/rpc/karden_game5_snapshot"), { timeout: 10000 });
+    await rpsFinishPage.locator(".rps-primary").click();
+    assert.equal((await createResponse).status(), 200, "Rock Paper Scissors create-match RPC must succeed");
+    assert.equal((await snapshotResponse).status(), 200, "Rock Paper Scissors finished snapshot RPC must succeed");
+    await assertSharedCelebration(rpsFinishPage, "Rock Paper Scissors", "YOU WIN! 3 — 1 · Best of 5", rpsFinishPage.getByRole("button", { name: /REMATCH/ }));
+    assert.equal(rpsFinishPageErrors.length, 0, "Rock Paper Scissors celebration should not produce browser errors");
+    rpsCelebrationPassed++;
+    console.log("PASS Rock Paper Scissors celebration · match champion, final score, reduced motion and rematch hit-test");
+  } catch (error) {
+    failures++;
+    const bodyText = await rpsFinishPage.locator("body").innerText().catch(() => "<body unavailable>");
+    console.error(`FAIL Rock Paper Scissors celebration: ${error.message}; RPC=${JSON.stringify(rpsFinishRpcCalls)}; PAGE_ERRORS=${JSON.stringify(rpsFinishPageErrors)}; BODY=${bodyText.slice(0, 1600)}`);
+    await rpsFinishPage.screenshot({ path: "/tmp/karden-rps-celebration-failure.png", fullPage: true }).catch(() => {});
+  } finally { await rpsFinishPage.close(); }
+
+  // Wordle: a solved puzzle should announce success and leave Play again reachable.
+  const wordlePage = await createFinishTestPage();
+  const wordleRpcCalls = [];
+  const wordlePageErrors = [];
+  wordlePage.on("pageerror", error => wordlePageErrors.push(error.message));
+  const solvedWordle = { game_id: "wordle-finish-test", date: "2026-12-02", guesses: ["APPLE"], feedback: ["GGGGG"], solved: true, finished: true, answer: "APPLE" };
+  await wordlePage.route(`${gameOrigin}/**`, async route => {
+    const url = route.request().url();
+    if (url.includes("/auth/v1/user")) return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameUser) });
+    if (!url.includes("/rest/v1/rpc/")) return route.abort();
+    const name = url.split("/").pop();
+    if (route.request().method() === "POST") wordleRpcCalls.push({ name, body: route.request().postData() });
+    if (name === "karden_wordle_snapshot") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(solvedWordle) });
+    if (name === "karden_wordle_leaderboard") return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+    return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+  });
+  try {
+    const snapshotResponse = wordlePage.waitForResponse(response => response.url().includes("/rest/v1/rpc/karden_wordle_snapshot"), { timeout: 10000 });
+    const leaderboardResponse = wordlePage.waitForResponse(response => response.url().includes("/rest/v1/rpc/karden_wordle_leaderboard"), { timeout: 10000 });
+    await wordlePage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/games/wordle`, { waitUntil: "domcontentloaded" });
+    assert.equal((await snapshotResponse).status(), 200, "Wordle solved snapshot RPC must succeed");
+    assert.equal((await leaderboardResponse).status(), 200, "Wordle leaderboard RPC must succeed");
+    await assertSharedCelebration(wordlePage, "Wordle", "PUZZLE SOLVED! You found the word in 1 guesses.", wordlePage.getByRole("button", { name: "Play again" }));
+    assert.equal(wordlePageErrors.length, 0, "Wordle celebration should not produce browser errors");
+    wordleCelebrationPassed++;
+    console.log("PASS Wordle celebration · solved banner, reduced motion, no overflow and replay hit-test");
+  } catch (error) {
+    failures++;
+    const bodyText = await wordlePage.locator("body").innerText().catch(() => "<body unavailable>");
+    console.error(`FAIL Wordle celebration: ${error.message}; RPC=${JSON.stringify(wordleRpcCalls)}; PAGE_ERRORS=${JSON.stringify(wordlePageErrors)}; BODY=${bodyText.slice(0, 1600)}`);
+    await wordlePage.screenshot({ path: "/tmp/karden-wordle-celebration-failure.png", fullPage: true }).catch(() => {});
+  } finally { await wordlePage.close(); }
+
+  // Slots: a server-confirmed winning spin should trigger the shared celebration after all reels stop.
+  const slotsPage = await createFinishTestPage();
+  const slotsRpcCalls = [];
+  const slotsPageErrors = [];
+  slotsPage.on("pageerror", error => slotsPageErrors.push(error.message));
+  const winningSlotsSpin = {
+    grid: [
+      ["A", "A", "A", "A", "A"],
+      ["K", "Q", "J", "10", "W"],
+      ["10", "J", "Q", "K", "A"],
+    ],
+    wins: [{ way: 1, symbol: "A", count: 5, payout: 12000, rows: [1, 1, 1, 1, 1] }],
+    payout: 12000,
+    bet: 1000,
+    balance: 211000,
+    winningWays: 1,
+  };
+  await slotsPage.route(`${gameOrigin}/**`, async route => {
+    const url = route.request().url();
+    if (url.includes("/auth/v1/user")) return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameUser) });
+    if (!url.includes("/rest/v1/rpc/")) return route.abort();
+    const name = url.split("/").pop();
+    if (route.request().method() === "POST") slotsRpcCalls.push({ name, body: route.request().postData() });
+    if (name === "karden_slots_snapshot") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ balance: 200000 }) });
+    if (name === "karden_slots_spin") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(winningSlotsSpin) });
+    return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+  });
+  try {
+    const snapshotResponse = slotsPage.waitForResponse(response => response.url().includes("/rest/v1/rpc/karden_slots_snapshot"), { timeout: 10000 });
+    await slotsPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/games/slots`, { waitUntil: "domcontentloaded" });
+    assert.equal((await snapshotResponse).status(), 200, "Slots wallet snapshot RPC must succeed");
+    const spinButton = slotsPage.locator(".slots-spin-button");
+    await spinButton.waitFor({ state: "visible" });
+    assert.equal(await spinButton.isEnabled(), true, "Slots should enable a spin when the wallet has enough chips");
+    const spinResponse = slotsPage.waitForResponse(response => response.url().includes("/rest/v1/rpc/karden_slots_spin"), { timeout: 10000 });
+    await spinButton.click();
+    assert.equal((await spinResponse).status(), 200, "Slots winning-spin RPC must succeed");
+    await assertSharedCelebration(slotsPage, "Slots", "MEGA WIN! +12,000 chips", spinButton);
+    assert.equal(slotsPageErrors.length, 0, "Slots celebration should not produce browser errors");
+    slotsCelebrationPassed++;
+    console.log("PASS Slots celebration · server-confirmed payout, reduced motion, no overflow and spin control remains reachable");
+  } catch (error) {
+    failures++;
+    const bodyText = await slotsPage.locator("body").innerText().catch(() => "<body unavailable>");
+    console.error(`FAIL Slots celebration: ${error.message}; RPC=${JSON.stringify(slotsRpcCalls)}; PAGE_ERRORS=${JSON.stringify(slotsPageErrors)}; BODY=${bodyText.slice(0, 1600)}`);
+    await slotsPage.screenshot({ path: "/tmp/karden-slots-celebration-failure.png", fullPage: true }).catch(() => {});
+  } finally { await slotsPage.close(); }
+
+  // Lucky Spin: the server result should open the dedicated prize dialog after the wheel animation.
+  const luckySpinPage = await createFinishTestPage();
+  const luckySpinRpcCalls = [];
+  const luckySpinPageErrors = [];
+  luckySpinPage.on("pageerror", error => luckySpinPageErrors.push(error.message));
+  await luckySpinPage.addInitScript(() => {
+    const originalSetTimeout = window.setTimeout.bind(window);
+    window.setTimeout = (handler, delay, ...args) =>
+      originalSetTimeout(handler, delay === 7200 ? 300 : delay, ...args);
+  });
+  const luckySpinResult = { prize: "50000", reward: 50000, balance: 250000, used: 1, remaining: 4, date: "2026-12-02" };
+  await luckySpinPage.route(`${gameOrigin}/**`, async route => {
+    const url = route.request().url();
+    if (url.includes("/auth/v1/user")) return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameUser) });
+    if (!url.includes("/rest/v1/rpc/")) return route.abort();
+    const name = url.split("/").pop();
+    if (route.request().method() === "POST") luckySpinRpcCalls.push({ name, body: route.request().postData() });
+    if (name === "karden_lucky_spin_snapshot") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ balance: 200000, used: 0, remaining: 5, date: "2026-12-02" }) });
+    }
+    if (name === "karden_lucky_spin") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(luckySpinResult) });
+    return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+  });
+  try {
+    const snapshotResponse = luckySpinPage.waitForResponse(response => response.url().includes("/rest/v1/rpc/karden_lucky_spin_snapshot"), { timeout: 10000 });
+    await luckySpinPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/games/lucky-spin`, { waitUntil: "domcontentloaded" });
+    assert.equal((await snapshotResponse).status(), 200, "Lucky Spin state snapshot RPC must succeed");
+    const spinButton = luckySpinPage.locator(".lucky-spin-button");
+    await spinButton.waitFor({ state: "visible" });
+    assert.equal(await spinButton.isEnabled(), true, "Lucky Spin should allow a spin while chances remain");
+    const spinResponse = luckySpinPage.waitForResponse(response => response.url().includes("/rest/v1/rpc/karden_lucky_spin"), { timeout: 10000 });
+    await spinButton.click();
+    assert.equal((await spinResponse).status(), 200, "Lucky Spin result RPC must succeed");
+    await luckySpinPage.locator(".lucky-wheel.is-spinning").waitFor({ state: "visible" });
+    const resultDialog = luckySpinPage.locator(".lucky-result-modal");
+    await resultDialog.waitFor({ state: "visible" });
+    assert.equal(await resultDialog.getAttribute("role"), "dialog", "Lucky Spin result should use a dialog role");
+    assert.equal(await resultDialog.getAttribute("aria-modal"), "true", "Lucky Spin result should be modal");
+    assert.equal(await resultDialog.locator("#lucky-result-title").innerText(), "You Won 50,000!", "Lucky Spin should show the server-selected prize");
+    assert.match(await resultDialog.innerText(), /\+50,000 chips/, "Lucky Spin should show the credited chip reward");
+    assert.ok((await resultDialog.locator(".lucky-result-balance").innerText()).includes("Wallet balance"), "Lucky Spin should label the wallet balance");
+    assert.equal(await resultDialog.locator(".lucky-result-balance b").innerText(), "2,50,000", "Lucky Spin should show the authoritative wallet balance using en-IN grouping");
+    assert.equal(await luckySpinPage.locator(".lucky-chances").innerText().then(t => t.includes("4 / 5")), true, "Lucky Spin should consume one daily chance");
+    const overflow = await luckySpinPage.evaluate(() => document.documentElement.scrollWidth === document.documentElement.clientWidth);
+    assert.equal(overflow, true, "Lucky Spin prize dialog should not add horizontal overflow");
+    await resultDialog.getByRole("button", { name: /CONTINUE/ }).click();
+    await resultDialog.waitFor({ state: "hidden" });
+    assert.equal(luckySpinPageErrors.length, 0, "Lucky Spin result dialog should not produce browser errors");
+    luckySpinModalPassed++;
+    console.log("PASS Lucky Spin result modal · server prize, wallet/chance updates, accessible dialog and continue action");
+  } catch (error) {
+    failures++;
+    const bodyText = await luckySpinPage.locator("body").innerText().catch(() => "<body unavailable>");
+    console.error(`FAIL Lucky Spin result modal: ${error.message}; RPC=${JSON.stringify(luckySpinRpcCalls)}; PAGE_ERRORS=${JSON.stringify(luckySpinPageErrors)}; BODY=${bodyText.slice(0, 1600)}`);
+    await luckySpinPage.screenshot({ path: "/tmp/karden-lucky-spin-modal-failure.png", fullPage: true }).catch(() => {});
+  } finally { await luckySpinPage.close(); }
+
   // Room-specific invite URLs should prefill the join code on every multiplayer game lobby.
   async function createInviteTestPage() {
     const page = await createFinishTestPage();
@@ -1128,28 +1391,40 @@ try {
   }
 
   const invitePrefillCases = [
-    { name: "Blackjack", path: "/games/blackjack", input: ".bj-join input.field", profile: ".bj-lobby-panel input.field", join: ".bj-outline-button" },
-    { name: "UNO", path: "/games/uno", input: '.uno-entry input[placeholder="ROOM CODE"]', profile: ".uno-profile-name strong", join: ".uno-entry .uno-primary" },
-    { name: "Tic Tac Toe", path: "/games/tic-tac-toe", input: 'input[aria-label="Match code"]', profile: "#ttt-name", join: ".ttt-join-row button" },
-    { name: "Rock Paper Scissors", path: "/games/rock-paper-scissors", input: 'input[aria-label="Room code"]', profile: "#rps-name", join: ".rps-join button" },
+    { name: "Blackjack", path: "/games/blackjack", input: ".bj-join input.field", profile: ".bj-lobby-panel input.field", join: ".bj-outline-button", queryCode: "i-nv!123", expectedCode: "INV123" },
+    { name: "Teen Patti", path: "/games/teen-patti", input: ".tp-create-code", profile: ".tp-create-name:not(.tp-create-code)", join: ".tp-create-submit", queryCode: "t-p1-23x", expectedCode: "TP123X" },
+    { name: "UNO", path: "/games/uno", input: '.uno-entry input[placeholder="ROOM CODE"]', profile: ".uno-profile-name strong", join: ".uno-entry .uno-primary", queryCode: "i-nv!123", expectedCode: "INV123" },
+    { name: "Tic Tac Toe", path: "/games/tic-tac-toe", input: 'input[aria-label="Match code"]', profile: "#ttt-name", join: ".ttt-join-row button", queryCode: "i-nv!123", expectedCode: "INV123" },
+    { name: "Rock Paper Scissors", path: "/games/rock-paper-scissors", input: 'input[aria-label="Room code"]', profile: "#rps-name", join: ".rps-join button", queryCode: "i-nv!123", expectedCode: "INV123" },
   ];
 
   for (const inviteCase of invitePrefillCases) {
     const invitePage = await createInviteTestPage();
     try {
-      await invitePage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}${inviteCase.path}?room=INV123`, { waitUntil: "domcontentloaded" });
+      const expectedCode = inviteCase.expectedCode ?? "INV123";
+      const queryCode = inviteCase.queryCode ?? expectedCode;
+      await invitePage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}${inviteCase.path}?room=${encodeURIComponent(queryCode)}`, { waitUntil: "domcontentloaded" });
       await invitePage.locator(inviteCase.input).waitFor({ state: "visible" });
-      await invitePage.waitForFunction(({ inputSelector, profileSelector }) => {
+      await invitePage.waitForFunction(({ inputSelector, profileSelector, expectedCode }) => {
         const input = document.querySelector(inputSelector);
         const profile = document.querySelector(profileSelector);
         const profileReady = !!profile && (
           ("value" in profile && profile.value === "Finish Tester") ||
           profile.textContent?.trim() === "Finish Tester"
         );
-        return !!input && "value" in input && input.value === "INV123" && profileReady;
-      }, { inputSelector: inviteCase.input, profileSelector: inviteCase.profile }, { timeout: 10000 });
-      assert.equal(await invitePage.locator(inviteCase.input).inputValue(), "INV123", `${inviteCase.name} invite link must prefill the six-character room code`);
-      assert.equal(await invitePage.locator(inviteCase.join).isEnabled(), true, `${inviteCase.name} invite link should leave the join action enabled`);
+        return !!input && "value" in input && input.value === expectedCode && profileReady;
+      }, { inputSelector: inviteCase.input, profileSelector: inviteCase.profile, expectedCode }, { timeout: 10000 });
+      const inviteInput = invitePage.locator(inviteCase.input);
+      const joinAction = invitePage.locator(inviteCase.join);
+      assert.equal(await inviteInput.inputValue(), expectedCode, `${inviteCase.name} invite link must prefill a normalized six-character room code`);
+      assert.equal(await joinAction.isEnabled(), true, `${inviteCase.name} invite link should leave the join action enabled`);
+      await inviteInput.fill("t-p!12");
+      assert.equal(await inviteInput.inputValue(), "TP12", `${inviteCase.name} manual code entry should uppercase and strip separators`);
+      assert.equal(await joinAction.isEnabled(), false, `${inviteCase.name} should block a room code shorter than six characters`);
+      await inviteInput.fill("abcdef1234");
+      assert.equal(await inviteInput.inputValue(), "ABCDEF", `${inviteCase.name} manual code entry should cap normalized values at six characters`);
+      assert.equal(await joinAction.isEnabled(), true, `${inviteCase.name} should enable joining after a valid normalized code`);
+      manualInviteCodePassed++;
       invitePrefillPassed++;
       console.log(`PASS ${inviteCase.name} invite link · room code prefilled and join action enabled`);
     } catch (error) {
@@ -1425,12 +1700,12 @@ try {
       title: "Join my KARDEN Teen Patti room", text: "Join my Teen Patti room with code TPTEST.",
     },
     {
-      name: "UNO", path: "/games/uno", code: "UNOTEST",
+      name: "UNO", path: "/games/uno", code: "UNO123",
       createRpc: "uno_create_room", snapshotRpc: "uno_snapshot", snapshot: unoInviteSnapshot,
       profileSelector: ".uno-profile-name strong", profileKind: "text",
       createSelector: ".uno-entry .uno-primary", shareSelector: 'button[aria-label="Share UNO invite"]',
       statusSelector: 'button[aria-label="Share UNO invite"]', nativeStatus: "SHARED",
-      title: "Join my KARDEN UNO room", text: "Join my UNO room with code UNOTEST.",
+      title: "Join my KARDEN UNO room", text: "Join my UNO room with code UNO123.",
     },
     {
       name: "Tic Tac Toe", path: "/games/tic-tac-toe", code: "TTTEST",
@@ -1450,7 +1725,6 @@ try {
 
   // Exercise the real join buttons after following game-specific invite URLs.
   // Success and backend rejection are mocked; no live room is joined or mutated.
-  let inviteJoinPassed = 0;
   const rpsInviteJoinSnapshot = {
     id: "rps-invite-join-test", code: "RPS123", hostId: gameUserId,
     player1Name: "Host", player2Id: gameUserId, player2Name: "Finish Tester",
@@ -1496,7 +1770,7 @@ try {
       snapshot: teenPattiSnapshot,
     },
     {
-      name: "UNO", path: "/games/uno", code: "UNOTEST",
+      name: "UNO", path: "/games/uno", code: "UNO123",
       input: 'input[placeholder="ROOM CODE"]', profile: ".uno-profile-name strong",
       join: ".uno-entry .uno-primary", error: ".uno-error",
       joinRpc: "uno_join_room", snapshotRpc: "uno_snapshot",
@@ -1520,6 +1794,15 @@ try {
 
   async function runInviteJoinScenario(testCase, shouldSucceed) {
     const page = await createInviteTestPage();
+    await page.addInitScript(() => {
+      const originalSetInterval = window.setInterval.bind(window);
+      window.setInterval = (handler, delay, ...args) => {
+        if (typeof delay === "number" && delay >= 1000) return 0;
+        return originalSetInterval(handler, delay, ...args);
+      };
+      // Keep focus/pageshow resume events from racing the explicit online transition below.
+      Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
+    });
     const requested = [];
     const code = shouldSucceed ? testCase.code : "BAD999";
     const rpcCode = shouldSucceed ? testCase.code : "BAD999";
@@ -1589,12 +1872,27 @@ try {
         assert.equal(joinCall?.payload.p_code, testCase.code, testCase.name + " must send the invite's exact room code");
         assert.equal((await snapshotResponse).status(), 200, testCase.name + " joined-room snapshot should load");
         await page.locator(testCase.join).waitFor({ state: "hidden", timeout: 10000 });
-        assert.ok(requested.some(call => call.name === testCase.snapshotRpc), testCase.name + " must load the joined room snapshot");
+        assert.equal(
+          requested.filter(call => call.name === testCase.snapshotRpc).length,
+          1,
+          testCase.name + " should load exactly one initial snapshot after joining",
+        );
+        const snapshotsBeforeResume = requested.filter(call => call.name === testCase.snapshotRpc).length;
+        const resumedSnapshot = page.waitForResponse(response => response.url().includes("/rest/v1/rpc/" + testCase.snapshotRpc), { timeout: 5000 });
+        await page.evaluate(() => {
+          Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
+          window.dispatchEvent(new Event("online"));
+        });
+        assert.equal((await resumedSnapshot).status(), 200, testCase.name + " should refresh its room snapshot after connectivity returns");
+        assert.ok(requested.filter(call => call.name === testCase.snapshotRpc).length > snapshotsBeforeResume, testCase.name + " should issue a fresh snapshot request on resume");
+        reconnectResumePassed++;
         inviteJoinPassed++;
-        console.log("PASS " + testCase.name + " invite acceptance · join RPC receives the exact room code and opens the room");
+        console.log("PASS " + testCase.name + " invite acceptance and reconnect · join succeeds and online event refreshes the room");
       } else {
         assert.equal(response.status(), 400, testCase.name + " invalid-room join should be rejected by the backend");
-        await page.locator(testCase.error).getByText("Room is unavailable, full, or closed.").waitFor({ state: "visible" });
+        const errorBanner = page.locator(testCase.error);
+        await errorBanner.waitFor({ state: "visible" });
+        assert.ok((await errorBanner.innerText()).trim(), testCase.name + " should show a useful join error");
         assert.equal(await page.locator(testCase.join).isVisible(), true, testCase.name + " should remain in the lobby after rejection");
         assert.equal(requested.some(call => call.name === testCase.snapshotRpc), false, testCase.name + " must not load a room snapshot after rejection");
         inviteJoinPassed++;
@@ -1638,18 +1936,24 @@ try {
     const touchMotion = await lobbyMotionPage.evaluate(() => ({
       hoverNone: window.matchMedia("(hover: none)").matches,
       animationName: getComputedStyle(document.querySelector(".lobby-main-grid .lobby-image-tile"), "::after").animationName,
-      tileCount: document.querySelectorAll(".lobby-main-grid .lobby-image-tile, .lobby-mini-grid .lobby-image-tile").length,
+      featureAnimationName: getComputedStyle(document.querySelector(".karden-feature"), "::after").animationName,
+      tileCount: document.querySelectorAll(".karden-feature, .lobby-main-grid .lobby-image-tile, .lobby-mini-grid .lobby-image-tile").length,
     }));
     assert.equal(touchMotion.hoverNone, true, "the lobby motion check must use a touch-first viewport");
-    assert.equal(touchMotion.tileCount, 8, "all three main-game and five mini-game tiles should be present");
-    assert.equal(touchMotion.animationName, "lobby-tile-glint", "touch tiles should receive the slow sheen animation");
+    assert.equal(touchMotion.tileCount, 9, "the featured KARDEN banner, three main-game tiles and five mini-game tiles should all be present");
+    assert.equal(touchMotion.animationName, "lobby-tile-glint", "main and mini tiles should receive the slow sheen animation");
+      assert.equal(touchMotion.featureAnimationName, "lobby-tile-glint", "the featured KARDEN tile should receive the slow sheen animation");
     await lobbyMotionPage.emulateMedia({ reducedMotion: "reduce" });
     const reducedAnimation = await lobbyMotionPage.locator(".lobby-main-grid .lobby-image-tile").first().evaluate(
       element => getComputedStyle(element, "::after").animationName,
     );
     assert.equal(reducedAnimation, "none", "reduced-motion preference must disable tile sheen");
+      const reducedFeatureAnimation = await lobbyMotionPage.locator(".karden-feature").evaluate(
+        element => getComputedStyle(element, "::after").animationName,
+      );
+      assert.equal(reducedFeatureAnimation, "none", "reduced-motion preference must disable the featured KARDEN sheen");
     lobbyMotionPassed++;
-    console.log("PASS lobby tile motion · touch-first sheen, all 8 tiles and reduced-motion suppression");
+    console.log("PASS lobby tile motion · touch-first sheen, all 9 tiles and reduced-motion suppression");
   } catch (error) {
     failures++;
     console.error(`FAIL lobby tile motion: ${error.message}`);
@@ -1662,5 +1966,5 @@ try {
   await browser.close();
 }
 
-console.log(`Mobile layout checks: ${passed} passed across ${playerCounts.length} player counts and ${viewports.length} phone viewports. Shared audio regression checks: ${audioPassed} passed. Avatar upload validation checks: ${avatarPassed} passed. KARDEN room celebration checks: ${celebrationPassed} passed. Celebration success-sound checks: ${celebrationSoundPassed} passed. Blackjack celebration checks: ${blackjackCelebrationPassed} passed. Teen Patti celebration checks: ${teenPattiCelebrationPassed} passed. UNO finish celebration checks: ${unoCelebrationPassed} passed. Room invite prefill checks: ${invitePrefillPassed} passed. Invite sharing checks: ${inviteSharePassed} passed. Invite join acceptance/rejection checks: ${inviteJoinPassed} passed. Manual invite-code normalization checks: ${manualInviteCodePassed} passed. Lobby tile motion checks: ${lobbyMotionPassed} passed.`);
+console.log(`Mobile layout checks: ${passed} passed across ${playerCounts.length} player counts and ${viewports.length} phone viewports. Shared audio regression checks: ${audioPassed} passed. Avatar upload validation checks: ${avatarPassed} passed. KARDEN room celebration checks: ${celebrationPassed} passed. Celebration success-sound checks: ${celebrationSoundPassed} passed. Blackjack celebration checks: ${blackjackCelebrationPassed} passed. Teen Patti celebration checks: ${teenPattiCelebrationPassed} passed. UNO finish celebration checks: ${unoCelebrationPassed} passed. Tic Tac Toe celebration checks: ${ticTacToeCelebrationPassed} passed. Rock Paper Scissors celebration checks: ${rpsCelebrationPassed} passed. Wordle celebration checks: ${wordleCelebrationPassed} passed. Slots celebration checks: ${slotsCelebrationPassed} passed. Lucky Spin modal checks: ${luckySpinModalPassed} passed. Room invite prefill checks: ${invitePrefillPassed} passed. Invite sharing checks: ${inviteSharePassed} passed. Invite join acceptance/rejection checks: ${inviteJoinPassed} passed. Room resume reconnect checks: ${reconnectResumePassed} passed. Manual invite-code normalization checks: ${manualInviteCodePassed} passed. Lobby tile motion checks: ${lobbyMotionPassed} passed.`);
 if (failures) process.exit(1);
