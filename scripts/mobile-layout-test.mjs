@@ -27,6 +27,16 @@ const playerCounts = [2, 3, 4, 5, 6, 7, 8];
 const browser = await chromium.launch({ headless: true });
 let failures = 0;
 let passed = 0;
+let audioPassed = 0;
+let avatarPassed = 0;
+let celebrationPassed = 0;
+let blackjackCelebrationPassed = 0;
+let teenPattiCelebrationPassed = 0;
+let unoCelebrationPassed = 0;
+let celebrationSoundPassed = 0;
+let invitePrefillPassed = 0;
+let inviteSharePassed = 0;
+let lobbyMotionPassed = 0;
 
 try {
   for (const viewport of viewports) {
@@ -77,6 +87,48 @@ try {
           },
         }));
       }, { storageKey });
+
+      await page.addInitScript(() => {
+        window.__kardenAudioFrequencies = [];
+        class TestAudioContext {
+          state = "running";
+          currentTime = 0;
+          destination = {};
+          createOscillator() {
+            return {
+              type: "sine",
+              frequency: {
+                setValueAtTime: value => window.__kardenAudioFrequencies.push(value),
+                exponentialRampToValueAtTime: value => window.__kardenAudioFrequencies.push(value),
+              },
+              connect() {},
+              start() {},
+              stop() {},
+            };
+          }
+          createGain() {
+            return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} };
+          }
+          createBiquadFilter() {
+            return { type: "lowpass", frequency: { value: 0 }, connect() {} };
+          }
+          resume() { return Promise.resolve(); }
+        }
+        Object.defineProperty(window, "AudioContext", { configurable: true, value: TestAudioContext });
+      });
+
+      await page.addInitScript(() => {
+        window.__kardenShareCalls = [];
+        window.__kardenClipboardWrites = [];
+        Object.defineProperty(navigator, "share", {
+          configurable: true,
+          value: async data => { window.__kardenShareCalls.push(data); },
+        });
+        Object.defineProperty(navigator, "clipboard", {
+          configurable: true,
+          value: { writeText: async value => { window.__kardenClipboardWrites.push(value); } },
+        });
+      });
 
       const supabaseOrigin = new URL(supabaseUrl).origin;
       await page.route(`${supabaseOrigin}/**`, async (route) => {
@@ -188,9 +240,17 @@ try {
         if (playerCount === 2 && viewport.name === "iPhone 16 Pro") {
           await page.locator('button[aria-label="Open table chat"]').click();
           const chatInput = page.locator('input[aria-label="Table chat message"]');
+          assert.ok(
+            await page.locator('svg[role="img"][aria-label="You illustrated avatar"]').count() >= 2,
+            "room chat should render the sender profile avatar beside an existing message",
+          );
           await chatInput.fill("gg");
           await page.locator('button[aria-label="Send chat message"]').click();
           await page.locator('[aria-label="Message failed to send"]').waitFor({ state: "visible" });
+          assert.ok(
+            await page.locator('svg[role="img"][aria-label="You illustrated avatar"]').count() >= 3,
+            "optimistic pending chat sends should retain the current player's profile avatar",
+          );
           assert.equal(await page.locator('.karden-room [role="alert"]').count(), 1, "failed send should expose its error");
 
           // The server committed the message, but the RPC acknowledgement was lost.
@@ -258,6 +318,79 @@ try {
           await page.locator('[aria-label="Message sent"]').filter({ hasText: "Nice move!" }).waitFor({ state: "visible" });
           assert.ok(rpcCalls.some(call => call.name === "karden_send_message" && call.payload.p_body === "Nice move!" && call.payload.p_kind === "text"),
             "quick preset should use the normal text-message RPC contract");
+
+          // The original KARDEN room uses a path-based invite URL (rather than ?room=).
+          // Verify both the native share payload and the clipboard fallback.
+          const kardenInviteButton = page.locator('button[aria-label="Share room"]');
+          await kardenInviteButton.click();
+          await page.waitForFunction(() => window.__kardenShareCalls?.length === 1);
+          const kardenSharePayload = await page.evaluate(() => window.__kardenShareCalls[0]);
+          assert.equal(kardenSharePayload.title, "Join my KARDEN room");
+          assert.equal(kardenSharePayload.text, "Join my KARDEN table! Room code: TEST42");
+          assert.equal(
+            kardenSharePayload.url,
+            new URL("/room/TEST42", process.env.BASE_URL ?? "http://127.0.0.1:3000").toString(),
+          );
+          inviteSharePassed++;
+          console.log("PASS KARDEN room invite sharing · native Web Share · path-based room URL");
+
+          await page.evaluate(() => Object.defineProperty(navigator, "share", {
+            configurable: true,
+            value: undefined,
+          }));
+          await kardenInviteButton.click();
+          await page.waitForFunction(() => window.__kardenClipboardWrites?.length === 1);
+          assert.equal(
+            await page.evaluate(() => window.__kardenClipboardWrites[0]),
+            new URL("/room/TEST42", process.env.BASE_URL ?? "http://127.0.0.1:3000").toString(),
+            "KARDEN clipboard fallback must copy the path-based room URL",
+          );
+          await page.locator('button[aria-label="Copy room link"]').getByText("Copied!").waitFor({ state: "visible" });
+          inviteSharePassed++;
+          console.log("PASS KARDEN room invite sharing · clipboard fallback · path-based room URL");
+
+          // Shared match-finish celebration must announce politely, never block controls,
+          // and fully honor the OS reduced-motion preference.
+          room.status = "finished";
+          await page.emulateMedia({ reducedMotion: "reduce" });
+          await page.reload({ waitUntil: "domcontentloaded" });
+          const celebration = page.locator(".karden-celebration");
+          await celebration.waitFor({ state: "visible" });
+          await page.waitForFunction(() => window.__kardenAudioFrequencies?.includes(990), null, { timeout: 5000 });
+          const celebrationFrequencies = await page.evaluate(() => window.__kardenAudioFrequencies);
+          assert.ok(celebrationFrequencies.includes(660) && celebrationFrequencies.includes(990),
+            "opening a victory celebration should play the success chime");
+          celebrationSoundPassed++;
+          assert.equal(await celebration.getAttribute("aria-live"), "polite",
+            "the match-finish overlay should announce its result politely");
+          assert.equal(await celebration.locator('[role="status"]').count(), 1,
+            "the result should expose a single status region");
+          const celebrationStyles = await page.evaluate(() => {
+            const overlay = document.querySelector(".karden-celebration");
+            const card = document.querySelector(".karden-celebration__card");
+            const confetti = document.querySelector(".karden-celebration__confetti i");
+            return {
+              pointerEvents: getComputedStyle(overlay).pointerEvents,
+              overlayAnimation: getComputedStyle(overlay).animationName,
+              cardAnimation: getComputedStyle(card).animationName,
+              confettiAnimation: getComputedStyle(confetti).animationName,
+              scrollWidth: document.documentElement.scrollWidth,
+              clientWidth: document.documentElement.clientWidth,
+            };
+          });
+          assert.equal(celebrationStyles.pointerEvents, "none",
+            "the celebration overlay must not intercept game controls");
+          assert.equal(celebrationStyles.overlayAnimation, "none",
+            "reduced motion must disable the celebration overlay animation");
+          assert.equal(celebrationStyles.cardAnimation, "none",
+            "reduced motion must disable the celebration card animation");
+          assert.equal(celebrationStyles.confettiAnimation, "none",
+            "reduced motion must disable confetti animation");
+          assert.equal(celebrationStyles.scrollWidth, celebrationStyles.clientWidth,
+            "the celebration overlay must not introduce horizontal overflow");
+          await page.getByRole("button", { name: "Rematch · Play again" }).click({ trial: true });
+          celebrationPassed++;
+          console.log("PASS shared celebration · polite status, non-blocking overlay, reduced motion and no overflow");
         }
 
         passed++;
@@ -271,9 +404,1227 @@ try {
       }
     }
   }
+  // Shared audio settings: no autoplay before a gesture, opt-in ambient playback,
+  // independent volume control, clean shutdown, and persisted master mute.
+  const audioPage = await browser.newPage({ viewport: viewports[0], deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  audioPage.setDefaultTimeout(10000);
+  await audioPage.addInitScript(({ storageKey }) => {
+    localStorage.setItem(storageKey, JSON.stringify({
+      access_token: "playwright-access-token",
+      token_type: "bearer",
+      expires_in: 3600,
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+      refresh_token: "playwright-refresh-token",
+      user: {
+        id: "00000000-0000-4000-8000-000000000001",
+        aud: "authenticated",
+        role: "authenticated",
+        email: "audio-test@example.com",
+        app_metadata: { provider: "anonymous", providers: ["anonymous"] },
+        user_metadata: {},
+        created_at: new Date().toISOString(),
+      },
+    }));
+
+    window.__audioProbe = { contexts: 0, resumed: 0, started: 0, stopped: 0 };
+    class FakeAudioParam {
+      value = 0;
+      setValueAtTime(value) { this.value = value; }
+      exponentialRampToValueAtTime(value) { this.value = value; }
+      setTargetAtTime(value) { this.value = value; }
+      cancelScheduledValues() {}
+    }
+    class FakeAudioNode {
+      gain = new FakeAudioParam();
+      frequency = new FakeAudioParam();
+      type = "sine";
+      connect() { return this; }
+      disconnect() {}
+      start() { window.__audioProbe.started += 1; }
+      stop() { window.__audioProbe.stopped += 1; }
+    }
+    class FakeAudioContext {
+      state = "suspended";
+      currentTime = 1;
+      destination = new FakeAudioNode();
+      constructor() { window.__audioProbe.contexts += 1; }
+      resume() {
+        this.state = "running";
+        window.__audioProbe.resumed += 1;
+        return Promise.resolve();
+      }
+      createOscillator() { return new FakeAudioNode(); }
+      createGain() { return new FakeAudioNode(); }
+      createBiquadFilter() { return new FakeAudioNode(); }
+    }
+    Object.defineProperty(window, "AudioContext", { configurable: true, value: FakeAudioContext });
+  }, { storageKey });
+
+  await audioPage.route(`${new URL(supabaseUrl).origin}/**`, async route => {
+    if (route.request().url().includes("/rest/v1/rpc/")) {
+      return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+    }
+    return route.abort();
+  });
+
+  try {
+    await audioPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/`, { waitUntil: "domcontentloaded" });
+    await audioPage.getByRole("button", { name: "Audio settings" }).waitFor({ state: "visible" });
+    assert.deepEqual(
+      await audioPage.evaluate(() => window.__audioProbe),
+      { contexts: 0, resumed: 0, started: 0, stopped: 0 },
+      "audio must not create or play before the first user gesture",
+    );
+
+    await audioPage.getByRole("button", { name: "Audio settings" }).click();
+    await audioPage.getByRole("button", { name: "Enable ambient music" }).click();
+    await audioPage.waitForFunction(() => window.__audioProbe.started === 3);
+    assert.equal(
+      await audioPage.evaluate(() => JSON.parse(localStorage.getItem("karden-audio-preferences")).ambientMusic),
+      true,
+      "ambient music opt-in must persist",
+    );
+
+    await audioPage.locator('input[aria-label="Music volume"]').evaluate(element => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+      setter.call(element, "0.35");
+      element.dispatchEvent(new Event("input", { bubbles: true }));
+      element.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await audioPage.waitForFunction(() =>
+      JSON.parse(localStorage.getItem("karden-audio-preferences")).musicVolume === 0.35
+    );
+
+    await audioPage.getByRole("button", { name: "Disable ambient music" }).click();
+    await audioPage.waitForFunction(() => window.__audioProbe.stopped === 3, { timeout: 3000 });
+    await audioPage.getByRole("button", { name: "Mute all game audio" }).click();
+    assert.equal(
+      await audioPage.evaluate(() => JSON.parse(localStorage.getItem("karden-audio-preferences")).enabled),
+      false,
+      "master mute must persist independently of the ambient music toggle",
+    );
+    audioPassed++;
+    console.log("PASS shared audio · gesture unlock, opt-in ambient, volume, stop and persisted mute");
+  } catch (error) {
+    failures++;
+    console.error(`FAIL shared audio: ${error.message}`);
+    await audioPage.screenshot({ path: "/tmp/karden-audio-failure.png", fullPage: true }).catch(() => {});
+  } finally {
+    await audioPage.close();
+  }
+
+  // Rejecting a replacement avatar must also clear any previously accepted file.
+  // Otherwise an invalid second selection can still be uploaded when the profile is saved.
+  const profilePage = await browser.newPage({ viewport: viewports[0], deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  profilePage.setDefaultTimeout(10000);
+  const profileUser = {
+    id: "00000000-0000-4000-8000-000000000001",
+    aud: "authenticated",
+    role: "authenticated",
+    email: "avatar-test@example.com",
+    app_metadata: { provider: "anonymous", providers: ["anonymous"] },
+    user_metadata: {},
+    created_at: new Date().toISOString(),
+  };
+  const profileData = { displayName: "Avatar Tester", avatar: "ace", gamesPlayed: 4, wins: 2, losses: 1, draws: 1 };
+  let avatarUploadCount = 0;
+  let profileUpdatePayload = null;
+  await profilePage.addInitScript(({ storageKey }) => {
+    localStorage.setItem(storageKey, JSON.stringify({
+      access_token: "playwright-access-token",
+      token_type: "bearer",
+      expires_in: 3600,
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+      refresh_token: "playwright-refresh-token",
+      user: {
+        id: "00000000-0000-4000-8000-000000000001",
+        aud: "authenticated",
+        role: "authenticated",
+        email: "avatar-test@example.com",
+        app_metadata: { provider: "anonymous", providers: ["anonymous"] },
+        user_metadata: {},
+        created_at: new Date().toISOString(),
+      },
+    }));
+  }, { storageKey });
+
+  await profilePage.route(`${new URL(supabaseUrl).origin}/**`, async route => {
+    const url = route.request().url();
+    if (url.includes("/auth/v1/user")) {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(profileUser) });
+    }
+    if (url.endsWith("/rest/v1/rpc/karden_my_profile")) {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(profileData) });
+    }
+    if (url.endsWith("/rest/v1/rpc/karden_update_profile")) {
+      profileUpdatePayload = route.request().postDataJSON?.() ?? null;
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(profileData) });
+    }
+    if (url.includes("/storage/v1/object/karden-avatars/")) {
+      avatarUploadCount++;
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ Key: "karden-avatars/test/avatar" }) });
+    }
+    return route.abort();
+  });
+
+  try {
+    await profilePage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/profile`, { waitUntil: "domcontentloaded" });
+    const avatarInput = profilePage.getByLabel("Upload profile photo");
+    await avatarInput.waitFor({ state: "attached" });
+    await avatarInput.focus();
+    const uploadFocus = await avatarInput.evaluate(element => ({
+      within: element.parentElement?.matches(":focus-within"),
+      shadow: element.parentElement ? getComputedStyle(element.parentElement).boxShadow : "none",
+    }));
+    assert.equal(uploadFocus.within, true, "keyboard focus must be reflected on the upload tile");
+    assert.notEqual(uploadFocus.shadow, "none", "the focused upload tile must show a visible focus ring");
+    await avatarInput.setInputFiles({
+      name: "accepted.png",
+      mimeType: "image/png",
+      buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=", "base64"),
+    });
+    await profilePage.getByText("accepted.png · ready to upload").waitFor({ state: "visible" });
+
+    await avatarInput.setInputFiles({
+      name: "rejected.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("not an image"),
+    });
+    const uploadError = profilePage.locator("#avatar-upload-error");
+    await uploadError.getByText("Choose a JPG, PNG or WebP image.").waitFor({ state: "visible" });
+    assert.equal(await avatarInput.getAttribute("aria-invalid"), "true", "a rejected image must mark the upload control invalid");
+    assert.equal(await avatarInput.getAttribute("aria-describedby"), "avatar-upload-error", "the upload error must be associated with the control");
+    assert.equal(
+      await profilePage.getByText("accepted.png · ready to upload").count(),
+      0,
+      "a rejected replacement must clear the previously accepted file",
+    );
+
+    await avatarInput.setInputFiles({
+      name: "oversized.png",
+      mimeType: "image/png",
+      buffer: Buffer.alloc(2 * 1024 * 1024 + 1),
+    });
+    await profilePage.locator("#avatar-upload-error")
+      .getByText("Your photo must be 2 MB or smaller.")
+      .waitFor({ state: "visible" });
+    assert.equal(await avatarInput.getAttribute("aria-invalid"), "true", "an oversized image must mark the upload control invalid");
+    assert.equal(
+      await profilePage.getByText("accepted.png · ready to upload").count(),
+      0,
+      "an oversized replacement must not restore a previously accepted file",
+    );
+
+    await profilePage.getByRole("button", { name: "Choose avatar 01" }).click();
+    await profilePage.locator("#avatar-upload-error").waitFor({ state: "detached" });
+    assert.equal(await profilePage.locator("#avatar-upload-error").count(), 0, "choosing a built-in avatar must clear the upload error");
+    assert.equal(await avatarInput.getAttribute("aria-invalid"), null, "the upload control must return to a valid state");
+
+    await profilePage.getByRole("button", { name: "Save profile" }).click();
+    await profilePage.getByText("Your profile is saved.").waitFor({ state: "visible" });
+    assert.equal(avatarUploadCount, 0, "saving after a rejected replacement must not upload the stale accepted file");
+    assert.equal(profileUpdatePayload?.p_avatar, "ace", "the saved profile should retain its current built-in avatar");
+    avatarPassed++;
+    console.log("PASS avatar upload validation · rejected replacement clears prior file and blocks stale upload");
+  } catch (error) {
+    failures++;
+    console.error(`FAIL avatar upload validation: ${error.message}`);
+    await profilePage.screenshot({ path: "/tmp/karden-avatar-upload-failure.png", fullPage: true }).catch(() => {});
+  } finally {
+    await profilePage.close();
+  }
+
+
+  // Verify the shared celebration on the two remaining multiplayer game surfaces.
+  // These are mocked RPC-backed browser scenarios; they do not mutate live game rooms.
+  const gameUserId = "00000000-0000-4000-8000-000000000001";
+  const gameUser = {
+    id: gameUserId,
+    aud: "authenticated",
+    role: "authenticated",
+    email: "game-finish-test@example.com",
+    app_metadata: { provider: "anonymous", providers: ["anonymous"] },
+    user_metadata: {},
+    created_at: new Date().toISOString(),
+  };
+  const gameProfile = { displayName: "Finish Tester", avatar: "ace" };
+  const gameOrigin = new URL(supabaseUrl).origin;
+
+  async function createFinishTestPage() {
+    const page = await browser.newPage({
+      viewport: viewports[0],
+      deviceScaleFactor: 1,
+      isMobile: true,
+      hasTouch: true,
+    });
+    page.setDefaultTimeout(10000);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript(({ storageKey, user }) => {
+      localStorage.setItem(storageKey, JSON.stringify({
+        access_token: "playwright-access-token",
+        token_type: "bearer",
+        expires_in: 3600,
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+        refresh_token: "playwright-refresh-token",
+        user,
+      }));
+    }, { storageKey, user: gameUser });
+    await page.addInitScript(() => {
+      window.__kardenAudioFrequencies = [];
+      class TestAudioContext {
+        state = "running";
+        currentTime = 0;
+        destination = {};
+        createOscillator() {
+        return {
+          type: "sine",
+          frequency: {
+            setValueAtTime: value => window.__kardenAudioFrequencies.push(value),
+            exponentialRampToValueAtTime: value => window.__kardenAudioFrequencies.push(value),
+          },
+          connect() {},
+          start() {},
+          stop() {},
+        };
+        }
+        createGain() {
+        return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} };
+        }
+        createBiquadFilter() {
+        return { type: "lowpass", frequency: { value: 0 }, connect() {} };
+        }
+        resume() { return Promise.resolve(); }
+      }
+      Object.defineProperty(window, "AudioContext", { configurable: true, value: TestAudioContext });
+    });
+    return page;
+  }
+
+  // Blackjack: create a mocked table whose first authoritative snapshot is settled.
+  const blackjackPage = await createFinishTestPage();
+  const blackjackRpcCalls = [];
+  const blackjackPageErrors = [];
+  blackjackPage.on("pageerror", error => blackjackPageErrors.push(error.message));
+  const blackjackSnapshot = {
+    id: "blackjack-finish-test",
+    code: "BJTEST",
+    status: "finished",
+    phase: "settled",
+    round: 1,
+    dealer: [
+      { rank: "10", suit: "S", value: 10 },
+      { rank: "7", suit: "H", value: 7 },
+    ],
+    players: [{
+      user_id: gameUserId,
+      seat: 1,
+      name: "Finish Tester",
+      bet: 1000,
+      hands: [[
+        { rank: "K", suit: "H", value: 10 },
+        { rank: "8", suit: "C", value: 8 },
+      ]],
+      active_hand: 0,
+      status: "settled",
+      connected: true,
+      balance: 199000,
+    }],
+    balance: 199000,
+    current_seat: null,
+  };
+  await blackjackPage.route(`${gameOrigin}/**`, async route => {
+    const url = route.request().url();
+    if (url.includes("/auth/v1/user")) {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameUser) });
+    }
+    if (!url.includes("/rest/v1/rpc/")) return route.abort();
+    const name = url.split("/").pop();
+    if (route.request().method() === "POST") blackjackRpcCalls.push({ name, body: route.request().postData() });
+    if (name === "karden_my_profile") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameProfile) });
+    }
+    if (name === "blackjack_wallet") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ balance: 200000 }) });
+    }
+    if (name === "blackjack_create_table") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ code: "BJTEST", balance: 200000 }) });
+    }
+    if (name === "blackjack_snapshot" || name === "blackjack_heartbeat") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(blackjackSnapshot) });
+    }
+    return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+  });
+
+  try {
+    const profileResponse = blackjackPage.waitForResponse(response =>
+      response.url().includes("/rest/v1/rpc/karden_my_profile"),
+    { timeout: 10000 });
+    await blackjackPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/games/blackjack`, { waitUntil: "domcontentloaded" });
+    assert.equal((await profileResponse).status(), 200, "Blackjack profile RPC must complete before interaction");
+    // SSR controls can be visible before React handlers hydrate; wait for the profile-driven client render.
+    await blackjackPage.waitForFunction(() =>
+      document.querySelector(".bj-lobby-panel input.field")?.value === "Finish Tester",
+    null, { timeout: 10000 });
+    const createTableResponse = blackjackPage.waitForResponse(response =>
+      response.url().includes("/rest/v1/rpc/blackjack_create_table"),
+    );
+    const snapshotResponse = blackjackPage.waitForResponse(response =>
+      response.url().includes("/rest/v1/rpc/blackjack_snapshot"),
+    );
+    await blackjackPage.locator(".bj-gold-button").click();
+    assert.equal((await createTableResponse).status(), 200, "Blackjack create-table RPC must succeed");
+    assert.equal((await snapshotResponse).status(), 200, "Blackjack settled snapshot RPC must succeed");
+    const celebration = blackjackPage.locator(".karden-celebration");
+    await celebration.waitFor({ state: "visible" });
+    assert.equal(await celebration.getAttribute("aria-live"), "polite",
+      "Blackjack's settled round should announce politely");
+    assert.equal(await celebration.locator('[role="status"]').count(), 1,
+      "Blackjack should expose one celebration status region");
+    assert.match(await celebration.innerText(), /ROUND SETTLED/,
+      "Blackjack should show its settled-round title");
+    const styles = await blackjackPage.evaluate(() => {
+      const overlay = document.querySelector(".karden-celebration");
+      const card = document.querySelector(".karden-celebration__card");
+      const confetti = document.querySelector(".karden-celebration__confetti i");
+      return {
+        pointerEvents: getComputedStyle(overlay).pointerEvents,
+        overlayAnimation: getComputedStyle(overlay).animationName,
+        cardAnimation: getComputedStyle(card).animationName,
+        confettiAnimation: getComputedStyle(confetti).animationName,
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      };
+    });
+    assert.equal(styles.pointerEvents, "none", "Blackjack's celebration must not block table controls");
+    assert.equal(styles.overlayAnimation, "none", "reduced motion must disable Blackjack's overlay animation");
+    assert.equal(styles.cardAnimation, "none", "reduced motion must disable Blackjack's card animation");
+    assert.equal(styles.confettiAnimation, "none", "reduced motion must disable Blackjack's confetti animation");
+    assert.equal(styles.scrollWidth, styles.clientWidth, "Blackjack's celebration must not add horizontal overflow");
+    await blackjackPage.getByRole("button", { name: "Leaderboard" }).click({ trial: true });
+    blackjackCelebrationPassed++;
+    console.log("PASS Blackjack celebration · settled snapshot, polite status, reduced motion, no overflow and non-blocking table controls");
+  } catch (error) {
+    failures++;
+    const bodyText = await blackjackPage.locator("body").innerText().catch(() => "<body unavailable>");
+    const uiError = await blackjackPage.locator(".bj-error").innerText().catch(() => "");
+    console.error(`FAIL Blackjack celebration: ${error.message}; RPC=${JSON.stringify(blackjackRpcCalls)}; UI=${uiError}; PAGE_ERRORS=${JSON.stringify(blackjackPageErrors)}; BODY=${bodyText.slice(0, 1800)}`);
+    await blackjackPage.screenshot({ path: "/tmp/karden-failed-blackjack-celebration.png", fullPage: true }).catch(() => {});
+  } finally {
+    await blackjackPage.close();
+  }
+
+  // Teen Patti: create a mocked room whose first snapshot contains a settled winner.
+  const teenPattiPage = await createFinishTestPage();
+  const teenPattiRpcCalls = [];
+  const teenPattiPageErrors = [];
+  teenPattiPage.on("pageerror", error => teenPattiPageErrors.push(error.message));
+  const teenPattiSnapshot = {
+    id: "teen-patti-finish-test",
+    code: "TPTEST",
+    status: "settled",
+    phase: "settled",
+    variation: "classic",
+    variation_config: {},
+    dealer_seat: 0,
+    turn_seat: null,
+    round: 1,
+    boot: 100,
+    current_bet: 100,
+    last_bet_type: "blind",
+    pot: 300,
+    winner_id: gameUserId,
+    winner_cards: [{ rank: "A", suit: "S" }, { rank: "A", suit: "H" }, { rank: "K", suit: "D" }],
+    winner_hand_label: "Pair",
+    last_action_at: new Date().toISOString(),
+    players: [
+      {
+        user_id: gameUserId,
+        seat: 0,
+        name: "Finish Tester",
+        avatar: "ace",
+        cards: [{ rank: "A", suit: "S" }, { rank: "A", suit: "H" }, { rank: "K", suit: "D" }],
+        assumed_card: null,
+        seen: true,
+        folded: false,
+        connected: true,
+        bet_total: 300,
+      },
+      {
+        user_id: "00000000-0000-4000-8000-000000000002",
+        seat: 1,
+        name: "Opponent",
+        avatar: "king",
+        cards: [{ rank: "Q", suit: "S" }, { rank: "J", suit: "H" }, { rank: "10", suit: "D" }],
+        assumed_card: null,
+        seen: true,
+        folded: false,
+        connected: true,
+        bet_total: 300,
+      },
+    ],
+    balance: 199700,
+    my_seat: 0,
+    is_dealer: true,
+  };
+  await teenPattiPage.route(`${gameOrigin}/**`, async route => {
+    const url = route.request().url();
+    if (url.includes("/auth/v1/user")) {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameUser) });
+    }
+    if (!url.includes("/rest/v1/rpc/")) return route.abort();
+    const name = url.split("/").pop();
+    if (route.request().method() === "POST") teenPattiRpcCalls.push({ name, body: route.request().postData() });
+    if (name === "karden_my_profile") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameProfile) });
+    }
+    if (name === "teen_patti_create") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ code: "TPTEST" }) });
+    }
+    if (name === "teen_patti_snapshot" || name === "teen_patti_heartbeat") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(teenPattiSnapshot) });
+    }
+    if (name === "teen_patti_chat_list") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+    }
+    return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+  });
+
+  try {
+    const profileResponse = teenPattiPage.waitForResponse(response =>
+      response.url().includes("/rest/v1/rpc/karden_my_profile"),
+    { timeout: 10000 });
+    await teenPattiPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/games/teen-patti`, { waitUntil: "domcontentloaded" });
+    assert.equal((await profileResponse).status(), 200, "Teen Patti profile RPC must complete before interaction");
+    await teenPattiPage.waitForFunction(() =>
+      document.querySelector(".tp-create-panel .tp-create-name")?.value === "Finish Tester",
+    null, { timeout: 10000 });
+    const createRoomResponse = teenPattiPage.waitForResponse(response =>
+      response.url().includes("/rest/v1/rpc/teen_patti_create"),
+    );
+    const snapshotResponse = teenPattiPage.waitForResponse(response =>
+      response.url().includes("/rest/v1/rpc/teen_patti_snapshot"),
+    );
+    await teenPattiPage.locator(".tp-create-submit").click();
+    assert.equal((await createRoomResponse).status(), 200, "Teen Patti create-room RPC must succeed");
+    assert.equal((await snapshotResponse).status(), 200, "Teen Patti settled snapshot RPC must succeed");
+    const celebration = teenPattiPage.locator(".karden-celebration");
+    await celebration.waitFor({ state: "visible" });
+    assert.equal(await celebration.getAttribute("aria-live"), "polite",
+      "Teen Patti's settled round should announce politely");
+    assert.equal(await celebration.locator('[role="status"]').count(), 1,
+      "Teen Patti should expose one celebration status region");
+    assert.match(await celebration.innerText(), /Finish Tester/,
+      "Teen Patti should announce the settled winner");
+    assert.match(await celebration.innerText(), /300 chips/,
+      "Teen Patti should include the settled pot in the subtitle");
+    const styles = await teenPattiPage.evaluate(() => {
+      const overlay = document.querySelector(".karden-celebration");
+      const card = document.querySelector(".karden-celebration__card");
+      const confetti = document.querySelector(".karden-celebration__confetti i");
+      return {
+        pointerEvents: getComputedStyle(overlay).pointerEvents,
+        overlayAnimation: getComputedStyle(overlay).animationName,
+        cardAnimation: getComputedStyle(card).animationName,
+        confettiAnimation: getComputedStyle(confetti).animationName,
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      };
+    });
+    assert.equal(styles.pointerEvents, "none", "Teen Patti's celebration must not block table controls");
+    assert.equal(styles.overlayAnimation, "none", "reduced motion must disable Teen Patti's overlay animation");
+    assert.equal(styles.cardAnimation, "none", "reduced motion must disable Teen Patti's card animation");
+    assert.equal(styles.confettiAnimation, "none", "reduced motion must disable Teen Patti's confetti animation");
+    assert.equal(styles.scrollWidth, styles.clientWidth, "Teen Patti's celebration must not add horizontal overflow");
+    await teenPattiPage.getByRole("link", { name: "Back to lobby" }).click({ trial: true });
+    teenPattiCelebrationPassed++;
+    console.log("PASS Teen Patti celebration · settled winner, polite status, pot subtitle, reduced motion, no overflow and non-blocking navigation");
+  } catch (error) {
+    failures++;
+    const bodyText = await teenPattiPage.locator("body").innerText().catch(() => "<body unavailable>");
+    const uiError = await teenPattiPage.locator(".tp-error").innerText().catch(() => "");
+    console.error(`FAIL Teen Patti celebration: ${error.message}; RPC=${JSON.stringify(teenPattiRpcCalls)}; UI=${uiError}; PAGE_ERRORS=${JSON.stringify(teenPattiPageErrors)}; BODY=${bodyText.slice(0, 1800)}`);
+    await teenPattiPage.screenshot({ path: "/tmp/karden-teen-patti-celebration-failure.png", fullPage: true }).catch(() => {});
+  } finally {
+    await teenPattiPage.close();
+  }
+
+
+  // UNO: create a mocked finished match and verify its shared celebration.
+  const unoPage = await createFinishTestPage();
+  const unoRpcCalls = [];
+  const unoPageErrors = [];
+  unoPage.on("pageerror", error => unoPageErrors.push(error.message));
+  const unoSnapshot = {
+    code: "UNOTEST",
+    status: "finished",
+    target: 500,
+    players: [
+      { id: gameUserId, name: "Finish Tester", seat: 0, cardCount: 0, score: 500, isHost: true },
+      { id: "00000000-0000-4000-8000-000000000002", name: "Opponent", seat: 1, cardCount: 3, score: 200, isHost: false },
+    ],
+    hand: [],
+    top: { id: "uno-top", color: "red", value: "5" },
+    drawCount: 30,
+    currentPlayerId: null,
+    meId: gameUserId,
+    activeColor: "red",
+    unoPending: null,
+    winnerId: gameUserId,
+    lastAction: "Match complete",
+    pendingChallenge: false,
+    challengeBy: null,
+    roundEndedAt: new Date().toISOString(),
+  };
+  // Invite sharing must use a waiting-room fixture, not the finished-match
+  // snapshot used by the separate UNO celebration regression.
+  const unoInviteSnapshot = {
+    ...unoSnapshot,
+    status: "lobby",
+    winnerId: null,
+    lastAction: null,
+    roundEndedAt: null,
+  };
+  await unoPage.route(`${gameOrigin}/**`, async route => {
+    const url = route.request().url();
+    if (url.includes("/auth/v1/user")) {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameUser) });
+    }
+    if (!url.includes("/rest/v1/rpc/")) return route.abort();
+    const name = url.split("/").pop();
+    if (route.request().method() === "POST") unoRpcCalls.push({ name, body: route.request().postData() });
+    if (name === "karden_my_profile") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameProfile) });
+    }
+    if (name === "uno_create_room") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ code: "UNOTEST" }) });
+    }
+    if (name === "uno_snapshot") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(unoSnapshot) });
+    }
+    if (name === "uno_chat_list") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+    }
+    return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+  });
+
+  try {
+    const profileResponse = unoPage.waitForResponse(response =>
+      response.url().includes("/rest/v1/rpc/karden_my_profile"),
+    { timeout: 10000 });
+    await unoPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/games/uno`, { waitUntil: "domcontentloaded" });
+    assert.equal((await profileResponse).status(), 200, "UNO profile RPC must complete before interaction");
+    await unoPage.waitForFunction(() =>
+      document.querySelector(".uno-profile-name strong")?.textContent?.trim() === "Finish Tester",
+    null, { timeout: 10000 });
+    const createRoomResponse = unoPage.waitForResponse(response =>
+      response.url().includes("/rest/v1/rpc/uno_create_room"),
+    );
+    const snapshotResponse = unoPage.waitForResponse(response =>
+      response.url().includes("/rest/v1/rpc/uno_snapshot"),
+    );
+    await unoPage.locator(".uno-entry .uno-primary").click();
+    assert.equal((await createRoomResponse).status(), 200, "UNO create-room RPC must succeed");
+    assert.equal((await snapshotResponse).status(), 200, "UNO finished snapshot RPC must succeed");
+    const celebration = unoPage.locator(".karden-celebration");
+    await celebration.waitFor({ state: "visible" });
+    assert.equal(await celebration.getAttribute("aria-live"), "polite",
+      "UNO's finished match should announce politely");
+    assert.equal(await celebration.locator('[role="status"]').count(), 1,
+      "UNO should expose one celebration status region");
+    assert.match(await celebration.innerText(), /Finish Tester/,
+      "UNO should announce the match champion");
+    assert.match(await celebration.innerText(), /UNO · Match champion/,
+      "UNO should identify the match-level result");
+    const styles = await unoPage.evaluate(() => {
+      const overlay = document.querySelector(".karden-celebration");
+      const card = document.querySelector(".karden-celebration__card");
+      const confetti = document.querySelector(".karden-celebration__confetti i");
+      return {
+        pointerEvents: getComputedStyle(overlay).pointerEvents,
+        overlayAnimation: getComputedStyle(overlay).animationName,
+        cardAnimation: getComputedStyle(card).animationName,
+        confettiAnimation: getComputedStyle(confetti).animationName,
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      };
+    });
+    assert.equal(styles.pointerEvents, "none", "UNO's celebration must not intercept game controls");
+    assert.equal(styles.overlayAnimation, "none", "reduced motion must disable UNO's overlay animation");
+    assert.equal(styles.cardAnimation, "none", "reduced motion must disable UNO's card animation");
+    assert.equal(styles.confettiAnimation, "none", "reduced motion must disable UNO's confetti animation");
+    assert.equal(styles.scrollWidth, styles.clientWidth, "UNO's celebration must not add horizontal overflow");
+    await unoPage.getByRole("button", { name: /REMATCH/ }).click({ trial: true });
+    unoCelebrationPassed++;
+    console.log("PASS UNO finish celebration · match champion, polite status, reduced motion, no overflow and rematch hit-test");
+  } catch (error) {
+    failures++;
+    const bodyText = await unoPage.locator("body").innerText().catch(() => "<body unavailable>");
+    const uiError = await unoPage.locator(".uno-error").innerText().catch(() => "");
+    console.error(`FAIL UNO finish celebration: ${error.message}; RPC=${JSON.stringify(unoRpcCalls)}; UI=${uiError}; PAGE_ERRORS=${JSON.stringify(unoPageErrors)}; BODY=${bodyText.slice(0, 1800)}`);
+    await unoPage.screenshot({ path: "/tmp/karden-uno-celebration-failure.png", fullPage: true }).catch(() => {});
+  } finally {
+    await unoPage.close();
+  }
+
+
+  // Room-specific invite URLs should prefill the join code on every multiplayer game lobby.
+  async function createInviteTestPage() {
+    const page = await createFinishTestPage();
+    await page.route(`${gameOrigin}/**`, async route => {
+      const url = route.request().url();
+      if (url.includes("/auth/v1/user")) {
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameUser) });
+      }
+      if (!url.includes("/rest/v1/rpc/")) return route.abort();
+      const name = url.split("/").pop();
+      if (name === "karden_my_profile") {
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameProfile) });
+      }
+      if (name === "blackjack_wallet") {
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ balance: 200000 }) });
+      }
+      if (name === "karden_room_invites") {
+        return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+      }
+      return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+    });
+    return page;
+  }
+
+  const invitePrefillCases = [
+    { name: "Blackjack", path: "/games/blackjack", input: ".bj-join input.field", profile: ".bj-lobby-panel input.field", join: ".bj-outline-button" },
+    { name: "UNO", path: "/games/uno", input: '.uno-entry input[placeholder="ROOM CODE"]', profile: ".uno-profile-name strong", join: ".uno-entry .uno-primary" },
+    { name: "Tic Tac Toe", path: "/games/tic-tac-toe", input: 'input[aria-label="Match code"]', profile: "#ttt-name", join: ".ttt-join-row button" },
+    { name: "Rock Paper Scissors", path: "/games/rock-paper-scissors", input: 'input[aria-label="Room code"]', profile: "#rps-name", join: ".rps-join button" },
+  ];
+
+  for (const inviteCase of invitePrefillCases) {
+    const invitePage = await createInviteTestPage();
+    try {
+      await invitePage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}${inviteCase.path}?room=INV123`, { waitUntil: "domcontentloaded" });
+      await invitePage.locator(inviteCase.input).waitFor({ state: "visible" });
+      await invitePage.waitForFunction(({ inputSelector, profileSelector }) => {
+        const input = document.querySelector(inputSelector);
+        const profile = document.querySelector(profileSelector);
+        const profileReady = !!profile && (
+          ("value" in profile && profile.value === "Finish Tester") ||
+          profile.textContent?.trim() === "Finish Tester"
+        );
+        return !!input && "value" in input && input.value === "INV123" && profileReady;
+      }, { inputSelector: inviteCase.input, profileSelector: inviteCase.profile }, { timeout: 10000 });
+      assert.equal(await invitePage.locator(inviteCase.input).inputValue(), "INV123", `${inviteCase.name} invite link must prefill the six-character room code`);
+      assert.equal(await invitePage.locator(inviteCase.join).isEnabled(), true, `${inviteCase.name} invite link should leave the join action enabled`);
+      invitePrefillPassed++;
+      console.log(`PASS ${inviteCase.name} invite link · room code prefilled and join action enabled`);
+    } catch (error) {
+      failures++;
+      console.error(`FAIL ${inviteCase.name} invite link: ${error.message}`);
+      await invitePage.screenshot({ path: `/tmp/karden-${inviteCase.name.toLowerCase().replace(/[^a-z]+/g, "-")}-invite-failure.png`, fullPage: true }).catch(() => {});
+    } finally {
+      await invitePage.close();
+    }
+  }
+
+
+
+  // Exercise the actual RPS invite button across native share, clipboard fallback, cancellation and unsupported browsers.
+  const inviteShareModes = [
+    { mode: "native", label: "native Web Share" },
+    { mode: "clipboard", label: "clipboard fallback" },
+    { mode: "cancel", label: "share cancellation" },
+    { mode: "unavailable", label: "unavailable sharing" },
+  ];
+  for (const shareCase of inviteShareModes) {
+    const sharePage = await createFinishTestPage();
+    const shareSnapshot = {
+      id: "rps-share-test",
+      code: "RPSTST",
+      hostId: gameUserId,
+      player1Name: "Finish Tester",
+      player2Id: null,
+      player2Name: null,
+      status: "waiting",
+      roundNumber: 1,
+      player1Score: 0,
+      player2Score: 0,
+      myChoice: null,
+      opponentLocked: false,
+      opponentChoice: null,
+      player1Choice: null,
+      player2Choice: null,
+      roundDeadline: null,
+      roundWinner: null,
+      roundResult: null,
+      winnerId: null,
+      rematchVotes: [],
+      myId: gameUserId,
+    };
+    try {
+      await sharePage.addInitScript(({ mode }) => {
+        window.__kardenShareCalls = [];
+        window.__kardenClipboardWrites = [];
+        const share = mode === "native"
+          ? async data => { window.__kardenShareCalls.push(data); }
+          : mode === "cancel"
+            ? async () => {
+              window.__kardenShareCalls.push({ cancelled: true });
+              throw new DOMException("Share dismissed by the user.", "AbortError");
+            }
+            : undefined;
+        const clipboard = mode === "clipboard"
+          ? { writeText: async value => { window.__kardenClipboardWrites.push(value); } }
+          : undefined;
+        Object.defineProperty(navigator, "share", { configurable: true, value: share });
+        Object.defineProperty(navigator, "clipboard", { configurable: true, value: clipboard });
+      }, { mode: shareCase.mode });
+      await sharePage.route(`${gameOrigin}/**`, async route => {
+        const url = route.request().url();
+        if (url.includes("/auth/v1/user")) {
+          return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameUser) });
+        }
+        if (!url.includes("/rest/v1/rpc/")) return route.abort();
+        const name = url.split("/").pop();
+        if (name === "karden_my_profile") {
+          return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameProfile) });
+        }
+        if (name === "karden_game5_create") {
+          return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ code: "RPSTST" }) });
+        }
+        if (name === "karden_game5_snapshot") {
+          return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(shareSnapshot) });
+        }
+        return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+      });
+      await sharePage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/games/rock-paper-scissors`, { waitUntil: "domcontentloaded" });
+      await sharePage.waitForFunction(() =>
+        document.querySelector("#rps-name")?.value === "Finish Tester",
+      null, { timeout: 10000 });
+      const createResponse = sharePage.waitForResponse(response =>
+        response.url().includes("/rest/v1/rpc/karden_game5_create"),
+      );
+      const snapshotResponse = sharePage.waitForResponse(response =>
+        response.url().includes("/rest/v1/rpc/karden_game5_snapshot"),
+      );
+      await sharePage.locator(".rps-primary").click();
+      assert.equal((await createResponse).status(), 200, "RPS create-room RPC must succeed before invite sharing");
+      assert.equal((await snapshotResponse).status(), 200, "RPS waiting-room snapshot must load before invite sharing");
+      await sharePage.locator(".rps-wait").waitFor({ state: "visible" });
+      const inviteButton = sharePage.locator(".rps-wait button");
+      await inviteButton.click();
+
+      if (shareCase.mode === "native") {
+        await sharePage.waitForFunction(() => window.__kardenShareCalls?.length === 1);
+        const payload = await sharePage.evaluate(() => window.__kardenShareCalls[0]);
+        assert.equal(payload.title, "Join my KARDEN Rock Paper Scissors room");
+        assert.equal(payload.text, "Join my Rock Paper Scissors room with code RPSTST.");
+        const sharedUrl = new URL(payload.url);
+        assert.equal(sharedUrl.pathname, "/games/rock-paper-scissors");
+        assert.equal(sharedUrl.searchParams.get("room"), "RPSTST");
+        await inviteButton.getByText("INVITE SENT").waitFor({ state: "visible" });
+      } else if (shareCase.mode === "clipboard") {
+        await sharePage.waitForFunction(() => window.__kardenClipboardWrites?.length === 1);
+        const copiedUrl = await sharePage.evaluate(() => window.__kardenClipboardWrites[0]);
+        const copied = new URL(copiedUrl);
+        assert.equal(copied.pathname, "/games/rock-paper-scissors");
+        assert.equal(copied.searchParams.get("room"), "RPSTST");
+        await inviteButton.getByText("LINK COPIED").waitFor({ state: "visible" });
+      } else if (shareCase.mode === "cancel") {
+        await sharePage.waitForFunction(() => window.__kardenShareCalls?.length === 1);
+        await sharePage.waitForTimeout(25);
+        assert.equal(await sharePage.locator(".rps-error").count(), 0, "user cancellation must not display an error");
+        assert.match(await inviteButton.innerText(), /INVITE A FRIEND/, "cancellation must leave the invite action ready to retry");
+      } else {
+        await sharePage.locator(".rps-error").getByText("Could not share invite. Copy the room code instead.").waitFor({ state: "visible" });
+      }
+
+      inviteSharePassed++;
+      console.log(`PASS RPS invite sharing · ${shareCase.label}`);
+    } catch (error) {
+      failures++;
+      console.error(`FAIL RPS invite sharing (${shareCase.label}): ${error.message}`);
+      await sharePage.screenshot({ path: `/tmp/karden-rps-invite-${shareCase.mode}-failure.png`, fullPage: true }).catch(() => {});
+    } finally {
+      await sharePage.close();
+    }
+  }
+
+  // Verify invite sharing on every multiplayer game lobby, not only the RPS implementation.
+  const inviteTttSnapshot = {
+    id: "ttt-invite-test",
+    code: "TTTEST",
+    hostId: gameUserId,
+    player1Name: "Finish Tester",
+    player2Id: null,
+    player2Name: null,
+    board: Array(9).fill(null),
+    turnMark: "X",
+    status: "waiting",
+    winner: null,
+    rematchVotes: [],
+    myId: gameUserId,
+  };
+
+  async function runGameInviteShareScenario(testCase, mode = "native") {
+    const page = await createFinishTestPage();
+    const pageErrors = [];
+    const baseUrl = process.env.BASE_URL || "http://127.0.0.1:3000";
+    page.on("pageerror", error => pageErrors.push(error.message));
+    await page.addInitScript(({ mode }) => {
+      window.__kardenShareCalls = [];
+      window.__kardenClipboardWrites = [];
+      const share = mode === "native"
+        ? async data => { window.__kardenShareCalls.push(data); }
+        : undefined;
+      const clipboard = {
+        writeText: async value => { window.__kardenClipboardWrites.push(value); },
+      };
+      Object.defineProperty(navigator, "share", { configurable: true, value: share });
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: clipboard });
+    }, { mode });
+
+    await page.route(gameOrigin + "/**", async route => {
+      const url = route.request().url();
+      if (url.includes("/auth/v1/user")) {
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameUser) });
+      }
+      if (!url.includes("/rest/v1/rpc/")) return route.abort();
+      const name = url.split("/").pop();
+      if (name === "karden_my_profile") {
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameProfile) });
+      }
+      if (name === "blackjack_wallet") {
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ balance: 200000 }) });
+      }
+      if (name === testCase.createRpc) {
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ code: testCase.code, balance: 200000 }) });
+      }
+      if (name === testCase.snapshotRpc) {
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(testCase.snapshot) });
+      }
+      if (name === "teen_patti_chat_list" || name === "uno_chat_list") {
+        return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+      }
+      return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+    });
+
+    try {
+      const profileResponse = page.waitForResponse(response =>
+        response.url().includes("/rest/v1/rpc/karden_my_profile"),
+      { timeout: 10000 });
+      await page.goto(baseUrl + testCase.path, { waitUntil: "domcontentloaded" });
+      assert.equal((await profileResponse).status(), 200, testCase.name + " profile RPC must succeed");
+      await page.waitForFunction(({ selector, kind }) => {
+        const element = document.querySelector(selector);
+        if (!element) return false;
+        return kind === "value"
+          ? element.value === "Finish Tester"
+          : element.textContent?.trim() === "Finish Tester";
+      }, { selector: testCase.profileSelector, kind: testCase.profileKind }, { timeout: 10000 });
+
+      const createResponse = page.waitForResponse(response =>
+        response.url().includes("/rest/v1/rpc/" + testCase.createRpc),
+      { timeout: 10000 });
+      const snapshotResponse = page.waitForResponse(response =>
+        response.url().includes("/rest/v1/rpc/" + testCase.snapshotRpc),
+      { timeout: 10000 });
+      await page.locator(testCase.createSelector).click();
+      assert.equal((await createResponse).status(), 200, testCase.name + " room creation must succeed");
+      assert.equal((await snapshotResponse).status(), 200, testCase.name + " room snapshot must load");
+      if (testCase.name === "UNO") {
+        assert.equal(
+          await page.locator(".uno-result-overlay").count(),
+          0,
+          "UNO invite-sharing must use the waiting-room state without a match-result overlay",
+        );
+      }
+      const inviteButton = page.locator(testCase.shareSelector);
+      await inviteButton.waitFor({ state: "visible" });
+      await inviteButton.click();
+
+      const expectedUrl = new URL(testCase.path + "?room=" + testCase.code, baseUrl).toString();
+      if (mode === "native") {
+        await page.waitForFunction(() => window.__kardenShareCalls?.length === 1);
+        const payload = await page.evaluate(() => window.__kardenShareCalls[0]);
+        assert.equal(payload.title, testCase.title, testCase.name + " share title must identify the game");
+        assert.equal(payload.text, testCase.text, testCase.name + " share message must include the room code");
+        const sharedUrl = new URL(payload.url);
+        assert.equal(sharedUrl.pathname, testCase.path, testCase.name + " share URL must open the correct game");
+        assert.equal(sharedUrl.searchParams.get("room"), testCase.code, testCase.name + " share URL must carry the room code");
+      } else {
+        await page.waitForFunction(() => window.__kardenClipboardWrites?.length === 1);
+        assert.equal(await page.evaluate(() => window.__kardenClipboardWrites[0]), expectedUrl,
+          testCase.name + " clipboard fallback must copy its room-specific URL");
+      }
+
+      await page.waitForFunction(({ selector, expected }) => {
+        const element = document.querySelector(selector);
+        return !!element && ((element.innerText || "").includes(expected) || element.getAttribute("aria-label") === expected);
+      }, { selector: testCase.statusSelector, expected: mode === "native" ? testCase.nativeStatus : testCase.clipboardStatus }, { timeout: 5000 });
+      console.log("PASS " + testCase.name + " invite sharing · " + (mode === "native" ? "native Web Share" : "clipboard fallback") + " · game-specific room URL and visible status");
+      inviteSharePassed++;
+    } catch (error) {
+      failures++;
+      console.error("FAIL " + testCase.name + " invite sharing (" + mode + "): " + error.message + "; PAGE_ERRORS=" + JSON.stringify(pageErrors));
+      await page.screenshot({ path: "/tmp/karden-" + testCase.name.toLowerCase().replace(/[^a-z]+/g, "-") + "-share-" + mode + "-failure.png", fullPage: true }).catch(() => {});
+    } finally {
+      await page.close();
+    }
+  }
+
+  const crossGameInviteCases = [
+    {
+      name: "Blackjack", path: "/games/blackjack", code: "BJTEST",
+      createRpc: "blackjack_create_table", snapshotRpc: "blackjack_snapshot", snapshot: blackjackSnapshot,
+      profileSelector: ".bj-lobby-panel input.field", profileKind: "value",
+      createSelector: ".bj-gold-button", shareSelector: 'button[aria-label="Share table invite"]',
+      statusSelector: 'button[aria-label="Invite shared"]', nativeStatus: "Invite shared",
+      title: "Join my KARDEN Blackjack room", text: "Join my Blackjack room with code BJTEST.",
+    },
+    {
+      name: "Teen Patti", path: "/games/teen-patti", code: "TPTEST",
+      createRpc: "teen_patti_create", snapshotRpc: "teen_patti_snapshot", snapshot: teenPattiSnapshot,
+      profileSelector: ".tp-create-panel .tp-create-name", profileKind: "value",
+      createSelector: ".tp-create-submit", shareSelector: '[aria-label="Share Teen Patti invite"]',
+      statusSelector: '[aria-label="Share Teen Patti invite"]', nativeStatus: "INVITE SENT", clipboardStatus: "LINK COPIED",
+      title: "Join my KARDEN Teen Patti room", text: "Join my Teen Patti room with code TPTEST.",
+    },
+    {
+      name: "UNO", path: "/games/uno", code: "UNOTEST",
+      createRpc: "uno_create_room", snapshotRpc: "uno_snapshot", snapshot: unoInviteSnapshot,
+      profileSelector: ".uno-profile-name strong", profileKind: "text",
+      createSelector: ".uno-entry .uno-primary", shareSelector: 'button[aria-label="Share UNO invite"]',
+      statusSelector: 'button[aria-label="Share UNO invite"]', nativeStatus: "SHARED",
+      title: "Join my KARDEN UNO room", text: "Join my UNO room with code UNOTEST.",
+    },
+    {
+      name: "Tic Tac Toe", path: "/games/tic-tac-toe", code: "TTTEST",
+      createRpc: "karden_game3_create", snapshotRpc: "karden_game3_snapshot", snapshot: inviteTttSnapshot,
+      profileSelector: "#ttt-name", profileKind: "value",
+      createSelector: ".ttt-primary", shareSelector: ".ttt-waiting button",
+      statusSelector: ".ttt-waiting button", nativeStatus: "INVITE SENT",
+      title: "Join my KARDEN Tic Tac Toe room", text: "Join my Tic Tac Toe room with code TTTEST.",
+    },
+  ];
+
+  for (const testCase of crossGameInviteCases) {
+    await runGameInviteShareScenario(testCase, "native");
+  }
+  await runGameInviteShareScenario(crossGameInviteCases.find(testCase => testCase.name === "Teen Patti"), "clipboard");
+
+
+  // Exercise the real join buttons after following game-specific invite URLs.
+  // Success and backend rejection are mocked; no live room is joined or mutated.
+  let inviteJoinPassed = 0;
+  const rpsInviteJoinSnapshot = {
+    id: "rps-invite-join-test", code: "RPS123", hostId: gameUserId,
+    player1Name: "Host", player2Id: gameUserId, player2Name: "Finish Tester",
+    status: "waiting", roundNumber: 1, player1Score: 0, player2Score: 0,
+    myChoice: null, opponentLocked: false, opponentChoice: null,
+    player1Choice: null, player2Choice: null, roundDeadline: null,
+    roundWinner: null, roundResult: null, winnerId: null, rematchVotes: [],
+    myId: gameUserId,
+  };
+  // Teen Patti deep links must normalize malformed/overlong room codes before rendering.
+  {
+    const page = await createInviteTestPage();
+    try {
+      await page.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/games/teen-patti?room=t-p!123456789`, { waitUntil: "domcontentloaded" });
+      await page.waitForFunction(() => document.querySelector(".tp-create-name:not(.tp-create-code)")?.value === "Finish Tester", null, { timeout: 10000 });
+      await page.locator(".tp-create-code").waitFor({ state: "visible" });
+      assert.equal(await page.locator(".tp-create-code").inputValue(), "TP1234", "Teen Patti invite query must strip non-alphanumeric characters and cap the code at six characters");
+      assert.equal(await page.locator(".tp-create-submit").isEnabled(), true, "normalized six-character room code should enable Join");
+      inviteJoinPassed++;
+      console.log("PASS Teen Patti invite deep-link sanitization · uppercase, alphanumeric, six-character limit");
+    } catch (error) {
+      failures++;
+      console.error("FAIL Teen Patti invite deep-link sanitization: " + error.message);
+      await page.screenshot({ path: "/tmp/karden-teen-patti-invite-sanitize-failure.png", fullPage: true }).catch(() => {});
+    } finally {
+      await page.close();
+    }
+  }
+
+  const inviteJoinCases = [
+    {
+      name: "Blackjack", path: "/games/blackjack", code: "BJTEST",
+      input: ".bj-join input.field", profile: ".bj-lobby-panel input.field",
+      join: ".bj-outline-button", error: ".bj-error",
+      joinRpc: "blackjack_join_table", snapshotRpc: "blackjack_snapshot",
+      snapshot: blackjackSnapshot,
+    },
+    {
+      name: "Teen Patti", path: "/games/teen-patti", code: "TPTEST",
+      input: ".tp-create-code", profile: ".tp-create-name:not(.tp-create-code)",
+      join: ".tp-create-submit", error: ".tp-error",
+      joinRpc: "teen_patti_join", snapshotRpc: "teen_patti_snapshot",
+      snapshot: teenPattiSnapshot,
+    },
+    {
+      name: "UNO", path: "/games/uno", code: "UNOTEST",
+      input: 'input[placeholder="ROOM CODE"]', profile: ".uno-profile-name strong",
+      join: ".uno-entry .uno-primary", error: ".uno-error",
+      joinRpc: "uno_join_room", snapshotRpc: "uno_snapshot",
+      snapshot: unoInviteSnapshot,
+    },
+    {
+      name: "Tic Tac Toe", path: "/games/tic-tac-toe", code: "TTTEST",
+      input: 'input[aria-label="Match code"]', profile: "#ttt-name",
+      join: ".ttt-join-row button", error: ".ttt-error",
+      joinRpc: "karden_game3_join", snapshotRpc: "karden_game3_snapshot",
+      snapshot: inviteTttSnapshot,
+    },
+    {
+      name: "Rock Paper Scissors", path: "/games/rock-paper-scissors", code: "RPS123",
+      input: 'input[aria-label="Room code"]', profile: "#rps-name",
+      join: ".rps-join button", error: ".rps-error",
+      joinRpc: "karden_game5_join", snapshotRpc: "karden_game5_snapshot",
+      snapshot: rpsInviteJoinSnapshot,
+    },
+  ];
+
+  async function runInviteJoinScenario(testCase, shouldSucceed) {
+    const page = await createInviteTestPage();
+    const requested = [];
+    const code = shouldSucceed ? testCase.code : "BAD999";
+    const rpcCode = shouldSucceed ? testCase.code : "BAD999";
+    try {
+      await page.route(gameOrigin + "/**", async route => {
+        const url = route.request().url();
+        if (url.includes("/auth/v1/user")) {
+          return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameUser) });
+        }
+        if (!url.includes("/rest/v1/rpc/")) return route.abort();
+        const name = url.split("/").pop();
+        if (name === "karden_my_profile") {
+          return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameProfile) });
+        }
+        if (name === "blackjack_wallet") {
+          return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ balance: 200000 }) });
+        }
+        if (name === "teen_patti_chat_list" || name === "uno_chat_list" || name === "karden_room_invites") {
+          return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+        }
+        if (name === testCase.joinRpc) {
+          const payload = route.request().postDataJSON?.() ?? {};
+          requested.push({ name, payload });
+          if (!shouldSucceed) {
+            return route.fulfill({
+              status: 400, contentType: "application/json",
+              body: JSON.stringify({ message: "Room is unavailable, full, or closed." }),
+            });
+          }
+          return route.fulfill({
+            status: 200, contentType: "application/json",
+            body: JSON.stringify({ code: rpcCode }),
+          });
+        }
+        if (name === testCase.snapshotRpc) {
+          requested.push({ name, payload: route.request().postDataJSON?.() ?? {} });
+          return route.fulfill({
+            status: 200, contentType: "application/json",
+            body: JSON.stringify({ ...testCase.snapshot, code: rpcCode }),
+          });
+        }
+        return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+      });
+
+      await page.goto((process.env.BASE_URL ?? "http://127.0.0.1:3000") + testCase.path + "?room=" + code, { waitUntil: "domcontentloaded" });
+      await page.waitForFunction(({ inputSelector, profileSelector, codeForPage }) => {
+        const input = document.querySelector(inputSelector);
+        const profile = document.querySelector(profileSelector);
+        const profileReady = !!profile && (
+          ("value" in profile && profile.value === "Finish Tester") ||
+          profile.textContent?.trim() === "Finish Tester"
+        );
+        return !!input && "value" in input && input.value === codeForPage && profileReady;
+      }, { inputSelector: testCase.input, profileSelector: testCase.profile, codeForPage: code }, { timeout: 10000 });
+
+      const joinButton = page.locator(testCase.join);
+      await joinButton.waitFor({ state: "visible" });
+      assert.equal(await page.locator(testCase.input).inputValue(), code, testCase.name + " invite code should be prefilled");
+      assert.equal(await joinButton.isEnabled(), true, testCase.name + " join action should be enabled");
+      const joinResponse = page.waitForResponse(response => response.url().includes("/rest/v1/rpc/" + testCase.joinRpc), { timeout: 10000 });
+      const snapshotResponse = shouldSucceed ? page.waitForResponse(response => response.url().includes("/rest/v1/rpc/" + testCase.snapshotRpc), { timeout: 10000 }) : null;
+      await joinButton.click();
+      const response = await joinResponse;
+      if (shouldSucceed) {
+        assert.equal(response.status(), 200, testCase.name + " join RPC should succeed");
+        const joinCall = requested.find(call => call.name === testCase.joinRpc);
+        assert.equal(joinCall?.payload.p_code, testCase.code, testCase.name + " must send the invite's exact room code");
+        assert.equal((await snapshotResponse).status(), 200, testCase.name + " joined-room snapshot should load");
+        await page.locator(testCase.join).waitFor({ state: "hidden", timeout: 10000 });
+        assert.ok(requested.some(call => call.name === testCase.snapshotRpc), testCase.name + " must load the joined room snapshot");
+        inviteJoinPassed++;
+        console.log("PASS " + testCase.name + " invite acceptance · join RPC receives the exact room code and opens the room");
+      } else {
+        assert.equal(response.status(), 400, testCase.name + " invalid-room join should be rejected by the backend");
+        await page.locator(testCase.error).getByText("Room is unavailable, full, or closed.").waitFor({ state: "visible" });
+        assert.equal(await page.locator(testCase.join).isVisible(), true, testCase.name + " should remain in the lobby after rejection");
+        assert.equal(requested.some(call => call.name === testCase.snapshotRpc), false, testCase.name + " must not load a room snapshot after rejection");
+        inviteJoinPassed++;
+        console.log("PASS " + testCase.name + " invite rejection · backend error is visible and lobby remains usable");
+      }
+    } catch (error) {
+      failures++;
+      console.error("FAIL " + testCase.name + " invite " + (shouldSucceed ? "acceptance" : "rejection") + ": " + error.message + "; RPC=" + JSON.stringify(requested));
+      await page.screenshot({ path: "/tmp/karden-" + testCase.name.toLowerCase().replace(/[^a-z]+/g, "-") + "-invite-join-" + (shouldSucceed ? "success" : "reject") + "-failure.png", fullPage: true }).catch(() => {});
+    } finally {
+      await page.close();
+    }
+  }
+
+  for (const testCase of inviteJoinCases) {
+    await runInviteJoinScenario(testCase, true);
+    await runInviteJoinScenario(testCase, false);
+  }
+
+  // Touch-first lobby artwork gets a slow staggered sheen, but never animates for reduced-motion users.
+  const lobbyMotionPage = await createFinishTestPage();
+  try {
+    await lobbyMotionPage.emulateMedia({ reducedMotion: "no-preference" });
+    await lobbyMotionPage.route(`${gameOrigin}/**`, async route => {
+      const url = route.request().url();
+      if (url.includes("/auth/v1/user")) {
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameUser) });
+      }
+      if (!url.includes("/rest/v1/rpc/")) return route.abort();
+      const name = url.split("/").pop();
+      if (name === "karden_my_profile") {
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameProfile) });
+      }
+      if (name === "karden_room_invites") {
+        return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+      }
+      return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+    });
+    await lobbyMotionPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/`, { waitUntil: "domcontentloaded" });
+    await lobbyMotionPage.locator(".lobby-main-grid .lobby-image-tile").first().waitFor({ state: "visible" });
+    const touchMotion = await lobbyMotionPage.evaluate(() => ({
+      hoverNone: window.matchMedia("(hover: none)").matches,
+      animationName: getComputedStyle(document.querySelector(".lobby-main-grid .lobby-image-tile"), "::after").animationName,
+      tileCount: document.querySelectorAll(".lobby-main-grid .lobby-image-tile, .lobby-mini-grid .lobby-image-tile").length,
+    }));
+    assert.equal(touchMotion.hoverNone, true, "the lobby motion check must use a touch-first viewport");
+    assert.equal(touchMotion.tileCount, 8, "all three main-game and five mini-game tiles should be present");
+    assert.equal(touchMotion.animationName, "lobby-tile-glint", "touch tiles should receive the slow sheen animation");
+    await lobbyMotionPage.emulateMedia({ reducedMotion: "reduce" });
+    const reducedAnimation = await lobbyMotionPage.locator(".lobby-main-grid .lobby-image-tile").first().evaluate(
+      element => getComputedStyle(element, "::after").animationName,
+    );
+    assert.equal(reducedAnimation, "none", "reduced-motion preference must disable tile sheen");
+    lobbyMotionPassed++;
+    console.log("PASS lobby tile motion · touch-first sheen, all 8 tiles and reduced-motion suppression");
+  } catch (error) {
+    failures++;
+    console.error(`FAIL lobby tile motion: ${error.message}`);
+    await lobbyMotionPage.screenshot({ path: "/tmp/karden-lobby-tile-motion-failure.png", fullPage: true }).catch(() => {});
+  } finally {
+    await lobbyMotionPage.close();
+  }
+
 } finally {
   await browser.close();
 }
 
-console.log(`Mobile layout checks: ${passed} passed, ${failures} failed across ${playerCounts.length} player counts and ${viewports.length} phone viewports.`);
+console.log(`Mobile layout checks: ${passed} passed across ${playerCounts.length} player counts and ${viewports.length} phone viewports. Shared audio regression checks: ${audioPassed} passed. Avatar upload validation checks: ${avatarPassed} passed. KARDEN room celebration checks: ${celebrationPassed} passed. Celebration success-sound checks: ${celebrationSoundPassed} passed. Blackjack celebration checks: ${blackjackCelebrationPassed} passed. Teen Patti celebration checks: ${teenPattiCelebrationPassed} passed. UNO finish celebration checks: ${unoCelebrationPassed} passed. Room invite prefill checks: ${invitePrefillPassed} passed. Invite sharing checks: ${inviteSharePassed} passed. Invite join acceptance/rejection checks: ${inviteJoinPassed} passed. Lobby tile motion checks: ${lobbyMotionPassed} passed.`);
 if (failures) process.exit(1);

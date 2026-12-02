@@ -1,11 +1,29 @@
 "use client";
 
-export type AudioPreferences = { enabled: boolean; effectsVolume: number; musicVolume: number; ambientMusic: boolean };
+export type AudioPreferences = {
+  enabled: boolean;
+  effectsVolume: number;
+  musicVolume: number;
+  ambientMusic: boolean;
+};
+
 const STORAGE_KEY = "karden-audio-preferences";
-const DEFAULTS: AudioPreferences = { enabled: true, effectsVolume: 0.35, musicVolume: 0.18, ambientMusic: false };
+const DEFAULTS: AudioPreferences = {
+  enabled: true,
+  effectsVolume: 0.35,
+  musicVolume: 0.18,
+  ambientMusic: false,
+};
+
 let context: AudioContext | null = null;
 let ambientNodes: OscillatorNode[] = [];
 let ambientGain: GainNode | null = null;
+let ambientStopTimer: ReturnType<typeof setTimeout> | null = null;
+
+function clampVolume(value: unknown, fallback: number) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? Math.min(1, Math.max(0, parsed)) : fallback;
+}
 
 function getAudioContext() {
   if (typeof window === "undefined" || !window.AudioContext) return null;
@@ -21,21 +39,25 @@ export function readAudioPreferences(): AudioPreferences {
     const parsed = JSON.parse(saved) as Partial<AudioPreferences>;
     return {
       enabled: parsed.enabled !== false,
-      effectsVolume: Math.min(1, Math.max(0, Number(parsed.effectsVolume ?? DEFAULTS.effectsVolume))),
-      musicVolume: Math.min(1, Math.max(0, Number(parsed.musicVolume ?? DEFAULTS.musicVolume))),
+      effectsVolume: clampVolume(parsed.effectsVolume, DEFAULTS.effectsVolume),
+      musicVolume: clampVolume(parsed.musicVolume, DEFAULTS.musicVolume),
       ambientMusic: parsed.ambientMusic === true,
     };
-  } catch { return DEFAULTS; }
-}
-
-export function saveAudioPreferences(prefs: AudioPreferences) {
-  if (typeof window !== "undefined") window.localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
-  syncAmbientMusic(prefs);
+  } catch {
+    return DEFAULTS;
+  }
 }
 
 function stopAmbientMusic() {
+  if (ambientStopTimer) clearTimeout(ambientStopTimer);
+  ambientStopTimer = null;
   for (const node of ambientNodes) {
-    try { node.stop(); node.disconnect(); } catch { /* Already stopped. */ }
+    try {
+      node.stop();
+      node.disconnect();
+    } catch {
+      // The oscillator may already have stopped during a rapid toggle.
+    }
   }
   ambientNodes = [];
   ambientGain?.disconnect();
@@ -45,17 +67,29 @@ function stopAmbientMusic() {
 function syncAmbientMusic(prefs: AudioPreferences) {
   const audio = getAudioContext();
   if (!audio) return;
+  if (ambientStopTimer) {
+    clearTimeout(ambientStopTimer);
+    ambientStopTimer = null;
+  }
+
   if (!prefs.enabled || !prefs.ambientMusic || prefs.musicVolume <= 0) {
-    stopAmbientMusic();
+    if (!ambientGain) return;
+    const now = audio.currentTime;
+    ambientGain.gain.cancelScheduledValues(now);
+    ambientGain.gain.setTargetAtTime(0, now, 0.12);
+    ambientStopTimer = setTimeout(stopAmbientMusic, 650);
     return;
   }
+
   if (audio.state === "suspended") void audio.resume().catch(() => {});
   if (!ambientGain) {
     const master = audio.createGain();
     master.gain.value = 0;
     master.connect(audio.destination);
     ambientGain = master;
-    // Original, generated ambient chord; no recorded or third-party music.
+
+    // A quiet original ambient chord, generated locally with Web Audio.
+    // It uses no recording, third-party track, or external network request.
     for (const [frequency, level] of [[110, 0.42], [164.81, 0.25], [220, 0.12]] as const) {
       const oscillator = audio.createOscillator();
       const voice = audio.createGain();
@@ -68,14 +102,23 @@ function syncAmbientMusic(prefs: AudioPreferences) {
       ambientNodes.push(oscillator);
     }
   }
+
   const now = audio.currentTime;
   ambientGain.gain.cancelScheduledValues(now);
   ambientGain.gain.setTargetAtTime(prefs.musicVolume * 0.045, now, 0.8);
 }
 
-export function setKardenAmbientMusic(enabled: boolean) {
-  const prefs = readAudioPreferences();
-  saveAudioPreferences({ ...prefs, ambientMusic: enabled });
+export function saveAudioPreferences(prefs: AudioPreferences) {
+  const normalized: AudioPreferences = {
+    enabled: prefs.enabled !== false,
+    effectsVolume: clampVolume(prefs.effectsVolume, DEFAULTS.effectsVolume),
+    musicVolume: clampVolume(prefs.musicVolume, DEFAULTS.musicVolume),
+    ambientMusic: prefs.ambientMusic === true,
+  };
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+  }
+  syncAmbientMusic(normalized);
 }
 
 export function unlockKardenAudio() {
@@ -84,8 +127,11 @@ export function unlockKardenAudio() {
     const audio = getAudioContext();
     if (!audio) return;
     if (audio.state === "suspended") void audio.resume().catch(() => {});
+    // Resume previously opted-in ambient audio only after a real browser gesture.
     syncAmbientMusic(readAudioPreferences());
-  } catch { /* Audio unlock is best-effort and never blocks gameplay. */ }
+  } catch {
+    // Audio unlock is best-effort and never blocks gameplay.
+  }
 }
 
 export function playKardenSound(kind: "card" | "success" | "tap" = "tap") {
@@ -108,7 +154,12 @@ export function playKardenSound(kind: "card" | "success" | "tap" = "tap") {
     filter.frequency.value = kind === "card" ? 2400 : 4200;
     gain.gain.setValueAtTime(prefs.effectsVolume * (kind === "card" ? 0.32 : 0.18), now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-    oscillator.connect(filter); filter.connect(gain); gain.connect(audio.destination);
-    oscillator.start(now); oscillator.stop(now + duration);
-  } catch { /* Audio is optional; gameplay must never depend on it. */ }
+    oscillator.connect(filter);
+    filter.connect(gain);
+    gain.connect(audio.destination);
+    oscillator.start(now);
+    oscillator.stop(now + duration);
+  } catch {
+    // Audio is optional; gameplay must never depend on it.
+  }
 }

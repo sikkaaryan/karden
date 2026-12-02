@@ -6,6 +6,7 @@ import { ArrowLeft, Copy, RotateCcw, Share2, ShieldCheck, Users, Timer, Check } 
 import { ensureGuest, supabase } from "@/lib/supabase";
 import { Celebration } from "@/components/celebration";
 import { playKardenSound } from "@/lib/audio";
+import { shareGameInvite } from "@/lib/game-invites";
 import "./rock-paper-scissors.css";
 
 type Choice = "rock" | "paper" | "scissors";
@@ -26,8 +27,10 @@ export default function RockPaperScissorsPage(){
  const [name,setName]=useState("Player"),[uid,setUid]=useState(""),[joinCode,setJoinCode]=useState("");
  const [match,setMatch]=useState<Match|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const [copied,setCopied]=useState(false),[now,setNow]=useState(Date.now());
+ const [inviteStatus,setInviteStatus]=useState<"shared"|"copied"|null>(null);
  const matchRef=useRef<Match|null>(null);
  useEffect(()=>{matchRef.current=match},[match]);
+ useEffect(()=>{const room=new URLSearchParams(window.location.search).get("room");if(room)setJoinCode(room.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6));},[]);
  const refresh=useCallback(async(code:string)=>{
   const {data,error}=await supabase().rpc("karden_game5_snapshot",{p_code:code});
   if(error)throw error;setMatch(data as Match);
@@ -44,6 +47,7 @@ export default function RockPaperScissorsPage(){
  const pick=(choice:Choice)=>{if(match&&!match.myChoice&&match.status==="playing")void run("karden_game5_pick",{p_code:match.code,p_choice:choice})};
  const rematch=()=>{if(match)void run("karden_game5_rematch",{p_code:match.code})};
  const copy=async()=>{if(!match)return;try{await navigator.clipboard.writeText(match.code);setCopied(true);window.setTimeout(()=>setCopied(false),1500)}catch{setError("Clipboard unavailable. Share the code manually.")}};
+ const shareInvite=async()=>{if(!match)return;try{const result=await shareGameInvite("Rock Paper Scissors","/games/rock-paper-scissors",match.code);setInviteStatus(result);window.setTimeout(()=>setInviteStatus(null),1800)}catch(e){if(e instanceof Error&&e.name!=="AbortError")setError("Could not share invite. Copy the room code instead.")}};
  const isHost=!!match&&match.hostId===uid;
  const myScore=match?(isHost?match.player1Score:match.player2Score):0;
  const theirScore=match?(isHost?match.player2Score:match.player1Score):0;
@@ -71,7 +75,7 @@ export default function RockPaperScissorsPage(){
     <div className="rps-score-mid"><span>ROUND</span><b>{Math.min(match.roundNumber,5)}<i>/5</i></b><small>FIRST TO 3</small></div>
     <div className="rps-player opponent"><span className="rps-avatar">{isHost?"♦":"♠"}</span><b>{opponent}</b><small>{match.player2Id?"OPPONENT":"WAITING"}</small><strong>{theirScore}</strong></div>
    </div>
-   {match.status==="waiting"?<div className="rps-wait"><div className="rps-wait-icon"><Users size={26}/></div><h2>Waiting for your opponent</h2><p>Share your room code. The 15-second rounds begin when your friend joins.</p><button onClick={()=>void copy()}><Share2 size={16}/>{copied?"CODE COPIED":"INVITE A FRIEND"}</button></div>:match.status==="finished"?<div className="rps-result">
+   {match.status==="waiting"?<div className="rps-wait"><div className="rps-wait-icon"><Users size={26}/></div><h2>Waiting for your opponent</h2><p>Share your room code. The 15-second rounds begin when your friend joins.</p><button onClick={()=>void shareInvite()}><Share2 size={16}/>{inviteStatus==="shared"?"INVITE SENT":inviteStatus==="copied"?"LINK COPIED":"INVITE A FRIEND"}</button></div>:match.status==="finished"?<div className="rps-result">
     <div className="rps-trophy">{match.winnerId===uid?"🏆":"✦"}</div><p className="rps-eyebrow">MATCH COMPLETE</p><h2>{match.winnerId===uid?"VICTORY":match.winnerId?"MATCH LOST":"IT'S A DRAW"}</h2><p>{match.winnerId===uid?"You won the best of five.":match.winnerId?opponent+" takes the match.":"Neither player reached three wins."}</p>
     <div className="rps-final-score"><b>{myScore}</b><span>—</span><b>{theirScore}</b></div>
     <button className="rps-primary" disabled={busy||voted} onClick={rematch}><RotateCcw size={16}/>{voted?"WAITING FOR OPPONENT":"REMATCH"}</button><p className="rps-rematch-note">{voted?"Your rematch vote is in.":"Both players must agree to start again."}</p><Link href="/" className="rps-back-home">BACK TO MINI GAMES</Link>

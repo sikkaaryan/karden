@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { Send, RotateCcw } from "lucide-react";
+import { CharacterAvatar } from "@/components/character-avatar";
 
 export type SharedChatMessage = {
   id: string;
@@ -10,6 +11,7 @@ export type SharedChatMessage = {
   body: string;
   createdAt: string;
   kind?: "text" | "reaction";
+  avatar?: string;
 };
 
 type PendingMessage = SharedChatMessage & {
@@ -34,6 +36,7 @@ type SharedChatProps = {
   messages: SharedChatMessage[];
   currentUserId: string;
   currentUserName?: string;
+  currentUserAvatar?: string;
   draft: string;
   onDraftChange: (value: string) => void;
   onSend: (message: string) => Promise<void> | void;
@@ -45,7 +48,7 @@ type SharedChatProps = {
 };
 
 export function SharedChat({
-  messages, currentUserId, currentUserName = "You", draft, onDraftChange, onSend, onReaction,
+  messages, currentUserId, currentUserName = "You", currentUserAvatar, draft, onDraftChange, onSend, onReaction,
   placeholder = "Message everyone at the table…", maxLength = 300,
   emptyMessage = "No messages yet. Say hello!", busy = false,
 }: SharedChatProps) {
@@ -120,11 +123,13 @@ export function SharedChat({
     <div aria-live="polite" aria-relevant="additions text" className="max-h-52 overflow-y-auto space-y-2">
       {messages.length || (pending && !pendingAlreadyDelivered) ? <>
         {messages.map(message => <div key={message.id} className="flex min-w-0 items-start gap-2 text-xs">
+          {message.avatar && <CharacterAvatar avatar={message.avatar} name={message.name} size={26} className="mt-0.5 shrink-0" />}
           <span className="shrink-0 font-semibold text-[#d7bd83]">{message.userId === currentUserId ? "You" : message.name}</span>
           <span className={message.kind === "reaction" ? "text-lg" : "min-w-0 break-words text-[#d8ddd5]"}>{message.body}</span>
           <time className="ml-auto shrink-0 text-[10px] text-[#929b91]">{new Date(message.createdAt).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</time>
         </div>)}
         {pending && !pendingAlreadyDelivered && <div key={pending.id} className="flex min-w-0 items-start gap-2 text-xs" aria-label={pending.status === "failed" ? "Message failed to send" : pending.status === "sent" ? "Message sent" : "Message sending"}>
+          {currentUserAvatar && <CharacterAvatar avatar={currentUserAvatar} name={currentUserName} size={26} className="mt-0.5 shrink-0" />}
           <span className="shrink-0 font-semibold text-[#d7bd83]">You</span>
           <span className="min-w-0 break-words text-[#d8ddd5]">{pending.body}</span>
           <span className="ml-auto flex shrink-0 items-center gap-1 text-[10px] text-[#929b91]">

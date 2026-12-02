@@ -301,9 +301,9 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 | WS-01 Shared multiplayer chat | Shared composer, KARDEN/UNO/Teen Patti adapters, optimistic delivery/retry, quick emoji/presets, duplicate-send and late-ack race guards | Backend-safe integration for Blackjack/Tic Tac Toe/RPS; independent room-isolation/security and realtime/reconnect tests; separate game-specific browser coverage and iOS QA | Partial |
 | WS-02 Cross-game friend invitations | Existing KARDEN invite flow is the reference implementation | Shared invite contract and UI; recipient accept/decline/expiry; duplicate/capacity/closed-room protections; adapters for Blackjack, Teen Patti, UNO, Tic Tac Toe and RPS; authorization tests. Backend work is gated on migration reconciliation | Not complete |
 | WS-03 Shared animation/celebration | Shared celebration component integrated into KARDEN, UNO, Teen Patti, Blackjack, Tic Tac Toe, RPS, Wordle and winning Slots results; Lucky Spin retains its dedicated prize modal | Visual/timing QA across all nine experiences; no-layout-shift/input-blocking checks; reduced-motion and duplicate-result checks | Integration pass; QA open |
-| WS-04 Avatar/profile | Shared avatar rendering; 12 built-in options; client upload validation aligned to 2 MB bucket limit; new avatar value added through mirrored additive migration | Verify persistence and consistent rendering in profile/lobby/chat/seats/scoreboards/invites; test upload MIME/size/path enforcement and fallback; real-device QA | Partial |
+| WS-04 Avatar/profile | Shared avatar rendering; 12 built-in options; 2 MB upload validation; profile portraits in KARDEN and Teen Patti seats and shared chat | Verify UNO/Blackjack/Tic Tac Toe/RPS snapshot avatar contracts, scoreboards/invites, upload MIME/size/path enforcement and fallback; real-device QA | Partial |
 | WS-05 Animated visual identity | Lobby artwork tiles and first motion-safe entrance/hover slice; global emerald/gold motion primitives and reduced-motion CSS | Finish common tokens and per-game visual polish; inspect all nine screens for consistent art direction, portrait fit, overflow and reduced-motion behaviour | Partial |
-| WS-06 Unified audio | Shared Web Audio helper/preferences, lobby controls, gesture unlock, and effects wired across all nine games | Verify mute/volume/persistence and no duplicate overlap; test iOS Safari/installed PWA unlock; music preference currently has no playback catalogue/player; accessibility QA | Partial |
+| WS-06 Unified audio | Shared Web Audio helper/preferences, lobby controls, gesture unlock, effects wired across all nine games, and opt-in original ambient tones with separate music volume | Verify mute/volume/persistence and no duplicate overlap; test iOS Safari/installed PWA unlock and background/foreground behavior; accessibility QA | Partial |
 
 ### Execution and release order
 1. Continue frontend-only work that does not require database schema changes (shared invite presentation/contracts, avatar consistency, visual/audio QA harnesses).
@@ -318,9 +318,247 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - The workflow-run lookup is scoped to pull-request runs and returned no additional runs for the documented commit; this does not establish that no other branch runs exist.
 
 
-### Main integration authorized — 2026-12-02
-- User explicitly authorized integrating V2 into `main` and continuing development directly on `main`.
-- Merged PR #22 (`V2` → `main`) at merge commit `c845827db6bd1d0751fbee75a38a251f48d64239`. The branch comparison confirmed V2 was 132 commits ahead and 0 behind main at merge time.
-- No Supabase migration was applied and no production database was modified by the GitHub merge.
-- Main-branch WS-06 follow-up: added opt-in original ambient audio generated with Web Audio oscillators. It is off by default, starts only after the user explicitly enables it, obeys the global mute control and music-volume preference, and persists the setting locally. Commits: `da0b70fe` (engine), `b298d91b` (settings UI).
-- CI/build verification for the two new main commits is pending; no pass is claimed yet. Physical iOS Safari/PWA audio validation is still required.
+### WS-06 — opt-in ambient music foundation — 2026-12-02
+- Added an optional, locally generated ambient chord using Web Audio oscillators; no recorded track, third-party music, external request or asset was introduced.
+- Added an explicit ambient music ON/OFF control to the lobby audio settings. It defaults OFF, starts only after the player opts in and the browser audio context has received a user gesture, and fades out/stops when disabled, master-muted, or music volume is set to zero.
+- Added persisted ambientMusic preference with backwards-compatible defaults, bounded volume normalization, and shared device-level settings across all games.
+- Added an isolated Chromium regression scenario for no autoplay before interaction, opt-in oscillator start, music-volume persistence, clean oscillator stop and persisted master mute.
+- Changed files: `lib/audio.ts`, `components/audio-toggle.tsx`, `scripts/mobile-layout-test.mjs`.
+- CI verification is pending for this commit. The browser scenario uses a fake AudioContext to assert lifecycle behavior; it does not prove audible output, iOS Safari/PWA unlock behavior, or physical-device battery/performance.
+- No game rules, RPCs, schema, migrations, player data, main branch, production database or deployment were changed.
+
+
+### WS-06 — audio settings overlay regression — 2026-12-02
+- The isolated Chromium audio smoke exposed a real lobby stacking-context defect: after opening Audio settings, the hero heading sat above the ambient-music control and intercepted taps.
+- Raised the lobby header stacking context so the settings popover is layered above the hero. This fixes the user-facing click target rather than bypassing Playwright with forced clicks.
+- The latest V2 CI run includes the 28-case mobile layout matrix and the new audio lifecycle scenario. Lint, typecheck and production build passed before the Chromium installation step; final browser verification is still pending.
+- Earlier intermediate CI failures were investigated: the first audio-engine commit lacked the new preference field in the toggle's initial state, and the first browser test had a loop-scoped Supabase origin reference. Both were corrected in subsequent V2 commits. The remaining UI stacking issue was corrected in the latest lobby commit.
+
+### Migration reconciliation — fresh read-only snapshot — 2026-12-02
+- The connected Supabase project now reports **114 applied migration records**; the V2 repository contains **64 migration files**. This supersedes the earlier 111/61 snapshot in the technical audit.
+- Exact version-ID overlap is 32; 82 live version IDs have no same-version repository file. By migration name, 55 unique names overlap: 57 live records have a same-named repository file (27 have a different version ID), while 57 live records have no same-named repository file. Eight unique repository migration names have no matching live name.
+- The live history contains three duplicate migration names; the repository still has duplicate version timestamps `20261130150000` and `20261130170000`. Main and V2 currently contain the same 64 migration filenames.
+- The twelfth-avatar SQL is present in V2 as `20261202120000_add_twelfth_builtin_avatar.sql`, while live history records `20261201200622_add_twelfth_builtin_avatar`. A read-only `pg_get_functiondef` comparison confirms the two function definitions currently installed match the repository SQL, but the migration tracking version still differs. Do not rename, replay or apply this file automatically.
+- No database DDL, migration, player data or production configuration was changed. The exact next step is to recover authoritative SQL for the 57 live migration records with no same-name repository file, compare the 27 same-name/version-different entries by content, and resolve duplicate names/timestamps plus the avatar version mismatch before designing any deterministic baseline. Keep the migration gate closed until that evidence exists.
+
+
+### WS-04 — Teen Patti seat avatar integration — 2026-12-02
+- Replaced the generic crown/user glyph in each Teen Patti seat with the shared `CharacterAvatar` renderer, using the avatar already present in each player's room snapshot.
+- Retained dealer identity as a separate small crown marker so avatar identity and dealer status are both visible.
+- Added responsive portrait sizing for the seat layout; no RPC, schema, profile, or game-rule changes.
+- Changed files: `app/games/teen-patti/page.tsx`, `app/games/teen-patti/teen-patti.css`.
+- Verification: corrected source passed V2 CI run #530 (dependency audit, lint, typecheck, production build and the 2–8-player mobile layout suite). No live multiplayer session or physical-device screenshot has been run for this slice.
+
+### CI checkpoint — 2026-12-02
+- Latest prior V2 workflow run #526 (`57f7d885`) completed successfully, including dependency audit, lint, typecheck, production build, Chromium install, and mobile layout test step.
+- Earlier ambient-audio smoke-test runs #522–#525 failed during iterative test setup; the subsequent UI stacking fix and latest #526 green run supersede those failures for the current baseline. Audio hardware output and iOS Safari/PWA playback remain unverified.
+- No pending V2 workflow run was reported at checkpoint review. All subsequent work remains scoped to V2; main and production deployment/database remain untouched.
+
+- CI correction: the first avatar integration run caught a missing `CharacterAvatar` import (lint error). Added the missing import in commit `27428073f716bea53d81fd1de150cc8ee98aed6e`; the new run is the authoritative verification for the corrected source. The earlier failure is retained in the history rather than hidden.
+
+
+### WS-04 — shared chat avatar presentation — 2026-12-02
+- Extended the shared chat message contract with an optional avatar value and rendered the existing shared `CharacterAvatar` component beside messages and optimistic pending sends when an avatar is available.
+- KARDEN room chat resolves each message avatar from the already-loaded room player snapshot; Teen Patti chat resolves it from the existing player snapshot and passes the current player's profile avatar for pending messages.
+- No extra profile lookup, RPC, schema, migration, or storage permission was introduced. UNO's current `uno_snapshot` player projection does not include avatar data, so UNO chat is intentionally unchanged until its snapshot contract can be safely extended after migration-history reconciliation.
+- Changed files: `components/shared-chat.tsx`, `app/room/[code]/page.tsx`, `app/games/teen-patti/page.tsx`.
+- Verification: added a mocked Chromium assertion for existing and optimistic KARDEN chat avatars in commit `e7dcbb51`; CI is pending for the avatar component/adapters and this regression. No live multiplayer, upload-path, iOS Safari/PWA or physical-device test is claimed.
+- Main, production deployment, and production database remain untouched.
+
+### WS-04 — rejected avatar upload state guard — 2026-12-02
+- Fixed a stale-selection edge case in the profile avatar picker: choosing an unsupported MIME type or an image over 2 MB now clears any previously accepted file instead of leaving it queued for upload. The file input is reset after each selection so the same file can be selected again after correction.
+- Added a mocked Chromium regression to the existing mobile test: select a valid image, replace it with an invalid text file, save the profile, and assert that no stale storage upload occurs and the existing built-in avatar is retained.
+- Changed files: `components/avatar-picker.tsx`, `scripts/mobile-layout-test.mjs`.
+- Commits: `22877013a559a46eafd95a470aef58b741bb34a1` (fix), `474d1f0d158b8c3671c787a6b8348262633099fe` (regression).
+- Verification: preceding V2 runs #536 and #537 passed the mobile layout matrix, shared-chat avatar assertions, audio regression, dependency audit, lint, typecheck and production build. The new avatar-picker regression is pending CI on this change; no pass is claimed yet.
+- The test uses mocked auth/RPC/storage endpoints; it does not prove Supabase bucket policy enforcement or a real image upload. No database, schema, RPC, production, or main-branch change was made.
+
+
+### WS-04 — avatar picker keyboard and screen-reader accessibility — 2026-12-02
+- Added a visible focus ring to built-in avatar choices and the upload tile so keyboard focus is not hidden by the visually-hidden file input.
+- Gave the upload input an explicit accessible name; rejected files now set `aria-invalid`, associate the inline explanation through `aria-describedby`, and announce the error through an alert region. The selected-file confirmation is exposed as a status message.
+- Selecting a built-in avatar clears an earlier upload error as a valid recovery path.
+- Extended the isolated Chromium profile regression to assert upload-control naming, visible focus-within styling, invalid/error association, recovery, and that an invalid replacement cannot upload a stale accepted file.
+- Changed files: `components/avatar-picker.tsx`, `scripts/mobile-layout-test.mjs`.
+- Commits: `e1561aae8769b45c8b041f5d847c2664eee0ead7` (implementation), `14aa6890f6956bb055127f8ca2e7e947f5e737cb` (regression).
+- Verification at this checkpoint: V2 CI runs #541 and #542 are in progress. Dependency audit, lint and typecheck have passed on both; production build is still running and Chromium/mobile regression has not yet run. The preceding baseline run #540 passed all CI steps, but does not verify these new accessibility changes.
+- No database/RPC/migration, player data, main branch, production database, or production deployment was changed.
+
+
+### WS-04 — accessibility regression timing correction — 2026-12-02
+- V2 CI #541 passed dependency audit, lint, typecheck and production build for the avatar-picker implementation.
+- V2 CI #542 passed those checks, the 28/28 mobile layout matrix and the shared-audio regression. Its new avatar assertion exposed a test synchronization issue: it checked for alert removal immediately after a React state update, before the DOM commit. The UI's recovery handler was present; the assertion observed the prior render.
+- Updated the browser test to wait for the accessible upload alert to detach before asserting the recovered state. Commit: `fd48ba56ef176a54d3418c19db193aaf0dd9db56`.
+- A fresh CI run for the corrected test is required; no pass is claimed for the new accessibility regression until that run completes.
+- The initial failed assertion is retained as test history, not hidden. No database, RPC, main-branch, or production change was made.
+
+
+### WS-04 — isolate upload-error selector and cover size-limit recovery — 2026-12-02
+- Inspected the latest V2 CI failures #544 and #545. Dependency audit, lint, typecheck, production build, all 28 mobile layout scenarios and the shared-audio regression passed; the avatar profile regression failed at the recovery wait.
+- The failure was in the test selector: `getByRole("alert")` also matched Next.js's persistent, empty route-announcer element (`#__next-route-announcer__`), so waiting for every alert to detach could never succeed even after the avatar error was cleared. The prior diagnosis of a React timing race was incomplete.
+- Scoped the recovery assertion to the avatar picker's stable error element, `#avatar-upload-error`, rather than the page-wide alert role. Added an oversized PNG (>2 MB) case to verify the size-limit error, invalid state, and stale-file clearing as well as the unsupported-MIME case.
+- Changed file: `scripts/mobile-layout-test.mjs`. Commit: `2e2b0516eb1b6b487dc9160f2fa4d6fec350a9be`.
+- A fresh V2 CI run is required; no pass is claimed for the corrected regression yet. The test still uses mocked auth/RPC/storage and does not prove real Supabase upload or bucket-policy enforcement.
+- No application runtime code, database/RPC/migration, main branch, production database, or production deployment was changed.
+
+
+### WS-03 — shared celebration reduced-motion and input-safety QA — 2026-12-02
+- Added a mocked Chromium finish-state scenario to the existing 2-player KARDEN room test. It switches the room fixture to finished, emulates the operating-system reduced-motion preference, and verifies the shared celebration announces through one polite status region.
+- The regression checks that the overlay uses `pointer-events: none`, the overlay/card/confetti animations are disabled under reduced motion, the celebration adds no horizontal overflow, and the underlying Rematch control remains hit-testable (Playwright trial click only; no rematch RPC is sent).
+- Changed file: `scripts/mobile-layout-test.mjs`. Commit: `6b9efd7e4913214b55acb38c37212437778d3a27`.
+- This covers the shared celebration on the KARDEN room finish state only. The component is also integrated into other games, but their individual finish states and physical iOS behavior are not yet independently tested.
+- CI for the preceding avatar selector/size-limit correction (#546) was still running when this scenario was added; this new commit requires its own fresh CI result. No pass is claimed yet.
+- No runtime game logic, database/RPC/migration, main branch, production database, or production deployment was changed.
+
+
+### CI verification update — avatar recovery and celebration QA — 2026-12-02
+- V2 CI #546 passed on commit `2e2b0516eb1b6b487dc9160f2fa4d6fec350a9be`: dependency audit, lint, typecheck, production build, 28/28 mobile layout cases, shared-audio regression, and the avatar regression covering both unsupported MIME and stale-file prevention.
+- V2 CI #547 also passed on the progress-log commit `21b3ef075af7679e2ea806f93eea87576c0095f4`, including the same mobile browser suite.
+- V2 CI #548 is the first run containing the new celebration reduced-motion/non-blocking scenario. At this log update it has passed audit, lint, typecheck and production build; Chromium installation is in progress and the browser result is pending.
+- The earlier #544/#545 failures are now explained by the page-wide alert selector matching Next.js's persistent route announcer. The scoped selector correction is verified by #546/#547; the new celebration QA remains a separate pending check.
+
+
+### WS-03 — celebration regression verification — 2026-12-02
+- V2 CI #549 passed on commit `7190c313defb2bfc36aacfafd3d8d1b2d170c158`: dependency audit, lint, typecheck, production build, all 28 mobile layout cases, shared audio regression, avatar upload validation, and the new shared-celebration regression.
+- The celebration assertion passed: one polite status region, non-blocking pointer behavior, reduced-motion suppression for overlay/card/confetti, no horizontal overflow, and a Playwright trial-click confirmed the underlying Rematch control remains hit-testable without sending a rematch RPC.
+- The same run confirmed the avatar picker regression for unsupported MIME and oversized image rejection, including clearing the stale accepted selection.
+- This browser evidence is for mocked Chromium on the KARDEN room finish state. It is not a physical iPhone Safari/PWA test or a separate end-state test for all other games.
+- No runtime game logic, database/RPC/migration, main branch, production database, or production deployment was changed.
+
+
+### WS-03 — per-game finish-state celebration regression coverage — 2026-12-02
+- Confirmed V2 CI run #551 passed on commit `d387777a834170e33ae04e584a23fdb56a4f64e4` (dependency audit, lint, typecheck, production build, Chromium mobile layout matrix and existing audio/avatar/KARDEN-room celebration regressions).
+- Added mocked Chromium finish-state scenarios for Blackjack and Teen Patti. Each creates a test-only room through intercepted RPC responses, supplies a settled snapshot, and checks the shared celebration's polite status announcement, reduced-motion suppression, non-blocking overlay, and no horizontal overflow. The scenarios trial-click an underlying table/navigation control without invoking a game action.
+- Added a corresponding UNO match-finished scenario that verifies the champion title, match-level subtitle, polite status, reduced-motion suppression, no horizontal overflow, and Rematch hit-testing (trial click only; no rematch RPC is sent).
+- Changed file: `scripts/mobile-layout-test.mjs`.
+- Commits: `0f9b1b6a95655cff0fe614ac650592de2c4062c2` (Blackjack and Teen Patti scenarios); `2237f2c96f6d61cbee2af61a6159c51ec35fde20` (UNO scenario).
+- CI runs #552 and #553 are in progress at this log update. Dependency audit, lint, typecheck, production build and Chromium installation have passed on #552; its browser regression is still running. #553 is still in its dependency-install stage. No pass is claimed yet for the new game-specific scenarios.
+- All new scenarios use mocked Supabase RPC/auth responses and test only the browser presentation of supplied settled snapshots. They do not test real game settlement, multiplayer synchronization, live wallet writes, production Supabase, physical iPhone Safari/PWA behavior, or game rematch execution.
+- No gameplay runtime code, schema, RPC, migration, production database, production deployment, or main branch was changed. All work remains on V2.
+
+
+### WS-03 — game-specific celebration fixture diagnosis — 2026-12-02
+- CI #552 failed only in the new Blackjack browser scenario: all dependency audit, lint, typecheck, production build, 28/28 mobile layouts, shared audio, avatar validation, KARDEN-room celebration, and Teen Patti celebration assertions passed. The Blackjack test timed out waiting for `.karden-celebration` after its mocked table-create action.
+- CI #553 passed audit, lint, typecheck, production build and Chromium installation; the 28/28 layout, audio and avatar checks passed, but the Blackjack, Teen Patti and UNO finish-state scenarios each timed out waiting for their celebration. The inconsistency with #552's Teen Patti pass means the new fixture harness needs diagnosis before these tests can be considered reliable.
+- Added temporary test diagnostics in commit `3e794ddd323c72a502bc773d841bc248c103f1f3`: Blackjack RPC request capture, page-error capture, UI error/body text on failure, and a screenshot filename matching the CI artifact glob. This is test-only instrumentation, not an application fix.
+- CI #555 is the first run containing those diagnostics. Audit, lint, typecheck and production build passed; Chromium installation was still running when this entry was written, so no browser result is claimed.
+- The per-game finish-state assertions remain unverified. Exact next step: inspect #555's diagnostic output, correct the mocked create/snapshot sequence (and add equivalent RPC/page diagnostics to Teen Patti/UNO if needed), then rerun the mobile browser suite before declaring coverage complete.
+- No gameplay runtime code, schema, RPC, migration, production database, production deployment, or main branch was changed. All work remains on V2.
+
+
+### WS-03 — deterministic client-ready gates for per-game celebration browser scenarios — 2026-12-02
+- Inspected the full CI job logs for runs #555 and #556. The common 28/28 mobile matrix, shared audio, avatar upload validation, and KARDEN room celebration assertions passed. The added game-specific tests failed before the expected create-room RPCs had been observed: Blackjack's captured calls contained profile/wallet/invite polling but no `blackjack_create_table`; Teen Patti passed once and timed out in the earlier attempt; UNO timed out in both attempts. No browser page errors or game UI errors were captured for Blackjack.
+- The test navigated with `waitUntil: "domcontentloaded"` and immediately clicked server-rendered controls. That did not guarantee the client profile effect had completed or React click handlers were hydrated. The missing create RPC is consistent with a lost pre-hydration click; it is not evidence that live game settlement is broken.
+- Updated each scenario to wait for the loaded profile name in its game lobby before interacting, then explicitly await successful create-room and settled-snapshot RPC responses before asserting the celebration. Added RPC-call, page-error, UI-error and body-text diagnostics to Teen Patti and UNO as well as the existing Blackjack diagnostics.
+- Changed file: `scripts/mobile-layout-test.mjs`. This is a browser-test harness correction; no game runtime, schema, RPC definition, migration, or player data was changed.
+- Runs #555 and #556 are confirmed failures, not pending. A new V2 CI run is required for this correction; no pass is claimed yet. The tests continue to use mocked Supabase auth/RPC responses and do not exercise real multiplayer settlement, live wallet writes, production Supabase, rematch execution, or physical iPhone Safari/PWA behavior.
+- Main, production deployment, and production database remain untouched. All work remains on V2.
+
+
+### CI follow-up — bound per-game client hydration waits — 2026-12-02
+- V2 CI #557 was still running after the first deterministic-readiness update. To prevent a missing profile signal from leaving the browser job waiting indefinitely, tightened the new test gates: each game now waits for its own `karden_my_profile` response, asserts HTTP success, and applies an explicit 10-second timeout to the profile-driven DOM readiness check before clicking.
+- This is a test-harness reliability safeguard only. It does not change game behavior or claim the earlier timeout root cause is conclusively fixed.
+- V2 CI #557 continues to verify the preceding change; this bounded version is committed separately and will receive its own workflow run. No pass is claimed until the browser step completes.
+- Main, production deployment, and production database remain untouched; all commits remain on V2.
+
+
+### WS-02 — room-specific share links across multiplayer games — 2026-12-02
+- Added a shared `shareGameInvite` helper that builds a game-specific `?room=CODE` URL, invokes the native Web Share sheet when available, and copies the full invite link as the fallback. Share cancellation is treated as a user dismissal rather than an application error.
+- Added invite sharing to Blackjack's in-table controls, UNO's in-game header, and the existing waiting-room invite actions in Tic Tac Toe and Rock Paper Scissors. Existing room-code copy controls remain available.
+- Added deep-link room-code prefill to the Blackjack, UNO, Tic Tac Toe, and Rock Paper Scissors lobbies. UNO switches to Join mode when a room query parameter is present; the other games prefill their existing join-code field. Teen Patti already supported `?room=CODE` and its own native-share/copy fallback.
+- Added mocked Chromium checks for all four new invite entry points: the incoming room code must populate the correct field and leave the Join action enabled. No join RPC is sent by these tests.
+- Changed files: `lib/game-invites.ts`, `app/games/blackjack/page.tsx`, `app/games/uno/page.tsx`, `app/games/tic-tac-toe/page.tsx`, `app/games/rock-paper-scissors/page.tsx`, `scripts/mobile-layout-test.mjs`.
+- CI verification is pending on this commit. The Web Share sheet itself is not exercised by the mocked browser suite; the clipboard fallback and live OS share UI require device testing. No RPC, schema, migration, or database changes were made.
+- Main, production deployment, and production database remain untouched. All work remains on V2.
+
+
+### CI verification update — per-game celebrations and multiplayer invites — 2026-12-02
+- V2 CI #557 passed on `bfbdfaffebd5b59efe2fefa86a69d894b1d276f5`: dependency audit, lint, typecheck, production build, 28/28 mobile layout cases, shared audio, avatar validation, KARDEN room celebration, and the new Blackjack, Teen Patti, and UNO finish-state celebration assertions (1 each).
+- V2 CI #558 passed on `adb5078c38a3af13fa10719514f26612f3e18ad9`, confirming the same browser suite with explicit 10-second bounds on the client-readiness waits.
+- V2 CI #559 passed on `45f82656c8013012f5690fff11e2574279692525`: dependency audit, lint, typecheck, production build, Chromium mobile suite, 28/28 layout cases, shared audio (1), avatar validation (1), KARDEN/Blackjack/Teen Patti/UNO celebration assertions (1 each), and four room-invite deep-link prefill cases (Blackjack, UNO, Tic Tac Toe, Rock Paper Scissors).
+- The invite tests verify that the `?room=INV123` link prepopulates the corresponding join field and leaves the Join control enabled. They do not send a join RPC or exercise the native OS share sheet/clipboard fallback; those still need device/manual testing.
+- Earlier #555/#556 failures remain documented as history. The missing-create-RPC symptom was resolved in the browser harness by waiting for the profile-driven client render and create/snapshot responses before asserting finish UI.
+- Main remains at `f057cd34035d97bfc5e8970a5e4e9a5f8b1ced23`; no merge, production deployment, or production database change was made. All implementation commits remain on V2.
+
+
+### WS-06 — shared win sound on game celebrations — 2026-12-02
+- Connected the shared `Celebration` component to the existing preference-aware Web Audio engine. A newly opened victory banner plays the locally generated success chime; a draw banner uses the softer tap tone. The sound is emitted only on the closed-to-open transition, not on every React render, and remains silent when effects are disabled in audio preferences.
+- Added a mocked Chromium AudioContext regression that records oscillator frequencies and verifies the victory banner emits the success sweep (660 Hz rising to 990 Hz). The test does not claim audible output from physical speakers or iOS Safari.
+- Changed files: `components/celebration.tsx`, `scripts/mobile-layout-test.mjs`.
+- CI verification is pending. No game rules, RPC, schema, migration, or database state was changed.
+- Main, production deployment, and production database remain untouched. All work remains on V2.
+
+
+### CI verification update — shared celebration success sound — 2026-12-02
+- V2 CI #560 passed on `55e1bf93baf17a09b29103a7a19b4c5f035e1012`, confirming the preceding invite-link documentation and green verification record.
+- V2 CI #561 passed on `c73074e345d6acd86ff4f94d6f7f645e942e37ba`: dependency audit, lint, typecheck, production build, and Chromium browser tests all passed.
+- The browser test observed the celebration sound engine emit the 660 Hz start and 990 Hz end frequencies for the victory success chime. It also reconfirmed 28/28 layout scenarios, audio preferences, avatar validation, KARDEN/Blackjack/Teen Patti/UNO celebration behavior, and all four invite-prefill cases.
+- The sound assertion uses a mocked AudioContext. It verifies the application schedules the success tone, not that it is audible on a physical speaker or on iOS Safari. The existing audio preference gate remains the control for disabling effects.
+- Main remains at `f057cd34035d97bfc5e8970a5e4e9a5f8b1ced23`; no merge, production deployment, or production database change was made. All work remains on V2.
+
+
+### WS-05 — touch-first animated lobby tile sheen — 2026-12-02
+- Added a slow, staggered glint pass to the three main-game and five mini-game image tiles on touch-first devices. This adds motion to the existing static artwork without changing image assets, tile geometry, or tap targets.
+- Hover-capable devices retain the existing hover lift/glint interaction. Users who prefer reduced motion receive no tile sheen animation.
+- Added a mocked Chromium regression that checks all eight tiles are present, the touch-first sheen is active with no motion preference, and the animation becomes `none` when reduced motion is enabled.
+- Changed files: `app/globals.css`, `scripts/mobile-layout-test.mjs`.
+- CI verification is pending. The test verifies CSS motion state, not perceived smoothness or performance on a physical iPhone.
+- Main, production deployment, and production database remain untouched. All work remains on V2.
+
+
+### WS-02 — deterministic room-invite sharing behavior coverage — 2026-12-02
+- Extended the mocked Chromium suite to exercise the actual Rock Paper Scissors waiting-room invite action in four browser capability states: native Web Share, clipboard-only fallback, user cancellation (AbortError), and neither API available.
+- The assertions verify the native share title/text and game-specific ?room=RPSTST URL, the exact copied URL, cancellation without a visible error (and with the invite action still retryable), and the user-facing fallback error when sharing is unavailable.
+- Each scenario creates a test-only RPS room and supplies a mocked waiting snapshot. No real invite is sent, no room is created in Supabase, and no operating-system share sheet or physical clipboard is exercised.
+- Changed file: scripts/mobile-layout-test.mjs. Commit: 8c8bd40cb9f1801f392475296630c82bca7a9d17.
+- V2 CI #564 is running. Dependency audit, lint and typecheck have passed; production build and the Chromium suite (including the four new invite-sharing scenarios) are pending. No pass is claimed yet.
+- The latest prior baseline, V2 CI #563 on 0bde77cf289cd7d2accb1fb6c87c816d237a5f01, passed audit, lint, typecheck, production build and the complete browser suite: 28/28 layout cases; audio, avatar, KARDEN/Blackjack/Teen Patti/UNO celebration, celebration sound, four invite-prefill, and touch-first tile-motion regressions.
+- No runtime application code, game rules, database schema, RPC, migration, production data, production deployment, or main branch was changed. All work remains on V2.
+
+### WS-02 — cross-game room-share consistency and regression coverage — 2026-12-02
+- Confirmed V2 CI #564 (`8c8bd40c`) and #565 (`b500dca8`) both passed. The #564 browser log explicitly records 28/28 mobile layout cases, shared audio, avatar validation, KARDEN/Blackjack/Teen Patti/UNO celebration checks, four invite-prefill checks, four RPS sharing modes, and lobby motion/reduced-motion coverage.
+- Standardized Teen Patti's room-share action on `shareGameInvite`, matching the other game lobbies. It now uses the same normalized room URL, native Web Share/clipboard fallback behavior, cancellation handling, and visible `INVITE SENT` / `LINK COPIED` feedback.
+- Expanded mocked Chromium coverage to exercise native Web Share from Blackjack, Teen Patti, UNO, and Tic Tac Toe after creating a test room and loading its authoritative mocked snapshot. Added a Teen Patti clipboard-only fallback case and assertions for game-specific route, room code, title/message, and visible status. The existing RPS suite still covers native share, clipboard fallback, cancellation, and unavailable APIs.
+- Changed files: `app/games/teen-patti/page.tsx`, `scripts/mobile-layout-test.mjs`.
+- Commits: `7b78183e6fd2527a7672f0afbeb568f31540ea76` (Teen Patti share behavior); `2acb008f46e34ef02bbd63097648b0006915d0fa` (cross-game browser regressions).
+- CI #566 passed on `7b78183e6fd2527a7672f0afbeb568f31540ea76`: dependency audit, lint, typecheck, production build, Chromium installation, and the existing full browser suite all passed. Its browser log reconfirmed 28/28 layout cases plus the previously established audio, avatar, celebration, invite-prefill, RPS share, and lobby-motion checks. This run predates the newly expanded cross-game share cases.
+- CI #567 (expanded invite browser tests) and #568 (progress-log commit) are still in progress; their final Chromium results are pending. No pass is claimed for the newly added Blackjack, Teen Patti, UNO, Tic Tac Toe, or Teen Patti clipboard cases yet.
+- These are mocked browser tests. They do not open the operating-system share sheet, use a physical clipboard, create live Supabase rooms, or verify real-device Safari/PWA behavior.
+- No game rules, database schema, RPC, migration, production data, production deployment, or `main` ref was changed. All work remains on V2.
+
+
+### WS-02 — repair UNO invite fixture and cover original KARDEN room sharing — 2026-12-02
+- Investigated the failed V2 CI runs #567, #568, and #569. In each run, audit, lint, typecheck, production build, Chromium installation, the 28-case mobile layout matrix, audio/avatar/celebration checks, invite-prefill checks, and the other invite-sharing scenarios passed. The only browser failure was the UNO invite-share case: it reused the finished-match snapshot from the separate celebration test, so the full-screen `.uno-result-overlay` intercepted the click. The browser reported no page errors. This was a test-fixture state mismatch, not evidence of a broken share handler.
+- Added a dedicated UNO waiting-room snapshot for invite sharing and an assertion that the result overlay is absent before clicking the invite control. The finished UNO snapshot remains reserved for the celebration regression.
+- Added original KARDEN room invite coverage for both native Web Share and clipboard fallback. Assertions verify the path-based `/room/TEST42` URL, share title/message, copied URL, and visible copied feedback.
+- Changed file: `scripts/mobile-layout-test.mjs`. Commit: `1c2b4360a70c84c32e58e9f81785412aeda32a48`.
+- CI for this correction is triggered by the V2 push; its browser result is pending and is not yet claimed as passed.
+- Prior verified baseline: CI #566 passed before the expanded cross-game share tests. Runs #567–#569 all failed only at the same UNO overlay interception described above.
+- These checks mock Supabase, Web Share, and clipboard. They do not create live rooms, open a physical OS share sheet, verify a real clipboard, or test iPhone Safari/PWA behavior.
+- No runtime application code, game rules, RPC, schema, migration, production data, deployment, or `main` ref was changed. All work remains on V2.
+
+### WS-02 — mocked invite join acceptance and safe rejection coverage — 2026-12-02
+- Confirmed V2 CI #570 passed on `1c2b4360a70c84c32e58e9f81785412aeda32a48` and #571 passed on `2035a117e6ed344d5e1d6059fe29c1e52a3ec060`. Both completed dependency audit, lint, typecheck, production build, Chromium installation and the full browser suite, including the repaired UNO invite fixture and original KARDEN room native-share/clipboard checks.
+- Extended the mocked Chromium suite to exercise the actual invite-link join action in Blackjack, Teen Patti, UNO, Tic Tac Toe and Rock Paper Scissors. For each game, a valid room code is prefilled, the user presses Join, the game-specific join RPC must receive the exact code, and the returned room snapshot must open the game surface.
+- Added a paired negative case for each game: a backend 400 response representing an unavailable/full/closed room must produce visible error feedback, keep the player in the lobby, and must not request a room snapshot.
+- Changed file: `scripts/mobile-layout-test.mjs`. This adds ten mocked browser scenarios (five accepted joins and five rejected joins). No application runtime code, RPC, schema, migration or production data was changed.
+- The tests mock Supabase auth, profile, join RPCs and room snapshots. They verify client behavior when the backend accepts or rejects a join; they do not prove that the live database correctly enforces room capacity, closure, membership, expiry, or authorization. Those require backend contract/security tests and real multiplayer QA.
+- CI for this new test slice is pending; no pass is claimed until its browser job completes. All work remains on V2. Main, production deployment and production database remain untouched.
+
+### WS-02 — invite join regression harness hardening — 2026-12-02
+- Follow-up inspection of the new invite-join test implementation caught two harness issues before relying on its CI result: the prefill readiness callback needed to destructure the expected code, and successful joins needed to await the game snapshot response explicitly rather than infer readiness from the lobby transition alone.
+- Corrected the readiness callback and made each success case await a successful game-specific snapshot response before asserting the lobby has transitioned. This is test-only hardening; no runtime application code changed.
+- Commits: `f43944c392ff1d73b02452b0a9cc0d8ff41acadb` (initial ten scenarios); `23cdb80b597da65d2d1b2646fdd16311a530fa35` (readiness/snapshot wait correction).
+- CI is triggered by the latest V2 commit; no browser pass is claimed until the latest run completes.
+
+
+### WS-02 — Teen Patti invite-code normalization — 2026-12-02
+- Aligned Teen Patti deep-link and manual room-code input handling with the other multiplayer games: uppercase, remove non-alphanumeric characters, and cap the value at six characters. This prevents malformed or overlong `?room=` values from being passed to the join RPC.
+- Added a mocked Chromium regression for `?room=t-p!123456789`, expecting the normalized `TP1234` value and an enabled Join action. This validates client-side normalization only; backend room validity and authorization remain server responsibilities.
+- CI is triggered by the V2 commits; no browser pass is claimed until the new test completes. No RPC, schema, migration, production data, production deployment, or main branch was changed.
+
+
+### Main-branch reconciliation before V2 integration — 2026-12-02
+- Reconciled the four commits that were present on `main` after the shared merge base. The two ambient-audio implementation commits are already represented in the V2 audio engine and settings UI; retained the more complete V2 implementations.
+- Carried forward the main-only integration/progress note in this workstream log.
+- Prepared a two-parent merge commit with V2 as first parent and the current main head as second parent, preserving both branch histories. No production database changes or deployments are part of this source merge.

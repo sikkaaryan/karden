@@ -728,7 +728,7 @@ export default function Room() {
                     Close
                   </button>
                 </div>
-                <SharedChat messages={(room.messages ?? []).map((m) => ({id:m.id,userId:m.playerId,name:m.name,body:m.body,createdAt:m.createdAt,kind:m.kind}))} currentUserId={room.me.id} currentUserName={room.players.find(player => player.id === room.me.id)?.name || "You"} draft={chatText} onDraftChange={setChatText} onSend={message => sendChat(message,"text")} onReaction={reaction => sendChat(reaction,"reaction")} busy={busy} maxLength={240} emptyMessage="No messages yet. Break the ice."/>
+                <SharedChat messages={(room.messages ?? []).map((m) => ({id:m.id,userId:m.playerId,name:m.name,body:m.body,createdAt:m.createdAt,kind:m.kind,avatar:room.players.find(player => player.id === m.playerId)?.avatar}))} currentUserId={room.me.id} currentUserName={room.players.find(player => player.id === room.me.id)?.name || "You"} currentUserAvatar={room.players.find(player => player.id === room.me.id)?.avatar} draft={chatText} onDraftChange={setChatText} onSend={message => sendChat(message,"text")} onReaction={reaction => sendChat(reaction,"reaction")} busy={busy} maxLength={240} emptyMessage="No messages yet. Break the ice."/>
                 
               </section>
             )}
