@@ -1504,6 +1504,8 @@ try {
         if (typeof delay === "number" && delay >= 1000) return 0;
         return originalSetInterval(handler, delay, ...args);
       };
+      // Keep focus/pageshow resume events from racing the explicit online transition below.
+      Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
     });
     const requested = [];
     const code = shouldSucceed ? testCase.code : "BAD999";
@@ -1574,10 +1576,17 @@ try {
         assert.equal(joinCall?.payload.p_code, testCase.code, testCase.name + " must send the invite's exact room code");
         assert.equal((await snapshotResponse).status(), 200, testCase.name + " joined-room snapshot should load");
         await page.locator(testCase.join).waitFor({ state: "hidden", timeout: 10000 });
-        assert.ok(requested.some(call => call.name === testCase.snapshotRpc), testCase.name + " must load the joined room snapshot");
+        assert.equal(
+          requested.filter(call => call.name === testCase.snapshotRpc).length,
+          1,
+          testCase.name + " should load exactly one initial snapshot after joining",
+        );
         const snapshotsBeforeResume = requested.filter(call => call.name === testCase.snapshotRpc).length;
         const resumedSnapshot = page.waitForResponse(response => response.url().includes("/rest/v1/rpc/" + testCase.snapshotRpc), { timeout: 5000 });
-        await page.evaluate(() => window.dispatchEvent(new Event("online")));
+        await page.evaluate(() => {
+          Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
+          window.dispatchEvent(new Event("online"));
+        });
         assert.equal((await resumedSnapshot).status(), 200, testCase.name + " should refresh its room snapshot after connectivity returns");
         assert.ok(requested.filter(call => call.name === testCase.snapshotRpc).length > snapshotsBeforeResume, testCase.name + " should issue a fresh snapshot request on resume");
         reconnectResumePassed++;

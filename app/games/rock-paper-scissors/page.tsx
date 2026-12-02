@@ -45,8 +45,8 @@ export default function RockPaperScissorsPage(){
  useEffect(()=>{const t=window.setInterval(()=>setNow(Date.now()),200);return()=>window.clearInterval(t)},[]);
  useEffect(()=>{if(!match?.code)return;const code=match.code;const poll=window.setInterval(()=>{void refresh(code).catch(e=>setError(e.message))},1100);return()=>window.clearInterval(poll)},[match?.code,refresh]);
  const run=async(fn:string,args:Record<string,unknown>)=>{setBusy(true);setError("");try{const {data,error}=await supabase().rpc(fn,args);if(error)throw error;playKardenSound(fn.includes("choice")||fn.includes("move")?"card":"tap");if(data?.code)await refresh(data.code);else if(match?.code)await refresh(match.code);return data}catch(e){setError(e instanceof Error?e.message:"Action could not be completed.");return null}finally{setBusy(false)}};
- const create=async()=>{const r=await run("karden_game5_create",{p_name:name.trim()});if(r?.code)await refresh(r.code)};
- const join=async()=>{const code=normalizeGameRoomCode(joinCode);if(!isValidGameRoomCode(code)){setError("Enter a valid 6-character room code.");return;}const r=await run("karden_game5_join",{p_code:code,p_name:name.trim()});if(r?.code)await refresh(r.code)};
+ const create=async()=>{await run("karden_game5_create",{p_name:name.trim()})};
+ const join=async()=>{const code=normalizeGameRoomCode(joinCode);if(!isValidGameRoomCode(code)){setError("Enter a valid 6-character room code.");return;}await run("karden_game5_join",{p_code:code,p_name:name.trim()})};
  const pick=(choice:Choice)=>{if(match&&!match.myChoice&&match.status==="playing")void run("karden_game5_pick",{p_code:match.code,p_choice:choice})};
  const rematch=()=>{if(match)void run("karden_game5_rematch",{p_code:match.code})};
  const copy=async()=>{if(!match)return;try{await navigator.clipboard.writeText(match.code);setCopied(true);window.setTimeout(()=>setCopied(false),1500)}catch{setError("Clipboard unavailable. Share the code manually.")}};
