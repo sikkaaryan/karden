@@ -536,3 +536,11 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Prior verified baseline: CI #566 passed before the expanded cross-game share tests. Runs #567–#569 all failed only at the same UNO overlay interception described above.
 - These checks mock Supabase, Web Share, and clipboard. They do not create live rooms, open a physical OS share sheet, verify a real clipboard, or test iPhone Safari/PWA behavior.
 - No runtime application code, game rules, RPC, schema, migration, production data, deployment, or `main` ref was changed. All work remains on V2.
+
+### WS-02 — mocked invite join acceptance and safe rejection coverage — 2026-12-02
+- Confirmed V2 CI #570 passed on `1c2b4360a70c84c32e58e9f81785412aeda32a48` and #571 passed on `2035a117e6ed344d5e1d6059fe29c1e52a3ec060`. Both completed dependency audit, lint, typecheck, production build, Chromium installation and the full browser suite, including the repaired UNO invite fixture and original KARDEN room native-share/clipboard checks.
+- Extended the mocked Chromium suite to exercise the actual invite-link join action in Blackjack, Teen Patti, UNO, Tic Tac Toe and Rock Paper Scissors. For each game, a valid room code is prefilled, the user presses Join, the game-specific join RPC must receive the exact code, and the returned room snapshot must open the game surface.
+- Added a paired negative case for each game: a backend 400 response representing an unavailable/full/closed room must produce visible error feedback, keep the player in the lobby, and must not request a room snapshot.
+- Changed file: `scripts/mobile-layout-test.mjs`. This adds ten mocked browser scenarios (five accepted joins and five rejected joins). No application runtime code, RPC, schema, migration or production data was changed.
+- The tests mock Supabase auth, profile, join RPCs and room snapshots. They verify client behavior when the backend accepts or rejects a join; they do not prove that the live database correctly enforces room capacity, closure, membership, expiry, or authorization. Those require backend contract/security tests and real multiplayer QA.
+- CI for this new test slice is pending; no pass is claimed until its browser job completes. All work remains on V2. Main, production deployment and production database remain untouched.
