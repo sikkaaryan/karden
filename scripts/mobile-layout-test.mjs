@@ -1196,6 +1196,162 @@ try {
     }
   }
 
+  // Verify invite sharing on every multiplayer game lobby, not only the RPS implementation.
+  const inviteTttSnapshot = {
+    id: "ttt-invite-test",
+    code: "TTTEST",
+    hostId: gameUserId,
+    player1Name: "Finish Tester",
+    player2Id: null,
+    player2Name: null,
+    board: Array(9).fill(null),
+    turnMark: "X",
+    status: "waiting",
+    winner: null,
+    rematchVotes: [],
+    myId: gameUserId,
+  };
+
+  async function runGameInviteShareScenario(testCase, mode = "native") {
+    const page = await createFinishTestPage();
+    const pageErrors = [];
+    const baseUrl = process.env.BASE_URL || "http://127.0.0.1:3000";
+    page.on("pageerror", error => pageErrors.push(error.message));
+    await page.addInitScript(({ mode }) => {
+      window.__kardenShareCalls = [];
+      window.__kardenClipboardWrites = [];
+      const share = mode === "native"
+        ? async data => { window.__kardenShareCalls.push(data); }
+        : undefined;
+      const clipboard = {
+        writeText: async value => { window.__kardenClipboardWrites.push(value); },
+      };
+      Object.defineProperty(navigator, "share", { configurable: true, value: share });
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: clipboard });
+    }, { mode });
+
+    await page.route(gameOrigin + "/**", async route => {
+      const url = route.request().url();
+      if (url.includes("/auth/v1/user")) {
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameUser) });
+      }
+      if (!url.includes("/rest/v1/rpc/")) return route.abort();
+      const name = url.split("/").pop();
+      if (name === "karden_my_profile") {
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameProfile) });
+      }
+      if (name === "blackjack_wallet") {
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ balance: 200000 }) });
+      }
+      if (name === testCase.createRpc) {
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ code: testCase.code, balance: 200000 }) });
+      }
+      if (name === testCase.snapshotRpc) {
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(testCase.snapshot) });
+      }
+      if (name === "teen_patti_chat_list" || name === "uno_chat_list") {
+        return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+      }
+      return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+    });
+
+    try {
+      const profileResponse = page.waitForResponse(response =>
+        response.url().includes("/rest/v1/rpc/karden_my_profile"),
+      { timeout: 10000 });
+      await page.goto(baseUrl + testCase.path, { waitUntil: "domcontentloaded" });
+      assert.equal((await profileResponse).status(), 200, testCase.name + " profile RPC must succeed");
+      await page.waitForFunction(({ selector, kind }) => {
+        const element = document.querySelector(selector);
+        if (!element) return false;
+        return kind === "value"
+          ? element.value === "Finish Tester"
+          : element.textContent?.trim() === "Finish Tester";
+      }, { selector: testCase.profileSelector, kind: testCase.profileKind }, { timeout: 10000 });
+
+      const createResponse = page.waitForResponse(response =>
+        response.url().includes("/rest/v1/rpc/" + testCase.createRpc),
+      { timeout: 10000 });
+      const snapshotResponse = page.waitForResponse(response =>
+        response.url().includes("/rest/v1/rpc/" + testCase.snapshotRpc),
+      { timeout: 10000 });
+      await page.locator(testCase.createSelector).click();
+      assert.equal((await createResponse).status(), 200, testCase.name + " room creation must succeed");
+      assert.equal((await snapshotResponse).status(), 200, testCase.name + " room snapshot must load");
+      const inviteButton = page.locator(testCase.shareSelector);
+      await inviteButton.waitFor({ state: "visible" });
+      await inviteButton.click();
+
+      const expectedUrl = new URL(testCase.path + "?room=" + testCase.code, baseUrl).toString();
+      if (mode === "native") {
+        await page.waitForFunction(() => window.__kardenShareCalls?.length === 1);
+        const payload = await page.evaluate(() => window.__kardenShareCalls[0]);
+        assert.equal(payload.title, testCase.title, testCase.name + " share title must identify the game");
+        assert.equal(payload.text, testCase.text, testCase.name + " share message must include the room code");
+        const sharedUrl = new URL(payload.url);
+        assert.equal(sharedUrl.pathname, testCase.path, testCase.name + " share URL must open the correct game");
+        assert.equal(sharedUrl.searchParams.get("room"), testCase.code, testCase.name + " share URL must carry the room code");
+      } else {
+        await page.waitForFunction(() => window.__kardenClipboardWrites?.length === 1);
+        assert.equal(await page.evaluate(() => window.__kardenClipboardWrites[0]), expectedUrl,
+          testCase.name + " clipboard fallback must copy its room-specific URL");
+      }
+
+      await page.waitForFunction(({ selector, expected }) => {
+        const element = document.querySelector(selector);
+        return !!element && ((element.innerText || "").includes(expected) || element.getAttribute("aria-label") === expected);
+      }, { selector: testCase.statusSelector, expected: mode === "native" ? testCase.nativeStatus : testCase.clipboardStatus }, { timeout: 5000 });
+      console.log("PASS " + testCase.name + " invite sharing · " + (mode === "native" ? "native Web Share" : "clipboard fallback") + " · game-specific room URL and visible status");
+      inviteSharePassed++;
+    } catch (error) {
+      failures++;
+      console.error("FAIL " + testCase.name + " invite sharing (" + mode + "): " + error.message + "; PAGE_ERRORS=" + JSON.stringify(pageErrors));
+      await page.screenshot({ path: "/tmp/karden-" + testCase.name.toLowerCase().replace(/[^a-z]+/g, "-") + "-share-" + mode + "-failure.png", fullPage: true }).catch(() => {});
+    } finally {
+      await page.close();
+    }
+  }
+
+  const crossGameInviteCases = [
+    {
+      name: "Blackjack", path: "/games/blackjack", code: "BJTEST",
+      createRpc: "blackjack_create_table", snapshotRpc: "blackjack_snapshot", snapshot: blackjackSnapshot,
+      profileSelector: ".bj-lobby-panel input.field", profileKind: "value",
+      createSelector: ".bj-gold-button", shareSelector: 'button[aria-label="Share table invite"]',
+      statusSelector: 'button[aria-label="Invite shared"]', nativeStatus: "Invite shared",
+      title: "Join my KARDEN Blackjack room", text: "Join my Blackjack room with code BJTEST.",
+    },
+    {
+      name: "Teen Patti", path: "/games/teen-patti", code: "TPTEST",
+      createRpc: "teen_patti_create", snapshotRpc: "teen_patti_snapshot", snapshot: teenPattiSnapshot,
+      profileSelector: ".tp-create-panel .tp-create-name", profileKind: "value",
+      createSelector: ".tp-create-submit", shareSelector: '[aria-label="Share Teen Patti invite"]',
+      statusSelector: '[aria-label="Share Teen Patti invite"]', nativeStatus: "INVITE SENT", clipboardStatus: "LINK COPIED",
+      title: "Join my KARDEN Teen Patti room", text: "Join my Teen Patti room with code TPTEST.",
+    },
+    {
+      name: "UNO", path: "/games/uno", code: "UNOTEST",
+      createRpc: "uno_create_room", snapshotRpc: "uno_snapshot", snapshot: unoSnapshot,
+      profileSelector: ".uno-profile-name strong", profileKind: "text",
+      createSelector: ".uno-entry .uno-primary", shareSelector: 'button[aria-label="Share UNO invite"]',
+      statusSelector: 'button[aria-label="Share UNO invite"]', nativeStatus: "SHARED",
+      title: "Join my KARDEN UNO room", text: "Join my UNO room with code UNOTEST.",
+    },
+    {
+      name: "Tic Tac Toe", path: "/games/tic-tac-toe", code: "TTTEST",
+      createRpc: "karden_game3_create", snapshotRpc: "karden_game3_snapshot", snapshot: inviteTttSnapshot,
+      profileSelector: "#ttt-name", profileKind: "value",
+      createSelector: ".ttt-primary", shareSelector: ".ttt-waiting button",
+      statusSelector: ".ttt-waiting button", nativeStatus: "INVITE SENT",
+      title: "Join my KARDEN Tic Tac Toe room", text: "Join my Tic Tac Toe room with code TTTEST.",
+    },
+  ];
+
+  for (const testCase of crossGameInviteCases) {
+    await runGameInviteShareScenario(testCase, "native");
+  }
+  await runGameInviteShareScenario(crossGameInviteCases.find(testCase => testCase.name === "Teen Patti"), "clipboard");
+
   // Touch-first lobby artwork gets a slow staggered sheen, but never animates for reduced-motion users.
   const lobbyMotionPage = await createFinishTestPage();
   try {
