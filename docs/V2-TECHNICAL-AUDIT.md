@@ -316,3 +316,19 @@ A live PostgreSQL catalog inspection checked public/private RPC names and the ch
 - **Missing game backends:** no chat/message RPC or chat-named table was found for Blackjack, Tic Tac Toe or Rock Paper Scissors in the inspected `public` and `karden_private` catalogs. The existing Blackjack update stream is not a chat contract and must not be repurposed without a reviewed backend design.
 
 **WS-01 implication:** the shared composer can safely reuse the existing game-specific membership-checked RPCs for KARDEN, UNO and Teen Patti. Blackjack, Tic Tac Toe and RPS need an approved backend message model and membership-scoped RPCs before chat can be integrated. Do not simulate cross-player chat in local browser state or weaken direct table access to bypass the migration gate.
+
+### Security/performance advisor refresh — 2026-12-02 01:31 UTC
+
+Read-only Supabase advisor snapshot for project osqnoflarmkgwbrxtvwi:
+- Security: 18 RLS-enabled tables without policies (INFO); 14 authenticated-callable SECURITY DEFINER UNO RPCs (WARN); one mutable-search-path finding for public.karden_wordle_probe; leaked-password protection remains disabled. The advisor also reports anonymous-role policy matches on cron, private deny-direct-access, realtime, storage and existing participant-read policies; these are not automatically proof of public data exposure and were not changed.
+- Performance: seven foreign keys without covering indexes and five indexes reported unused. No index DDL was applied because workload and query-plan evidence is still needed.
+- Health: no lints returned in this snapshot.
+
+### UNO authenticated RPC authorization source review
+- Retrieved the live definitions for all 14 public UNO RPCs flagged by the advisor. All are SECURITY DEFINER with an explicitly empty search_path and include an authenticated-user or room-membership check; turn/host/challenge-specific checks are present where applicable.
+- Confirmed the repaired uno_challenge function now rejects a missing room, missing member, missing state row and invalid challenge state using explicit NULL-safe comparisons. The earlier non-member regression probe is recorded above; legitimate challenge success/failure flows remain untested against a safe isolated game fixture.
+- uno_accept_draw4 also explicitly rejects me IS NULL, so the reviewed definition does not reproduce the non-member bypass. It does not explicitly reject a missing state row before evaluating state fields; a follow-up hardening should add a state-row guard and NULL-safe state comparisons, but this is not a basis for a production change while migration reconciliation is unresolved.
+- No database schema, function, ACL, RLS policy, migration history, wallet, room or player data was changed during this review.
+
+### Wordle probe advisor interpretation
+- The probe's EXECUTE grant remains restricted to postgres and service_role; anon/authenticated are not granted execution. The advisor's remaining mutable-search-path warning is therefore an unnecessary exposed-function configuration issue, not evidence that the browser can execute it. Correcting its function configuration requires a reviewed additive migration after the migration gate reopens.
