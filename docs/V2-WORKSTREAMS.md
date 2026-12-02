@@ -562,3 +562,10 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Reconciled the four commits that were present on `main` after the shared merge base. The two ambient-audio implementation commits are already represented in the V2 audio engine and settings UI; retained the more complete V2 implementations.
 - Carried forward the main-only integration/progress note in this workstream log.
 - Prepared a two-parent merge commit with V2 as first parent and the current main head as second parent, preserving both branch histories. No production database changes or deployments are part of this source merge.
+
+### WS-02 — invite join browser regression repair — 2026-12-02
+- Inspected failed CI #575 and #576 browser logs. The successful join path worked for Blackjack, Teen Patti, Tic Tac Toe and Rock Paper Scissors; the UNO success fixture used the seven-character code `UNOTEST`, while all multiplayer room codes are six characters, so the lobby correctly truncated it and the test waited for a value that could never appear.
+- Replaced the UNO fixture code with the six-character `UNO123` across its share and join scenarios. Negative join scenarios now assert that each game's error banner becomes visible and contains non-empty feedback rather than requiring Supabase JS to expose an identical raw backend message across all RPC wrappers.
+- Fixed the final summary counter scope: `inviteJoinPassed` is now declared alongside the top-level counters, so it remains accessible after the test suite's `finally` block. The earlier `codeForPage` callback argument and snapshot-response wait are retained.
+- These are test-harness corrections only. They do not validate live backend room capacity, closed-room rules or auth enforcement. Latest browser rerun is pending; no pass is claimed yet.
+- All changes are V2-only. Main and production remain untouched.
