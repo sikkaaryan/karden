@@ -96,6 +96,15 @@ try {
           const attempts = (chatAttempts.get(body) ?? 0) + 1;
           chatAttempts.set(body, attempts);
           // Simulate a lost acknowledgement after commit, then a normal retry failure.
+          if (body === "in-flight-echo") {
+            // Keep the RPC pending while the room snapshot independently confirms delivery.
+            await new Promise(resolve => setTimeout(resolve, 700));
+            return route.fulfill({
+              status: 500,
+              contentType: "application/json",
+              body: JSON.stringify({ message: "Late simulated transport timeout" }),
+            });
+          }
           if (body === "gg" || (body === "retry-me" && attempts === 1) || (body === "🔥" && attempts === 1)) {
             return route.fulfill({
               status: 500,
@@ -198,6 +207,27 @@ try {
           await page.locator('[aria-label="Message failed to send"]').waitFor({ state: "detached" });
           assert.equal(await page.locator('.karden-room [role="alert"]').count(), 0, "late delivery must clear the stale send error");
           assert.equal(await page.getByText("gg", { exact: true }).count(), 2, "the late server echo should replace the pending row");
+
+          // A snapshot can confirm delivery before the original RPC rejects.
+          await chatInput.fill("in-flight-echo");
+          await page.locator('button[aria-label="Send chat message"]').click();
+          await page.locator('[aria-label="Message sending"]').waitFor({ state: "visible" });
+          room.messages.push({
+            id: "in-flight-echo-id",
+            playerId: me,
+            name: "You",
+            body: "in-flight-echo",
+            createdAt: new Date().toISOString(),
+            kind: "text",
+          });
+          await page.locator('button[aria-label="Draw a card from the deck"]').click();
+          await page.waitForTimeout(900);
+          assert.equal(await page.locator('.karden-room [role="alert"]').count(), 0,
+            "a late RPC rejection must not restore an error after delivery was confirmed");
+          assert.equal(await page.locator('[aria-label="Message failed to send"]').count(), 0,
+            "a confirmed in-flight delivery must not return to the failed state");
+          assert.equal(await page.getByText("in-flight-echo", { exact: true }).count(), 1,
+            "the authoritative room echo should appear once");
 
           // A genuine failure remains retryable; retrying the same draft can then succeed.
           await chatInput.fill("retry-me");
