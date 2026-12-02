@@ -71,7 +71,7 @@ export default function RockPaperScissorsPage(){
     <button className="rps-primary" disabled={busy||!name.trim()||name.trim()==="Player"} onClick={()=>void create()}>{busy?"CREATING…":"CREATE A MATCH"} <span>↗</span></button>
     <div className="rps-or"><i/> OR JOIN A FRIEND <i/></div><div className="rps-join"><input aria-label="Room code" value={joinCode} onChange={e=>setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6))} maxLength={6} placeholder="6-CHAR CODE"/><button disabled={busy||joinCode.length!==6||!name.trim()} onClick={()=>void join()}>JOIN</button></div>
     <p className="rps-hint"><ShieldCheck size={13}/> Private room · Exactly two players · No leaderboard</p>
-   </div><div className="mt-4 rounded-2xl border border-[#c9a96e]/30 bg-black/20 p-3"><div className="mb-3"><b className="text-[10px] tracking-[.16em] text-[#e3c98e]">MATCH CHAT</b><p className="mt-1 text-[10px] text-[#9b907c]">Private to both players in this match</p></div><SharedChat messages={chatMessages} currentUserId={uid} currentUserName={name} draft={chatDraft} onDraftChange={setChatDraft} onSend={message=>sendChat(message,"text")} onReaction={reaction=>sendChat(reaction,"reaction")} placeholder="Message your opponent…" /><p className="mt-2 text-[10px] text-rose-300" aria-live="polite">{chatError}</p></div>
+   </div>
     {error&&<p className="rps-error" role="alert">{error}</p>}
   </section>:<section className="rps-game">
    <div className="rps-game-heading"><div><p className="rps-eyebrow">PRIVATE MATCH</p><h1>Rock Paper Scissors</h1></div><button className="rps-code" onClick={()=>void copy()}><small>ROOM CODE</small><b>{match.code}</b><span><Copy size={11}/>{copied?" COPIED":" COPY"}</span></button></div>
@@ -95,6 +95,7 @@ export default function RockPaperScissorsPage(){
      <p className="rps-secret">Your choice stays hidden until both players lock in.</p>
     </>}
    </div>}
+   <div className="mt-4 rounded-2xl border border-[#c9a96e]/30 bg-black/20 p-3"><div className="mb-3"><b className="text-[10px] tracking-[.16em] text-[#e3c98e]">MATCH CHAT</b><p className="mt-1 text-[10px] text-[#9b907c]">Private to both players in this match</p></div><SharedChat messages={chatMessages} currentUserId={uid} currentUserName={name} draft={chatDraft} onDraftChange={setChatDraft} onSend={message=>sendChat(message,"text")} onReaction={reaction=>sendChat(reaction,"reaction")} placeholder="Message your opponent…" /><p className="mt-2 text-[10px] text-rose-300" aria-live="polite">{chatError}</p></div>
    {error&&<p className="rps-error" role="alert">{error}</p>}
   </section>}
   <Celebration open={match?.status==="finished"} title={!match?.winnerId?"MATCH DRAW":match.winnerId===uid?"YOU WIN!":"MATCH COMPLETE"} subtitle={match?`${myScore} — ${theirScore} · Best of 5`:""} draw={!match?.winnerId}/>

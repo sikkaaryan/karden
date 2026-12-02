@@ -164,7 +164,7 @@ export default function TicTacToePage() {
               </div>
               <p className="ttt-hint">Create a match and share its code with one friend.</p>
             </div>
-            <div className="mt-4 rounded-2xl border border-[#c9a96e]/30 bg-black/20 p-3"><div className="mb-3"><b className="text-[10px] tracking-[.16em] text-[#e3c98e]">MATCH CHAT</b><p className="mt-1 text-[10px] text-[#9b907c]">Private to both players in this match</p></div><SharedChat messages={chatMessages} currentUserId={uid} currentUserName={name} draft={chatDraft} onDraftChange={setChatDraft} onSend={message=>sendChat(message,"text")} onReaction={reaction=>sendChat(reaction,"reaction")} placeholder="Message your opponent…" /><p className="mt-2 text-[10px] text-rose-300" aria-live="polite">{chatError}</p></div>
+            
             {error && <p className="ttt-error" role="alert">{error}</p>}
           </section>
         ) : (
@@ -203,6 +203,7 @@ export default function TicTacToePage() {
                 )}
               </>
             )}
+            <div className="mt-4 rounded-2xl border border-[#c9a96e]/30 bg-black/20 p-3"><div className="mb-3"><b className="text-[10px] tracking-[.16em] text-[#e3c98e]">MATCH CHAT</b><p className="mt-1 text-[10px] text-[#9b907c]">Private to both players in this match</p></div><SharedChat messages={chatMessages} currentUserId={uid} currentUserName={name} draft={chatDraft} onDraftChange={setChatDraft} onSend={message=>sendChat(message,"text")} onReaction={reaction=>sendChat(reaction,"reaction")} placeholder="Message your opponent…" /><p className="mt-2 text-[10px] text-rose-300" aria-live="polite">{chatError}</p></div>
             {error && <p className="ttt-error" role="alert">{error}</p>}
           </section>
         )}
