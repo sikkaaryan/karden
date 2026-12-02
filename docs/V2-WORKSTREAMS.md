@@ -514,3 +514,13 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - V2 CI #564 is running. Dependency audit, lint and typecheck have passed; production build and the Chromium suite (including the four new invite-sharing scenarios) are pending. No pass is claimed yet.
 - The latest prior baseline, V2 CI #563 on 0bde77cf289cd7d2accb1fb6c87c816d237a5f01, passed audit, lint, typecheck, production build and the complete browser suite: 28/28 layout cases; audio, avatar, KARDEN/Blackjack/Teen Patti/UNO celebration, celebration sound, four invite-prefill, and touch-first tile-motion regressions.
 - No runtime application code, game rules, database schema, RPC, migration, production data, production deployment, or main branch was changed. All work remains on V2.
+
+### WS-02 — cross-game room-share consistency and regression coverage — 2026-12-02
+- Confirmed V2 CI #564 (`8c8bd40c`) and #565 (`b500dca8`) both passed. The #564 browser log explicitly records 28/28 mobile layout cases, shared audio, avatar validation, KARDEN/Blackjack/Teen Patti/UNO celebration checks, four invite-prefill checks, four RPS sharing modes, and lobby motion/reduced-motion coverage.
+- Standardized Teen Patti's room-share action on `shareGameInvite`, matching the other game lobbies. It now uses the same normalized room URL, native Web Share/clipboard fallback behavior, cancellation handling, and visible `INVITE SENT` / `LINK COPIED` feedback.
+- Expanded mocked Chromium coverage to exercise native Web Share from Blackjack, Teen Patti, UNO, and Tic Tac Toe after creating a test room and loading its authoritative mocked snapshot. Added a Teen Patti clipboard-only fallback case and assertions for game-specific route, room code, title/message, and visible status. The existing RPS suite still covers native share, clipboard fallback, cancellation, and unavailable APIs.
+- Changed files: `app/games/teen-patti/page.tsx`, `scripts/mobile-layout-test.mjs`.
+- Commits: `7b78183e6fd2527a7672f0afbeb568f31540ea76` (Teen Patti share behavior); `2acb008f46e34ef02bbd63097648b0006915d0fa` (cross-game browser regressions).
+- CI #566 (Teen Patti runtime change) and #567 (expanded invite tests) are in progress. Dependency audit, lint, typecheck and build are passing so far where reached; final Chromium results are pending. No pass is claimed for the new cases yet.
+- These are mocked browser tests. They do not open the operating-system share sheet, use a physical clipboard, create live Supabase rooms, or verify real-device Safari/PWA behavior.
+- No game rules, database schema, RPC, migration, production data, production deployment, or `main` ref was changed. All work remains on V2.
