@@ -29,9 +29,10 @@ export default function TicTacToePage() {
   const [copied, setCopied] = useState(false);
   const [inviteStatus, setInviteStatus] = useState<"shared" | "copied" | null>(null);
   const channelRef = useRef<ReturnType<ReturnType<typeof supabase>["channel"]> | null>(null);
-  const [chatMessages,setChatMessages]=useState<SharedChatMessage[]>([]);
-  const [chatDraft,setChatDraft]=useState("");
-  const [chatError,setChatError]=useState("");
+  const [chatMessages,setChatMessages]=useState<SharedChatMessage[]>([]);const [chatMessagesScope,setChatMessagesScope]=useState("");
+  const [chatDraft,setChatDraft]=useState("");const [chatDraftScope,setChatDraftScope]=useState("");
+  const [chatError,setChatError]=useState("");const [chatErrorScope,setChatErrorScope]=useState("");
+  const chatScope=uid&&match?.id?uid+":"+match.id:"";const visibleChatMessages=chatMessagesScope===chatScope?chatMessages:[];const visibleChatDraft=chatDraftScope===chatScope?chatDraft:"";const visibleChatError=chatErrorScope===chatScope?chatError:"";
 
   useEffect(() => {
     const room = new URLSearchParams(window.location.search).get("room");
@@ -82,7 +83,7 @@ export default function TicTacToePage() {
     };
   }, [match?.id, match?.code, refresh]);
 
-  useEffect(()=>{setChatMessages([]);setChatError("");if(!match?.id||!match.code||!uid)return;let active=true,loading=false;const load=async()=>{if(!active||loading)return;loading=true;try{const {data,error}=await supabase().rpc("karden_game3_chat_list",{p_code:match.code});if(error)throw error;if(active){setChatMessages((data||[]).map((m:{id:string;user_id:string;name:string;message:string;created_at:string;kind?:"text"|"reaction"})=>({id:m.id,userId:m.user_id,name:m.name,body:m.message,createdAt:m.created_at,kind:m.kind})));setChatError("");}}catch(e){if(active)setChatError(e instanceof Error?e.message:"Chat reconnecting…");}finally{loading=false;}};void load();const poll=window.setInterval(()=>{if(document.visibilityState==="visible")void load();},3000);const reconnect=()=>{if(document.visibilityState==="visible")void load();};window.addEventListener("online",reconnect);document.addEventListener("visibilitychange",reconnect);return()=>{active=false;window.clearInterval(poll);window.removeEventListener("online",reconnect);document.removeEventListener("visibilitychange",reconnect);};},[match?.id,match?.code,uid]);
+  useEffect(()=>{setChatMessages([]);setChatMessagesScope("");setChatDraft("");setChatDraftScope("");setChatError("");setChatErrorScope("");if(!match?.id||!match.code||!uid)return;let active=true,loading=false;const load=async()=>{if(!active||loading)return;loading=true;try{const {data,error}=await supabase().rpc("karden_game3_chat_list",{p_code:match.code});if(error)throw error;if(active){setChatMessagesScope(chatScope);setChatMessages((data||[]).map((m:{id:string;user_id:string;name:string;message:string;created_at:string;kind?:"text"|"reaction"})=>({id:m.id,userId:m.user_id,name:m.name,body:m.message,createdAt:m.created_at,kind:m.kind})));setChatError("");setChatErrorScope(chatScope);}}catch(e){if(active){setChatErrorScope(chatScope);setChatError(e instanceof Error?e.message:"Chat reconnecting…");}}finally{loading=false;}};void load();const poll=window.setInterval(()=>{if(document.visibilityState==="visible")void load();},3000);const reconnect=()=>{if(document.visibilityState==="visible")void load();};window.addEventListener("online",reconnect);document.addEventListener("visibilitychange",reconnect);return()=>{active=false;window.clearInterval(poll);window.removeEventListener("online",reconnect);document.removeEventListener("visibilitychange",reconnect);};},[chatScope,match?.code]);
   const sendChat=async(message:string,kind:"text"|"reaction"="text")=>{if(!match?.code)throw new Error("Match is not ready");const {error}=await supabase().rpc("karden_game3_chat_send",{p_code:match.code,p_message:message,p_kind:kind});if(error)throw new Error(error.message||"Could not send chat message");};
 
   const run = async (fn: string, args: Record<string, unknown>) => {
@@ -209,7 +210,7 @@ export default function TicTacToePage() {
                 )}
               </>
             )}
-            <div className="mt-4 rounded-2xl border border-[#c9a96e]/30 bg-black/20 p-3"><div className="mb-3"><b className="text-[10px] tracking-[.16em] text-[#e3c98e]">MATCH CHAT</b><p className="mt-1 text-[10px] text-[#9b907c]">Private to both players in this match</p></div><SharedChat messages={chatMessages} currentUserId={uid} currentUserName={name} draft={chatDraft} onDraftChange={setChatDraft} onSend={message=>sendChat(message,"text")} onReaction={reaction=>sendChat(reaction,"reaction")} placeholder="Message your opponent…" /><p className="mt-2 text-[10px] text-rose-300" aria-live="polite">{chatError}</p></div>
+            <div className="mt-4 rounded-2xl border border-[#c9a96e]/30 bg-black/20 p-3"><div className="mb-3"><b className="text-[10px] tracking-[.16em] text-[#e3c98e]">MATCH CHAT</b><p className="mt-1 text-[10px] text-[#9b907c]">Private to both players in this match</p></div><SharedChat key={chatScope} messages={visibleChatMessages} currentUserId={uid} currentUserName={name} draft={visibleChatDraft} onDraftChange={value=>{setChatDraftScope(chatScope);setChatDraft(value)}} onSend={message=>sendChat(message,"text")} onReaction={reaction=>sendChat(reaction,"reaction")} placeholder="Message your opponent…" /><p className="mt-2 text-[10px] text-rose-300" aria-live="polite">{visibleChatError}</p></div>
             {error && <p className="ttt-error" role="alert">{error}</p>}
           </section>
         )}
