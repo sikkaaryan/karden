@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { Send, RotateCcw } from "lucide-react";
 
 export type SharedChatMessage = {
@@ -52,6 +52,10 @@ export function SharedChat({
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
   const [pending, setPending] = useState<PendingMessage | null>(null);
+  const sendingLock = useRef(false);
+  const sendSequence = useRef(0);
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
 
   useEffect(() => {
     if (isPendingDelivered(pending, messages)) {
@@ -63,12 +67,14 @@ export function SharedChat({
 
   async function sendMessage(body: string, kind: "text" | "reaction" = "text") {
     const message = body.trim();
-    if (!message || sending || busy) return;
+    // State updates are asynchronous; the ref prevents two taps in the same render
+    // from starting duplicate RPCs before the disabled state reaches the buttons.
+    if (!message || sendingLock.current || busy) return;
+    sendingLock.current = true;
     const startedAt = Date.now();
-    setSending(true);
-    setSendError("");
-    setPending({
-      id: `pending-${startedAt}`,
+    const attemptId = ++sendSequence.current;
+    const pendingMessage: PendingMessage = {
+      id: `pending-${startedAt}-${attemptId}`,
       userId: currentUserId,
       name: currentUserName,
       body: message,
@@ -76,17 +82,29 @@ export function SharedChat({
       status: "sending",
       kind,
       baselineMessageIds: messages.map(message => message.id),
-    });
+    };
+    setSending(true);
+    setSendError("");
+    setPending(pendingMessage);
     try {
       if (kind === "reaction" && onReaction) await onReaction(message);
       else await onSend(message);
-      setPending(current => current ? { ...current, status: "sent" } : current);
+      setPending(current => current?.id === pendingMessage.id ? { ...current, status: "sent" } : current);
       if (draft.trim() === message) onDraftChange("");
     } catch (error) {
       const detail = error instanceof Error ? error.message : "Could not send message. Please try again.";
-      setSendError(detail);
-      setPending(current => current ? { ...current, status: "failed" } : current);
+      // A room snapshot may confirm delivery while the original RPC is still pending.
+      // Never turn that authoritative echo back into a failed row when the late
+      // transport rejection arrives afterwards.
+      if (isPendingDelivered(pendingMessage, messagesRef.current)) {
+        setPending(current => current?.id === pendingMessage.id ? null : current);
+        setSendError("");
+      } else {
+        setSendError(detail);
+        setPending(current => current?.id === pendingMessage.id ? { ...current, status: "failed" } : current);
+      }
     } finally {
+      sendingLock.current = false;
       setSending(false);
     }
   }
