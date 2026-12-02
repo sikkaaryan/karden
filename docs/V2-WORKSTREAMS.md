@@ -525,3 +525,14 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - CI #567 (expanded invite browser tests) and #568 (progress-log commit) are still in progress; their final Chromium results are pending. No pass is claimed for the newly added Blackjack, Teen Patti, UNO, Tic Tac Toe, or Teen Patti clipboard cases yet.
 - These are mocked browser tests. They do not open the operating-system share sheet, use a physical clipboard, create live Supabase rooms, or verify real-device Safari/PWA behavior.
 - No game rules, database schema, RPC, migration, production data, production deployment, or `main` ref was changed. All work remains on V2.
+
+
+### WS-02 — repair UNO invite fixture and cover original KARDEN room sharing — 2026-12-02
+- Investigated the failed V2 CI runs #567, #568, and #569. In each run, audit, lint, typecheck, production build, Chromium installation, the 28-case mobile layout matrix, audio/avatar/celebration checks, invite-prefill checks, and the other invite-sharing scenarios passed. The only browser failure was the UNO invite-share case: it reused the finished-match snapshot from the separate celebration test, so the full-screen `.uno-result-overlay` intercepted the click. The browser reported no page errors. This was a test-fixture state mismatch, not evidence of a broken share handler.
+- Added a dedicated UNO waiting-room snapshot for invite sharing and an assertion that the result overlay is absent before clicking the invite control. The finished UNO snapshot remains reserved for the celebration regression.
+- Added original KARDEN room invite coverage for both native Web Share and clipboard fallback. Assertions verify the path-based `/room/TEST42` URL, share title/message, copied URL, and visible copied feedback.
+- Changed file: `scripts/mobile-layout-test.mjs`. Commit: `1c2b4360a70c84c32e58e9f81785412aeda32a48`.
+- CI for this correction is triggered by the V2 push; its browser result is pending and is not yet claimed as passed.
+- Prior verified baseline: CI #566 passed before the expanded cross-game share tests. Runs #567–#569 all failed only at the same UNO overlay interception described above.
+- These checks mock Supabase, Web Share, and clipboard. They do not create live rooms, open a physical OS share sheet, verify a real clipboard, or test iPhone Safari/PWA behavior.
+- No runtime application code, game rules, RPC, schema, migration, production data, deployment, or `main` ref was changed. All work remains on V2.
