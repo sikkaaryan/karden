@@ -29,11 +29,6 @@ export default function TicTacToePage() {
   const [inviteStatus, setInviteStatus] = useState<"shared" | "copied" | null>(null);
   const channelRef = useRef<ReturnType<ReturnType<typeof supabase>["channel"]> | null>(null);
 
-  const resumeRoom = useCallback(() => {
-    if (match?.code) void refresh(match.code).catch(e => setError(e.message));
-  }, [match?.code, refresh]);
-  useRoomResume(resumeRoom, !!match?.code);
-
   useEffect(() => {
     const room = new URLSearchParams(window.location.search).get("room");
     if (room) setJoinCode(normalizeGameRoomCode(room));
@@ -44,6 +39,10 @@ export default function TicTacToePage() {
     if (error) throw error;
     setMatch(data as Match);
   }, []);
+  const resumeRoom = useCallback(() => {
+    if (match?.code) void refresh(match.code).catch(e => setError(e.message));
+  }, [match?.code, refresh]);
+  useRoomResume(resumeRoom, !!match?.code);
 
   useEffect(() => {
     let live = true;
