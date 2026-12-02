@@ -30,6 +30,8 @@ let passed = 0;
 let audioPassed = 0;
 let avatarPassed = 0;
 let celebrationPassed = 0;
+let blackjackCelebrationPassed = 0;
+let teenPattiCelebrationPassed = 0;
 
 try {
   for (const viewport of viewports) {
@@ -550,9 +552,252 @@ try {
     await profilePage.close();
   }
 
+
+  // Verify the shared celebration on the two remaining multiplayer game surfaces.
+  // These are mocked RPC-backed browser scenarios; they do not mutate live game rooms.
+  const gameUserId = "00000000-0000-4000-8000-000000000001";
+  const gameUser = {
+    id: gameUserId,
+    aud: "authenticated",
+    role: "authenticated",
+    email: "game-finish-test@example.com",
+    app_metadata: { provider: "anonymous", providers: ["anonymous"] },
+    user_metadata: {},
+    created_at: new Date().toISOString(),
+  };
+  const gameProfile = { displayName: "Finish Tester", avatar: "ace" };
+  const gameOrigin = new URL(supabaseUrl).origin;
+
+  async function createFinishTestPage() {
+    const page = await browser.newPage({
+      viewport: viewports[0],
+      deviceScaleFactor: 1,
+      isMobile: true,
+      hasTouch: true,
+    });
+    page.setDefaultTimeout(10000);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript(({ storageKey, user }) => {
+      localStorage.setItem(storageKey, JSON.stringify({
+        access_token: "playwright-access-token",
+        token_type: "bearer",
+        expires_in: 3600,
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+        refresh_token: "playwright-refresh-token",
+        user,
+      }));
+    }, { storageKey, user: gameUser });
+    return page;
+  }
+
+  // Blackjack: create a mocked table whose first authoritative snapshot is settled.
+  const blackjackPage = await createFinishTestPage();
+  const blackjackSnapshot = {
+    id: "blackjack-finish-test",
+    code: "BJTEST",
+    status: "finished",
+    phase: "settled",
+    round: 1,
+    dealer: [
+      { rank: "10", suit: "S", value: 10 },
+      { rank: "7", suit: "H", value: 7 },
+    ],
+    players: [{
+      user_id: gameUserId,
+      seat: 1,
+      name: "Finish Tester",
+      bet: 1000,
+      hands: [[
+        { rank: "K", suit: "H", value: 10 },
+        { rank: "8", suit: "C", value: 8 },
+      ]],
+      active_hand: 0,
+      status: "settled",
+      connected: true,
+      balance: 199000,
+    }],
+    balance: 199000,
+    current_seat: null,
+  };
+  await blackjackPage.route(`${gameOrigin}/**`, async route => {
+    const url = route.request().url();
+    if (url.includes("/auth/v1/user")) {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameUser) });
+    }
+    if (!url.includes("/rest/v1/rpc/")) return route.abort();
+    const name = url.split("/").pop();
+    if (name === "karden_my_profile") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameProfile) });
+    }
+    if (name === "blackjack_wallet") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ balance: 200000 }) });
+    }
+    if (name === "blackjack_create_table") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ code: "BJTEST", balance: 200000 }) });
+    }
+    if (name === "blackjack_snapshot" || name === "blackjack_heartbeat") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(blackjackSnapshot) });
+    }
+    return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+  });
+
+  try {
+    await blackjackPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/games/blackjack`, { waitUntil: "domcontentloaded" });
+    await blackjackPage.locator(".bj-gold-button").click();
+    const celebration = blackjackPage.locator(".karden-celebration");
+    await celebration.waitFor({ state: "visible" });
+    assert.equal(await celebration.getAttribute("aria-live"), "polite",
+      "Blackjack's settled round should announce politely");
+    assert.equal(await celebration.locator('[role="status"]').count(), 1,
+      "Blackjack should expose one celebration status region");
+    assert.match(await celebration.innerText(), /ROUND SETTLED/,
+      "Blackjack should show its settled-round title");
+    const styles = await blackjackPage.evaluate(() => {
+      const overlay = document.querySelector(".karden-celebration");
+      const card = document.querySelector(".karden-celebration__card");
+      const confetti = document.querySelector(".karden-celebration__confetti i");
+      return {
+        pointerEvents: getComputedStyle(overlay).pointerEvents,
+        overlayAnimation: getComputedStyle(overlay).animationName,
+        cardAnimation: getComputedStyle(card).animationName,
+        confettiAnimation: getComputedStyle(confetti).animationName,
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      };
+    });
+    assert.equal(styles.pointerEvents, "none", "Blackjack's celebration must not block table controls");
+    assert.equal(styles.overlayAnimation, "none", "reduced motion must disable Blackjack's overlay animation");
+    assert.equal(styles.cardAnimation, "none", "reduced motion must disable Blackjack's card animation");
+    assert.equal(styles.confettiAnimation, "none", "reduced motion must disable Blackjack's confetti animation");
+    assert.equal(styles.scrollWidth, styles.clientWidth, "Blackjack's celebration must not add horizontal overflow");
+    await blackjackPage.getByRole("button", { name: "Leaderboard" }).click({ trial: true });
+    blackjackCelebrationPassed++;
+    console.log("PASS Blackjack celebration · settled snapshot, polite status, reduced motion, no overflow and non-blocking table controls");
+  } catch (error) {
+    failures++;
+    console.error(`FAIL Blackjack celebration: ${error.message}`);
+    await blackjackPage.screenshot({ path: "/tmp/karden-blackjack-celebration-failure.png", fullPage: true }).catch(() => {});
+  } finally {
+    await blackjackPage.close();
+  }
+
+  // Teen Patti: create a mocked room whose first snapshot contains a settled winner.
+  const teenPattiPage = await createFinishTestPage();
+  const teenPattiSnapshot = {
+    id: "teen-patti-finish-test",
+    code: "TPTEST",
+    status: "settled",
+    phase: "settled",
+    variation: "classic",
+    variation_config: {},
+    dealer_seat: 0,
+    turn_seat: null,
+    round: 1,
+    boot: 100,
+    current_bet: 100,
+    last_bet_type: "blind",
+    pot: 300,
+    winner_id: gameUserId,
+    winner_cards: [{ rank: "A", suit: "S" }, { rank: "A", suit: "H" }, { rank: "K", suit: "D" }],
+    winner_hand_label: "Pair",
+    last_action_at: new Date().toISOString(),
+    players: [
+      {
+        user_id: gameUserId,
+        seat: 0,
+        name: "Finish Tester",
+        avatar: "ace",
+        cards: [{ rank: "A", suit: "S" }, { rank: "A", suit: "H" }, { rank: "K", suit: "D" }],
+        assumed_card: null,
+        seen: true,
+        folded: false,
+        connected: true,
+        bet_total: 300,
+      },
+      {
+        user_id: "00000000-0000-4000-8000-000000000002",
+        seat: 1,
+        name: "Opponent",
+        avatar: "king",
+        cards: [{ rank: "Q", suit: "S" }, { rank: "J", suit: "H" }, { rank: "10", suit: "D" }],
+        assumed_card: null,
+        seen: true,
+        folded: false,
+        connected: true,
+        bet_total: 300,
+      },
+    ],
+    balance: 199700,
+    my_seat: 0,
+    is_dealer: true,
+  };
+  await teenPattiPage.route(`${gameOrigin}/**`, async route => {
+    const url = route.request().url();
+    if (url.includes("/auth/v1/user")) {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameUser) });
+    }
+    if (!url.includes("/rest/v1/rpc/")) return route.abort();
+    const name = url.split("/").pop();
+    if (name === "karden_my_profile") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameProfile) });
+    }
+    if (name === "teen_patti_create") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ code: "TPTEST" }) });
+    }
+    if (name === "teen_patti_snapshot" || name === "teen_patti_heartbeat") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(teenPattiSnapshot) });
+    }
+    if (name === "teen_patti_chat_list") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+    }
+    return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+  });
+
+  try {
+    await teenPattiPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/games/teen-patti`, { waitUntil: "domcontentloaded" });
+    await teenPattiPage.locator(".tp-create-submit").click();
+    const celebration = teenPattiPage.locator(".karden-celebration");
+    await celebration.waitFor({ state: "visible" });
+    assert.equal(await celebration.getAttribute("aria-live"), "polite",
+      "Teen Patti's settled round should announce politely");
+    assert.equal(await celebration.locator('[role="status"]').count(), 1,
+      "Teen Patti should expose one celebration status region");
+    assert.match(await celebration.innerText(), /Finish Tester/,
+      "Teen Patti should announce the settled winner");
+    assert.match(await celebration.innerText(), /300 chips/,
+      "Teen Patti should include the settled pot in the subtitle");
+    const styles = await teenPattiPage.evaluate(() => {
+      const overlay = document.querySelector(".karden-celebration");
+      const card = document.querySelector(".karden-celebration__card");
+      const confetti = document.querySelector(".karden-celebration__confetti i");
+      return {
+        pointerEvents: getComputedStyle(overlay).pointerEvents,
+        overlayAnimation: getComputedStyle(overlay).animationName,
+        cardAnimation: getComputedStyle(card).animationName,
+        confettiAnimation: getComputedStyle(confetti).animationName,
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      };
+    });
+    assert.equal(styles.pointerEvents, "none", "Teen Patti's celebration must not block table controls");
+    assert.equal(styles.overlayAnimation, "none", "reduced motion must disable Teen Patti's overlay animation");
+    assert.equal(styles.cardAnimation, "none", "reduced motion must disable Teen Patti's card animation");
+    assert.equal(styles.confettiAnimation, "none", "reduced motion must disable Teen Patti's confetti animation");
+    assert.equal(styles.scrollWidth, styles.clientWidth, "Teen Patti's celebration must not add horizontal overflow");
+    await teenPattiPage.getByRole("link", { name: "Back to lobby" }).click({ trial: true });
+    teenPattiCelebrationPassed++;
+    console.log("PASS Teen Patti celebration · settled winner, polite status, pot subtitle, reduced motion, no overflow and non-blocking navigation");
+  } catch (error) {
+    failures++;
+    console.error(`FAIL Teen Patti celebration: ${error.message}`);
+    await teenPattiPage.screenshot({ path: "/tmp/karden-teen-patti-celebration-failure.png", fullPage: true }).catch(() => {});
+  } finally {
+    await teenPattiPage.close();
+  }
+
 } finally {
   await browser.close();
 }
 
-console.log(`Mobile layout checks: ${passed} passed across ${playerCounts.length} player counts and ${viewports.length} phone viewports. Shared audio regression checks: ${audioPassed} passed. Avatar upload validation checks: ${avatarPassed} passed. Shared celebration checks: ${celebrationPassed} passed.`);
+console.log(`Mobile layout checks: ${passed} passed across ${playerCounts.length} player counts and ${viewports.length} phone viewports. Shared audio regression checks: ${audioPassed} passed. Avatar upload validation checks: ${avatarPassed} passed. KARDEN room celebration checks: ${celebrationPassed} passed. Blackjack celebration checks: ${blackjackCelebrationPassed} passed. Teen Patti celebration checks: ${teenPattiCelebrationPassed} passed.`);
 if (failures) process.exit(1);
