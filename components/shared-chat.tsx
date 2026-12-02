@@ -111,7 +111,7 @@ export function SharedChat({
           <span className="min-w-0 break-words text-[#d8ddd5]">{pending.body}</span>
           <span className="ml-auto flex shrink-0 items-center gap-1 text-[10px] text-[#929b91]">
             {pending.status === "sending" ? "Sending…" : pending.status === "sent" ? "Sent" : "Not sent"}
-            {pending.status === "failed" && <button type="button" onClick={() => void sendMessage(pending.body)} className="inline-flex items-center gap-1 text-[#d7bd83] underline underline-offset-2"><RotateCcw size={11}/> Retry</button>}
+            {pending.status === "failed" && <button type="button" onClick={() => void sendMessage(pending.body, pending.kind ?? "text")} className="inline-flex items-center gap-1 text-[#d7bd83] underline underline-offset-2"><RotateCcw size={11}/> Retry</button>}
           </span>
         </div>}
       </> : <p className="text-xs text-[#929b91]">{emptyMessage}</p>}

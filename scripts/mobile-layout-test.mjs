@@ -96,7 +96,7 @@ try {
           const attempts = (chatAttempts.get(body) ?? 0) + 1;
           chatAttempts.set(body, attempts);
           // Simulate a lost acknowledgement after commit, then a normal retry failure.
-          if (body === "gg" || (body === "retry-me" && attempts === 1)) {
+          if (body === "gg" || (body === "retry-me" && attempts === 1) || (body === "🔥" && attempts === 1)) {
             return route.fulfill({
               status: 500,
               contentType: "application/json",
@@ -211,11 +211,17 @@ try {
             "a successful retry must expose its delivered status accessibly",
           );
 
-          // Quick emoji actions retain the KARDEN reaction message kind.
+          // Quick emoji actions retain the reaction kind across a failed send and Retry.
           await page.locator('button[aria-label="Send emoji 🔥"]').click();
+          await page.locator('[aria-label="Message failed to send"]').filter({ hasText: "🔥" }).waitFor({ state: "visible" });
+          assert.equal(await page.locator('.karden-room [role="alert"]').count(), 1,
+            "a failed quick reaction should show one in-room error");
+          await page.getByRole("button", { name: /Retry/ }).click();
           await page.locator('[aria-label="Message sent"]').filter({ hasText: "🔥" }).waitFor({ state: "visible" });
-          assert.ok(rpcCalls.some(call => call.name === "karden_send_message" && call.payload.p_body === "🔥" && call.payload.p_kind === "reaction"),
-            "quick emoji should use the membership-checked reaction RPC contract");
+          const reactionCalls = rpcCalls.filter(call => call.name === "karden_send_message" && call.payload.p_body === "🔥");
+          assert.equal(reactionCalls.length, 2, "the failed reaction and retry should both reach the send RPC");
+          assert.ok(reactionCalls.every(call => call.payload.p_kind === "reaction"),
+            "quick emoji retry must preserve the reaction message kind");
 
           // Presets are ordinary bounded chat text and use the same send/error lifecycle.
           await page.locator('button[aria-label="Send quick message Nice move!"]').click();

@@ -322,7 +322,6 @@ export default function Room() {
       }
     } catch (e) {
       const message = e instanceof Error ? e.message : "Could not send message";
-      if (kind === "reaction") setError(message);
       throw new Error(message);
     } finally {
       setBusy(false);

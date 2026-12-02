@@ -275,3 +275,9 @@ Acceptance: no sound before browser interaction unlock, no overlapping duplicate
 - The follow-up CI run [#46787330397](https://github.com/sikkaaryan/karden/actions/runs/46787330397) passed dependency audit, lint, typecheck and build; 27/28 mobile scenarios passed. The chat case failed because the unscoped Playwright role query found two alert-role elements (2 rather than the single in-room chat error expected by the assertion).
 - Inspected the uploaded screenshot: the in-room failed-send status and error text were rendered; the failing assertion was counting outside the KARDEN room as well. Scoped both alert-count checks to the room root so the test verifies only the shared-chat error alert.
 - This is a test selector correction, not an application behavior fix. A fresh V2 CI run is required before the late-delivery/retry regression can be called verified.
+
+### WS-01 — preserve reaction type on Retry and avoid duplicate errors — 2026-12-02
+- Fixed a retry edge case: a failed quick reaction previously retried through the default text-send path. Retry now reuses the pending message kind, so KARDEN reactions remain reactions.
+- Removed the KARDEN room adapter's duplicate parent-level error for reaction failures. The shared composer owns the single inline error/retry state for both text and reaction sends.
+- Extended the isolated browser test to force the first quick-reaction send to fail, verify exactly one in-room alert, retry it, and assert both RPC attempts carry p_kind reaction.
+- Verification is pending on the new V2 CI run. The test uses mocked RPCs and synthetic local sessions; it does not test live multiplayer delivery.
