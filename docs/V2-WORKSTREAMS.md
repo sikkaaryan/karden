@@ -632,3 +632,10 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Added shared celebration regressions for Tic Tac Toe, Rock Paper Scissors and Wordle using isolated mocked RPC fixtures. Each checks the game-specific winner/solve copy, one polite status region, reduced-motion suppression for overlay/card/confetti, no horizontal overflow and hit-testing of the underlying replay/navigation action.
 - The new scenarios complement existing KARDEN, Blackjack, Teen Patti and UNO celebration coverage. They test the shared component's presentation against supplied snapshots, not live game settlement, multiplayer synchronization, wallet writes or real-device audio/animation quality.
 - CI verification for the expanded coverage is pending. No game rules, backend RPCs, schema, migrations, player data, main branch or production deployment were changed.
+
+
+### WS-03 — cover Slots and Lucky Spin result presentation — 2026-12-02
+- Added a mocked winning-spin scenario for Slots. It verifies the authoritative winning result triggers the shared celebration only after the five reels settle, the MEGA WIN/payout copy is correct, reduced-motion behavior is respected, no horizontal overflow is added, and the spin control remains hit-testable.
+- Added a Lucky Spin scenario with a controlled 7.2-second wheel-completion timer. It verifies the server-selected prize, updated wallet balance and remaining daily chance, accessible modal semantics, no horizontal overflow, and the Continue action. The test accelerates only that specific timer; it does not simulate payout logic or touch production wallet data.
+- CI verification for these two new scenarios is pending. The fixtures intercept Supabase RPCs and do not test live wallet settlement, prize probabilities, physical-device animation/audio or iOS Safari/PWA behavior.
+- No game rules, backend RPCs, schema, migrations, player data, main branch or production deployment were changed.
