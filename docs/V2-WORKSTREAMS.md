@@ -391,3 +391,12 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Updated the browser test to wait for the accessible upload alert to detach before asserting the recovered state. Commit: `fd48ba56ef176a54d3418c19db193aaf0dd9db56`.
 - A fresh CI run for the corrected test is required; no pass is claimed for the new accessibility regression until that run completes.
 - The initial failed assertion is retained as test history, not hidden. No database, RPC, main-branch, or production change was made.
+
+
+### WS-04 — isolate upload-error selector and cover size-limit recovery — 2026-12-02
+- Inspected the latest V2 CI failures #544 and #545. Dependency audit, lint, typecheck, production build, all 28 mobile layout scenarios and the shared-audio regression passed; the avatar profile regression failed at the recovery wait.
+- The failure was in the test selector: `getByRole("alert")` also matched Next.js's persistent, empty route-announcer element (`#__next-route-announcer__`), so waiting for every alert to detach could never succeed even after the avatar error was cleared. The prior diagnosis of a React timing race was incomplete.
+- Scoped the recovery assertion to the avatar picker's stable error element, `#avatar-upload-error`, rather than the page-wide alert role. Added an oversized PNG (>2 MB) case to verify the size-limit error, invalid state, and stale-file clearing as well as the unsupported-MIME case.
+- Changed file: `scripts/mobile-layout-test.mjs`. Commit: `2e2b0516eb1b6b487dc9160f2fa4d6fec350a9be`.
+- A fresh V2 CI run is required; no pass is claimed for the corrected regression yet. The test still uses mocked auth/RPC/storage and does not prove real Supabase upload or bucket-policy enforcement.
+- No application runtime code, database/RPC/migration, main branch, production database, or production deployment was changed.
