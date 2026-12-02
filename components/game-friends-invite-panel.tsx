@@ -13,7 +13,6 @@ type Props = {
   gameName: string;
   route: string;
   code: string;
-  isHost: boolean;
   canInvite: boolean;
   variant?: "blackjack" | "teen-patti" | "uno" | "tic-tac-toe" | "rock-paper-scissors";
   onError?: (message: string) => void;
@@ -31,7 +30,7 @@ export function GameFriendsInvitePanel({ gameType, gameName, route, code, isHost
 
   useEffect(() => {
     let active = true;
-    if (!isHost || !canInvite || !code) return;
+    if (!canInvite || !code) return;
     setLoading(true);
     void (async () => {
       try {
@@ -46,7 +45,7 @@ export function GameFriendsInvitePanel({ gameType, gameName, route, code, isHost
       }
     })();
     return () => { active = false; };
-  }, [isHost, canInvite, code]);
+  }, [canInvite, code]);
 
   async function copyValue(value: string, kind: "code" | "link") {
     try {
@@ -86,7 +85,7 @@ export function GameFriendsInvitePanel({ gameType, gameName, route, code, isHost
     }
   }
 
-  if (!isHost || !canInvite) return null;
+  if (!canInvite) return null;
   return (
     <section className={`game-friends-invite game-friends-invite--${variant}`}>
       <div className="game-friends-invite__heading">
