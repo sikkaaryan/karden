@@ -362,5 +362,5 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - KARDEN room chat resolves each message avatar from the already-loaded room player snapshot; Teen Patti chat resolves it from the existing player snapshot and passes the current player's profile avatar for pending messages.
 - No extra profile lookup, RPC, schema, migration, or storage permission was introduced. UNO's current `uno_snapshot` player projection does not include avatar data, so UNO chat is intentionally unchanged until its snapshot contract can be safely extended after migration-history reconciliation.
 - Changed files: `components/shared-chat.tsx`, `app/room/[code]/page.tsx`, `app/games/teen-patti/page.tsx`.
-- Verification: CI pending for commits `f54dddc0`, `1a65f571`, `c2a926e2` and this progress-log update. No live multiplayer, upload-path, iOS Safari/PWA or physical-device test is claimed.
+- Verification: added a mocked Chromium assertion for existing and optimistic KARDEN chat avatars in commit `e7dcbb51`; CI is pending for the avatar component/adapters and this regression. No live multiplayer, upload-path, iOS Safari/PWA or physical-device test is claimed.
 - Main, production deployment, and production database remain untouched.
