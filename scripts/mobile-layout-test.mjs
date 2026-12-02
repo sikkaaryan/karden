@@ -35,6 +35,7 @@ let teenPattiCelebrationPassed = 0;
 let unoCelebrationPassed = 0;
 let celebrationSoundPassed = 0;
 let invitePrefillPassed = 0;
+let inviteSharePassed = 0;
 let lobbyMotionPassed = 0;
 
 try {
@@ -1073,6 +1074,128 @@ try {
   }
 
 
+
+  // Exercise the actual RPS invite button across native share, clipboard fallback, cancellation and unsupported browsers.
+  const inviteShareModes = [
+    { mode: "native", label: "native Web Share" },
+    { mode: "clipboard", label: "clipboard fallback" },
+    { mode: "cancel", label: "share cancellation" },
+    { mode: "unavailable", label: "unavailable sharing" },
+  ];
+  for (const shareCase of inviteShareModes) {
+    const sharePage = await createFinishTestPage();
+    const shareSnapshot = {
+      id: "rps-share-test",
+      code: "RPSTST",
+      hostId: gameUserId,
+      player1Name: "Finish Tester",
+      player2Id: null,
+      player2Name: null,
+      status: "waiting",
+      roundNumber: 1,
+      player1Score: 0,
+      player2Score: 0,
+      myChoice: null,
+      opponentLocked: false,
+      opponentChoice: null,
+      player1Choice: null,
+      player2Choice: null,
+      roundDeadline: null,
+      roundWinner: null,
+      roundResult: null,
+      winnerId: null,
+      rematchVotes: [],
+      myId: gameUserId,
+    };
+    try {
+      await sharePage.addInitScript(({ mode }) => {
+        window.__kardenShareCalls = [];
+        window.__kardenClipboardWrites = [];
+        const share = mode === "native"
+          ? async data => { window.__kardenShareCalls.push(data); }
+          : mode === "cancel"
+            ? async () => {
+              window.__kardenShareCalls.push({ cancelled: true });
+              throw new DOMException("Share dismissed by the user.", "AbortError");
+            }
+            : undefined;
+        const clipboard = mode === "clipboard"
+          ? { writeText: async value => { window.__kardenClipboardWrites.push(value); } }
+          : undefined;
+        Object.defineProperty(navigator, "share", { configurable: true, value: share });
+        Object.defineProperty(navigator, "clipboard", { configurable: true, value: clipboard });
+      }, { mode: shareCase.mode });
+      await sharePage.route(`${gameOrigin}/**`, async route => {
+        const url = route.request().url();
+        if (url.includes("/auth/v1/user")) {
+          return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameUser) });
+        }
+        if (!url.includes("/rest/v1/rpc/")) return route.abort();
+        const name = url.split("/").pop();
+        if (name === "karden_my_profile") {
+          return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameProfile) });
+        }
+        if (name === "karden_game5_create") {
+          return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ code: "RPSTST" }) });
+        }
+        if (name === "karden_game5_snapshot") {
+          return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(shareSnapshot) });
+        }
+        return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+      });
+      await sharePage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/games/rock-paper-scissors`, { waitUntil: "domcontentloaded" });
+      await sharePage.waitForFunction(() =>
+        document.querySelector("#rps-name")?.value === "Finish Tester",
+      null, { timeout: 10000 });
+      const createResponse = sharePage.waitForResponse(response =>
+        response.url().includes("/rest/v1/rpc/karden_game5_create"),
+      );
+      const snapshotResponse = sharePage.waitForResponse(response =>
+        response.url().includes("/rest/v1/rpc/karden_game5_snapshot"),
+      );
+      await sharePage.locator(".rps-primary").click();
+      assert.equal((await createResponse).status(), 200, "RPS create-room RPC must succeed before invite sharing");
+      assert.equal((await snapshotResponse).status(), 200, "RPS waiting-room snapshot must load before invite sharing");
+      await sharePage.locator(".rps-wait").waitFor({ state: "visible" });
+      const inviteButton = sharePage.locator(".rps-wait button");
+      await inviteButton.click();
+
+      if (shareCase.mode === "native") {
+        await sharePage.waitForFunction(() => window.__kardenShareCalls?.length === 1);
+        const payload = await sharePage.evaluate(() => window.__kardenShareCalls[0]);
+        assert.equal(payload.title, "Join my KARDEN Rock Paper Scissors room");
+        assert.equal(payload.text, "Join my Rock Paper Scissors room with code RPSTST.");
+        const sharedUrl = new URL(payload.url);
+        assert.equal(sharedUrl.pathname, "/games/rock-paper-scissors");
+        assert.equal(sharedUrl.searchParams.get("room"), "RPSTST");
+        await inviteButton.getByText("INVITE SENT").waitFor({ state: "visible" });
+      } else if (shareCase.mode === "clipboard") {
+        await sharePage.waitForFunction(() => window.__kardenClipboardWrites?.length === 1);
+        const copiedUrl = await sharePage.evaluate(() => window.__kardenClipboardWrites[0]);
+        const copied = new URL(copiedUrl);
+        assert.equal(copied.pathname, "/games/rock-paper-scissors");
+        assert.equal(copied.searchParams.get("room"), "RPSTST");
+        await inviteButton.getByText("LINK COPIED").waitFor({ state: "visible" });
+      } else if (shareCase.mode === "cancel") {
+        await sharePage.waitForFunction(() => window.__kardenShareCalls?.length === 1);
+        await sharePage.waitForTimeout(25);
+        assert.equal(await sharePage.locator(".rps-error").count(), 0, "user cancellation must not display an error");
+        assert.match(await inviteButton.innerText(), /INVITE A FRIEND/, "cancellation must leave the invite action ready to retry");
+      } else {
+        await sharePage.locator(".rps-error").getByText("Could not share invite. Copy the room code instead.").waitFor({ state: "visible" });
+      }
+
+      inviteSharePassed++;
+      console.log(`PASS RPS invite sharing · ${shareCase.label}`);
+    } catch (error) {
+      failures++;
+      console.error(`FAIL RPS invite sharing (${shareCase.label}): ${error.message}`);
+      await sharePage.screenshot({ path: `/tmp/karden-rps-invite-${shareCase.mode}-failure.png`, fullPage: true }).catch(() => {});
+    } finally {
+      await sharePage.close();
+    }
+  }
+
   // Touch-first lobby artwork gets a slow staggered sheen, but never animates for reduced-motion users.
   const lobbyMotionPage = await createFinishTestPage();
   try {
@@ -1121,5 +1244,5 @@ try {
   await browser.close();
 }
 
-console.log(`Mobile layout checks: ${passed} passed across ${playerCounts.length} player counts and ${viewports.length} phone viewports. Shared audio regression checks: ${audioPassed} passed. Avatar upload validation checks: ${avatarPassed} passed. KARDEN room celebration checks: ${celebrationPassed} passed. Celebration success-sound checks: ${celebrationSoundPassed} passed. Blackjack celebration checks: ${blackjackCelebrationPassed} passed. Teen Patti celebration checks: ${teenPattiCelebrationPassed} passed. UNO finish celebration checks: ${unoCelebrationPassed} passed. Room invite prefill checks: ${invitePrefillPassed} passed. Lobby tile motion checks: ${lobbyMotionPassed} passed.`);
+console.log(`Mobile layout checks: ${passed} passed across ${playerCounts.length} player counts and ${viewports.length} phone viewports. Shared audio regression checks: ${audioPassed} passed. Avatar upload validation checks: ${avatarPassed} passed. KARDEN room celebration checks: ${celebrationPassed} passed. Celebration success-sound checks: ${celebrationSoundPassed} passed. Blackjack celebration checks: ${blackjackCelebrationPassed} passed. Teen Patti celebration checks: ${teenPattiCelebrationPassed} passed. UNO finish celebration checks: ${unoCelebrationPassed} passed. Room invite prefill checks: ${invitePrefillPassed} passed. Invite sharing checks: ${inviteSharePassed} passed. Lobby tile motion checks: ${lobbyMotionPassed} passed.`);
 if (failures) process.exit(1);
