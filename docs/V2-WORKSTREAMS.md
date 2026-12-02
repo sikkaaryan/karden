@@ -409,3 +409,10 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - This covers the shared celebration on the KARDEN room finish state only. The component is also integrated into other games, but their individual finish states and physical iOS behavior are not yet independently tested.
 - CI for the preceding avatar selector/size-limit correction (#546) was still running when this scenario was added; this new commit requires its own fresh CI result. No pass is claimed yet.
 - No runtime game logic, database/RPC/migration, main branch, production database, or production deployment was changed.
+
+
+### CI verification update — avatar recovery and celebration QA — 2026-12-02
+- V2 CI #546 passed on commit `2e2b0516eb1b6b487dc9160f2fa4d6fec350a9be`: dependency audit, lint, typecheck, production build, 28/28 mobile layout cases, shared-audio regression, and the avatar regression covering both unsupported MIME and stale-file prevention.
+- V2 CI #547 also passed on the progress-log commit `21b3ef075af7679e2ea806f93eea87576c0095f4`, including the same mobile browser suite.
+- V2 CI #548 is the first run containing the new celebration reduced-motion/non-blocking scenario. At this log update it has passed audit, lint, typecheck and production build; Chromium installation is in progress and the browser result is pending.
+- The earlier #544/#545 failures are now explained by the page-wide alert selector matching Next.js's persistent route announcer. The scoped selector correction is verified by #546/#547; the new celebration QA remains a separate pending check.
