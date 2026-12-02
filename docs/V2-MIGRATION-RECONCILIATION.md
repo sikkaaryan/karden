@@ -299,3 +299,28 @@ The other same-name/different-version pairs normalized to the same text after th
 The 21 non-normalized exact-version pairs consist of the 14 explicitly documented KARDEN baseline markers plus seven other cases: the baseline snapshot itself, four KARDEN profile/presence/avatar migrations, the duplicate editable-profile history entry, and the Teen Patti chat/timeout migration. The baseline marker group is now classified by repository intent; the remaining seven and four timestamp-renamed live entries still need object-level comparison.
 
 No migration was applied, no migration history was repaired or reset, and no live database object or data was changed.
+
+## Live chat migration observed — 2026-12-02 14:34 UTC
+
+A fresh read-only check of the connected Supabase project observed that migration `20261202143320_multiplayer_chat_blackjack_ttt_rps` is present in live history. This run did not apply it or execute DDL.
+
+### Refreshed inventory
+- Live Supabase migration history: **115** entries.
+- V2 repository migration files: **65** SQL files across **63 unique version prefixes**.
+- Exact version-prefix overlap: **33**.
+- Live versions without an exact V2 filename: **82**.
+- Repository file entries without an exact live version: **32**.
+- Duplicate repository version prefixes remain `20261130150000` and `20261130170000`.
+- The chat migration's stored live SQL is **byte-for-byte identical** to `supabase/migrations/20261202143320_multiplayer_chat_blackjack_ttt_rps.sql` (10,816 characters).
+
+### Read-only security catalog snapshot
+- `public.blackjack_chat_messages`, `public.karden_game3_chat_messages` and `public.karden_game5_chat_messages` exist, have RLS enabled, have zero client policies, and grant neither SELECT nor INSERT directly to `anon` or `authenticated`.
+- All six public chat wrappers are SECURITY INVOKER with an empty search path. All six `karden_private` implementations are SECURITY DEFINER with an empty search path.
+- EXECUTE is granted to `authenticated` and not `anon`.
+- The private function definitions use `auth.uid()` and check Blackjack seat membership or Tic Tac Toe / RPS host-or-player2 membership before reading or writing.
+- Table constraints bound message length to 1–300 characters, constrain kind to `text` or `reaction`, and cascade chat cleanup on parent-room or auth-user deletion.
+
+This is catalog/security-configuration evidence, **not** a functional authorization or cross-room isolation test. No synthetic JWT probe, live chat exchange, reconnect test, manual game test or physical-device test was run. The user reserved manual testing.
+
+### Gate
+The chat migration is now reflected in both live migration history and the V2 repository at the exact applied version. This does not resolve the broader baseline/history mismatch: 82 live versions still lack an exact repository filename, and the two duplicate repository prefixes remain. Keep AUD-01 open; do not replay, reset, repair history or apply additional production DDL without explicit approval.
