@@ -1617,18 +1617,24 @@ try {
     const touchMotion = await lobbyMotionPage.evaluate(() => ({
       hoverNone: window.matchMedia("(hover: none)").matches,
       animationName: getComputedStyle(document.querySelector(".lobby-main-grid .lobby-image-tile"), "::after").animationName,
-      tileCount: document.querySelectorAll(".lobby-main-grid .lobby-image-tile, .lobby-mini-grid .lobby-image-tile").length,
+      featureAnimationName: getComputedStyle(document.querySelector(".karden-feature"), "::after").animationName,
+      tileCount: document.querySelectorAll(".karden-feature, .lobby-main-grid .lobby-image-tile, .lobby-mini-grid .lobby-image-tile").length,
     }));
     assert.equal(touchMotion.hoverNone, true, "the lobby motion check must use a touch-first viewport");
-    assert.equal(touchMotion.tileCount, 8, "all three main-game and five mini-game tiles should be present");
-    assert.equal(touchMotion.animationName, "lobby-tile-glint", "touch tiles should receive the slow sheen animation");
+    assert.equal(touchMotion.tileCount, 9, "the featured KARDEN banner, three main-game tiles and five mini-game tiles should all be present");
+    assert.equal(touchMotion.animationName, "lobby-tile-glint", "main and mini tiles should receive the slow sheen animation");
+      assert.equal(touchMotion.featureAnimationName, "lobby-tile-glint", "the featured KARDEN tile should receive the slow sheen animation");
     await lobbyMotionPage.emulateMedia({ reducedMotion: "reduce" });
     const reducedAnimation = await lobbyMotionPage.locator(".lobby-main-grid .lobby-image-tile").first().evaluate(
       element => getComputedStyle(element, "::after").animationName,
     );
     assert.equal(reducedAnimation, "none", "reduced-motion preference must disable tile sheen");
+      const reducedFeatureAnimation = await lobbyMotionPage.locator(".karden-feature").evaluate(
+        element => getComputedStyle(element, "::after").animationName,
+      );
+      assert.equal(reducedFeatureAnimation, "none", "reduced-motion preference must disable the featured KARDEN sheen");
     lobbyMotionPassed++;
-    console.log("PASS lobby tile motion · touch-first sheen, all 8 tiles and reduced-motion suppression");
+    console.log("PASS lobby tile motion · touch-first sheen, all 9 tiles and reduced-motion suppression");
   } catch (error) {
     failures++;
     console.error(`FAIL lobby tile motion: ${error.message}`);

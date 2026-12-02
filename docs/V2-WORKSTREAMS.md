@@ -581,3 +581,9 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Extended the five-game invite-prefill browser loop to test manual input as well: formatted short code `t-p!12` must normalize to `TP12` and keep Join disabled; overlong `abcdef1234` must normalize to `ABCDEF` and enable Join. This exercises the same shared normalizer through each visible game input, not only through URL prefill.
 - Added a separate manual-normalization count to the CI summary. The new checks remain mocked Chromium client tests; they do not establish live backend room existence/capacity/authorization behavior.
 - Main branch was observed at `6bdda98dfaf0` during this checkpoint. No write to main was made by this V2 workstream; the main ref was left as found.
+
+### WS-05 — all nine lobby tiles receive touch-first motion — 2026-12-02
+- Extended the slow, staggered touch-screen sheen to the featured KARDEN banner as well as the three main-game and five mini-game image tiles. The lobby now has automated coverage for all nine visual entry tiles.
+- The Playwright lobby motion check now asserts nine tiles, confirms the featured KARDEN banner and standard tiles animate on touch-first viewports, and verifies both disable their sheen under `prefers-reduced-motion: reduce`.
+- Hover behavior remains limited to hover-capable devices. The animation is decorative, pointer-events-free and does not change the tile's click target or game route.
+- CI verification is pending. No game rules, backend schema, migrations, main branch or production deployment changed.
