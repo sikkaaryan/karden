@@ -643,5 +643,5 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 
 ### WS-03 — normalize Lucky Spin wallet-row assertion — 2026-12-02
 - V2 CI [#601](https://github.com/sikkaaryan/karden/actions/runs/46888544973) passed dependency audit, lint, typecheck, build, the 28 responsive checks, and all game regressions except one Lucky Spin assertion. The new Slots winning-spin celebration regression passed.
-- The Lucky Spin dialog itself opened and displayed the prize/reward; the test failed because its wallet label and bold amount are separate flex items, so browser `innerText` includes a line break between them. This was a test-text normalization issue, not a game or wallet failure.
-- Updated the assertion to normalize whitespace in the wallet row before checking the displayed label and authoritative amount. No application code or wallet behavior changed. Fresh CI verification is pending.
+- The Lucky Spin dialog opened and displayed the prize/reward. The first failure was a test expectation mismatch: the wallet uses `toLocaleString("en-IN")`, so 250000 renders as `2,50,000`, not `250,000`. The initial whitespace normalization did not address that locale mismatch.
+- Updated the regression to check the wallet label separately and assert the bold balance value is `2,50,000`. No application code or wallet behavior changed. Fresh CI verification is pending.

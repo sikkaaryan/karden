@@ -1313,8 +1313,8 @@ try {
     assert.equal(await resultDialog.getAttribute("aria-modal"), "true", "Lucky Spin result should be modal");
     assert.equal(await resultDialog.locator("#lucky-result-title").innerText(), "You Won 50,000!", "Lucky Spin should show the server-selected prize");
     assert.match(await resultDialog.innerText(), /\+50,000 chips/, "Lucky Spin should show the credited chip reward");
-    const balanceRow = (await resultDialog.locator(".lucky-result-balance").innerText()).replace(/\s+/g, " ");
-    assert.ok(balanceRow.includes("Wallet balance 250,000"), "Lucky Spin should show the authoritative wallet balance");
+    assert.ok((await resultDialog.locator(".lucky-result-balance").innerText()).includes("Wallet balance"), "Lucky Spin should label the wallet balance");
+    assert.equal(await resultDialog.locator(".lucky-result-balance b").innerText(), "2,50,000", "Lucky Spin should show the authoritative wallet balance using en-IN grouping");
     assert.equal(await luckySpinPage.locator(".lucky-chances").innerText().then(t => t.includes("4 / 5")), true, "Lucky Spin should consume one daily chance");
     const overflow = await luckySpinPage.evaluate(() => document.documentElement.scrollWidth === document.documentElement.clientWidth);
     assert.equal(overflow, true, "Lucky Spin prize dialog should not add horizontal overflow");
