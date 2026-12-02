@@ -316,3 +316,11 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Inspected GitHub Actions runs #46795574748, #46795557738 and #46795537100. Each verify job completed successfully, including dependency install, audit, lint, typecheck, production build and Chromium mobile test step.
 - The latest documented in-flight-delivery race scenario has a successful browser-run result in #46795574748; this is still a synthetic/mocked browser test, not live multiplayer or physical-device verification.
 - The workflow-run lookup is scoped to pull-request runs and returned no additional runs for the documented commit; this does not establish that no other branch runs exist.
+
+
+### Main integration authorized — 2026-12-02
+- User explicitly authorized integrating V2 into `main` and continuing development directly on `main`.
+- Merged PR #22 (`V2` → `main`) at merge commit `c845827db6bd1d0751fbee75a38a251f48d64239`. The branch comparison confirmed V2 was 132 commits ahead and 0 behind main at merge time.
+- No Supabase migration was applied and no production database was modified by the GitHub merge.
+- Main-branch WS-06 follow-up: added opt-in original ambient audio generated with Web Audio oscillators. It is off by default, starts only after the user explicitly enables it, obeys the global mute control and music-volume preference, and persists the setting locally. Commits: `da0b70fe` (engine), `b298d91b` (settings UI).
+- CI/build verification for the two new main commits is pending; no pass is claimed yet. Physical iOS Safari/PWA audio validation is still required.
