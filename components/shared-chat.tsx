@@ -140,18 +140,21 @@ export function SharedChat({
       </> : <p className="text-xs text-[#929b91]">{emptyMessage}</p>}
     </div>
     {sendError && <p role="alert" className="text-[11px] text-rose-300">{sendError}</p>}
-    <div role="group" aria-label="Quick chat" className="flex min-w-0 items-center gap-1.5 overflow-x-auto pb-1">
-      {QUICK_EMOJIS.map(emoji => (
-        <button key={emoji} type="button" aria-label={`Send emoji ${emoji}`} title={`Send ${emoji}`} disabled={busy || sending}
-          onClick={() => void sendMessage(emoji, "reaction")}
-          className="h-8 w-8 shrink-0 rounded-lg border border-white/10 bg-white/[.04] text-sm disabled:opacity-40">{emoji}</button>
-      ))}
-      <span aria-hidden="true" className="mx-0.5 h-5 w-px shrink-0 bg-white/10" />
-      {QUICK_MESSAGES.map(message => (
-        <button key={message} type="button" aria-label={`Send quick message ${message}`} disabled={busy || sending}
-          onClick={() => void sendMessage(message)}
-          className="shrink-0 rounded-full border border-[#c9a96e]/25 bg-[#c9a96e]/[.06] px-2.5 py-1.5 text-[10px] text-[#d8c69d] disabled:opacity-40">{message}</button>
-      ))}
+    <div className="flex min-w-0 flex-col gap-2">
+      <div role="group" aria-label="Emoji reactions" className="flex min-w-0 items-center gap-1.5 overflow-x-auto pb-1">
+        {QUICK_EMOJIS.map(emoji => (
+          <button key={emoji} type="button" aria-label={`Send emoji ${emoji}`} title={`Send ${emoji}`} disabled={busy || sending}
+            onClick={() => void sendMessage(emoji, "reaction")}
+            className="h-8 w-8 shrink-0 rounded-lg border border-white/10 bg-white/[.04] text-sm disabled:opacity-40">{emoji}</button>
+        ))}
+      </div>
+      <div role="group" aria-label="Preset messages" className="flex min-w-0 items-center gap-1.5 overflow-x-auto pb-1">
+        {QUICK_MESSAGES.map(message => (
+          <button key={message} type="button" aria-label={`Send quick message ${message}`} disabled={busy || sending}
+            onClick={() => void sendMessage(message)}
+            className="shrink-0 rounded-full border border-[#c9a96e]/25 bg-[#c9a96e]/[.06] px-3 py-2 text-xs text-[#d8c69d] disabled:opacity-40">{message}</button>
+        ))}
+      </div>
     </div>
     <form onSubmit={submit} className="flex items-center gap-2">
       <input
