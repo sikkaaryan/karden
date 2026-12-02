@@ -470,3 +470,12 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Changed files: `lib/game-invites.ts`, `app/games/blackjack/page.tsx`, `app/games/uno/page.tsx`, `app/games/tic-tac-toe/page.tsx`, `app/games/rock-paper-scissors/page.tsx`, `scripts/mobile-layout-test.mjs`.
 - CI verification is pending on this commit. The Web Share sheet itself is not exercised by the mocked browser suite; the clipboard fallback and live OS share UI require device testing. No RPC, schema, migration, or database changes were made.
 - Main, production deployment, and production database remain untouched. All work remains on V2.
+
+
+### CI verification update — per-game celebrations and multiplayer invites — 2026-12-02
+- V2 CI #557 passed on `bfbdfaffebd5b59efe2fefa86a69d894b1d276f5`: dependency audit, lint, typecheck, production build, 28/28 mobile layout cases, shared audio, avatar validation, KARDEN room celebration, and the new Blackjack, Teen Patti, and UNO finish-state celebration assertions (1 each).
+- V2 CI #558 passed on `adb5078c38a3af13fa10719514f26612f3e18ad9`, confirming the same browser suite with explicit 10-second bounds on the client-readiness waits.
+- V2 CI #559 passed on `45f82656c8013012f5690fff11e2574279692525`: dependency audit, lint, typecheck, production build, Chromium mobile suite, 28/28 layout cases, shared audio (1), avatar validation (1), KARDEN/Blackjack/Teen Patti/UNO celebration assertions (1 each), and four room-invite deep-link prefill cases (Blackjack, UNO, Tic Tac Toe, Rock Paper Scissors).
+- The invite tests verify that the `?room=INV123` link prepopulates the corresponding join field and leaves the Join control enabled. They do not send a join RPC or exercise the native OS share sheet/clipboard fallback; those still need device/manual testing.
+- Earlier #555/#556 failures remain documented as history. The missing-create-RPC symptom was resolved in the browser harness by waiting for the profile-driven client render and create/snapshot responses before asserting finish UI.
+- Main remains at `f057cd34035d97bfc5e8970a5e4e9a5f8b1ced23`; no merge, production deployment, or production database change was made. All implementation commits remain on V2.
