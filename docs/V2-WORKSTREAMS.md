@@ -562,3 +562,9 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Reconciled the four commits that were present on `main` after the shared merge base. The two ambient-audio implementation commits are already represented in the V2 audio engine and settings UI; retained the more complete V2 implementations.
 - Carried forward the main-only integration/progress note in this workstream log.
 - Prepared a two-parent merge commit with V2 as first parent and the current main head as second parent, preserving both branch histories. No production database changes or deployments are part of this source merge.
+
+
+### WS-02 — Consistent manual invite-code normalization — 2026-12-02
+- Standardized manual room-code input on Blackjack and UNO to match Teen Patti, Tic Tac Toe, Rock Paper Scissors, and the deep-link handlers: uppercase, strip non-alphanumeric characters, and cap at six characters.
+- Added mocked Chromium coverage for manual code entry across all five multiplayer games, including switching to Join mode where the input is initially hidden. The regression checks client-side input normalization only; server-side room validity and authorization remain enforced by the game RPCs.
+- Implemented directly on `main` after PR #23 merged. No schema, migration, production data, or production deployment changes.
