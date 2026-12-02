@@ -593,6 +593,9 @@ try {
 
   // Blackjack: create a mocked table whose first authoritative snapshot is settled.
   const blackjackPage = await createFinishTestPage();
+  const blackjackRpcCalls = [];
+  const blackjackPageErrors = [];
+  blackjackPage.on("pageerror", error => blackjackPageErrors.push(error.message));
   const blackjackSnapshot = {
     id: "blackjack-finish-test",
     code: "BJTEST",
@@ -627,6 +630,7 @@ try {
     }
     if (!url.includes("/rest/v1/rpc/")) return route.abort();
     const name = url.split("/").pop();
+    if (route.request().method() === "POST") blackjackRpcCalls.push({ name, body: route.request().postData() });
     if (name === "karden_my_profile") {
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameProfile) });
     }
@@ -676,8 +680,10 @@ try {
     console.log("PASS Blackjack celebration · settled snapshot, polite status, reduced motion, no overflow and non-blocking table controls");
   } catch (error) {
     failures++;
-    console.error(`FAIL Blackjack celebration: ${error.message}`);
-    await blackjackPage.screenshot({ path: "/tmp/karden-blackjack-celebration-failure.png", fullPage: true }).catch(() => {});
+    const bodyText = await blackjackPage.locator("body").innerText().catch(() => "<body unavailable>");
+    const uiError = await blackjackPage.locator(".bj-error").innerText().catch(() => "");
+    console.error(`FAIL Blackjack celebration: ${error.message}; RPC=${JSON.stringify(blackjackRpcCalls)}; UI=${uiError}; PAGE_ERRORS=${JSON.stringify(blackjackPageErrors)}; BODY=${bodyText.slice(0, 1800)}`);
+    await blackjackPage.screenshot({ path: "/tmp/karden-failed-blackjack-celebration.png", fullPage: true }).catch(() => {});
   } finally {
     await blackjackPage.close();
   }
