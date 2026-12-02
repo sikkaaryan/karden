@@ -303,7 +303,7 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 | WS-03 Shared animation/celebration | Shared celebration component integrated into KARDEN, UNO, Teen Patti, Blackjack, Tic Tac Toe, RPS, Wordle and winning Slots results; Lucky Spin retains its dedicated prize modal | Visual/timing QA across all nine experiences; no-layout-shift/input-blocking checks; reduced-motion and duplicate-result checks | Integration pass; QA open |
 | WS-04 Avatar/profile | Shared avatar rendering; 12 built-in options; client upload validation aligned to 2 MB bucket limit; new avatar value added through mirrored additive migration | Verify persistence and consistent rendering in profile/lobby/chat/seats/scoreboards/invites; test upload MIME/size/path enforcement and fallback; real-device QA | Partial |
 | WS-05 Animated visual identity | Lobby artwork tiles and first motion-safe entrance/hover slice; global emerald/gold motion primitives and reduced-motion CSS | Finish common tokens and per-game visual polish; inspect all nine screens for consistent art direction, portrait fit, overflow and reduced-motion behaviour | Partial |
-| WS-06 Unified audio | Shared Web Audio helper/preferences, lobby controls, gesture unlock, and effects wired across all nine games | Verify mute/volume/persistence and no duplicate overlap; test iOS Safari/installed PWA unlock; music preference currently has no playback catalogue/player; accessibility QA | Partial |
+| WS-06 Unified audio | Shared Web Audio helper/preferences, lobby controls, gesture unlock, effects wired across all nine games, and opt-in original ambient tones with separate music volume | Verify mute/volume/persistence and no duplicate overlap; test iOS Safari/installed PWA unlock and background/foreground behavior; accessibility QA | Partial |
 
 ### Execution and release order
 1. Continue frontend-only work that does not require database schema changes (shared invite presentation/contracts, avatar consistency, visual/audio QA harnesses).
@@ -316,3 +316,13 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Inspected GitHub Actions runs #46795574748, #46795557738 and #46795537100. Each verify job completed successfully, including dependency install, audit, lint, typecheck, production build and Chromium mobile test step.
 - The latest documented in-flight-delivery race scenario has a successful browser-run result in #46795574748; this is still a synthetic/mocked browser test, not live multiplayer or physical-device verification.
 - The workflow-run lookup is scoped to pull-request runs and returned no additional runs for the documented commit; this does not establish that no other branch runs exist.
+
+
+### WS-06 — opt-in ambient music foundation — 2026-12-02
+- Added an optional, locally generated ambient chord using Web Audio oscillators; no recorded track, third-party music, external request or asset was introduced.
+- Added an explicit ambient music ON/OFF control to the lobby audio settings. It defaults OFF, starts only after the player opts in and the browser audio context has received a user gesture, and fades out/stops when disabled, master-muted, or music volume is set to zero.
+- Added persisted ambientMusic preference with backwards-compatible defaults, bounded volume normalization, and shared device-level settings across all games.
+- Added an isolated Chromium regression scenario for no autoplay before interaction, opt-in oscillator start, music-volume persistence, clean oscillator stop and persisted master mute.
+- Changed files: `lib/audio.ts`, `components/audio-toggle.tsx`, `scripts/mobile-layout-test.mjs`.
+- CI verification is pending for this commit. The browser scenario uses a fake AudioContext to assert lifecycle behavior; it does not prove audible output, iOS Safari/PWA unlock behavior, or physical-device battery/performance.
+- No game rules, RPCs, schema, migrations, player data, main branch, production database or deployment were changed.
