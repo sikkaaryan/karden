@@ -364,3 +364,11 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - Changed files: `components/shared-chat.tsx`, `app/room/[code]/page.tsx`, `app/games/teen-patti/page.tsx`.
 - Verification: added a mocked Chromium assertion for existing and optimistic KARDEN chat avatars in commit `e7dcbb51`; CI is pending for the avatar component/adapters and this regression. No live multiplayer, upload-path, iOS Safari/PWA or physical-device test is claimed.
 - Main, production deployment, and production database remain untouched.
+
+### WS-04 — rejected avatar upload state guard — 2026-12-02
+- Fixed a stale-selection edge case in the profile avatar picker: choosing an unsupported MIME type or an image over 2 MB now clears any previously accepted file instead of leaving it queued for upload. The file input is reset after each selection so the same file can be selected again after correction.
+- Added a mocked Chromium regression to the existing mobile test: select a valid image, replace it with an invalid text file, save the profile, and assert that no stale storage upload occurs and the existing built-in avatar is retained.
+- Changed files: `components/avatar-picker.tsx`, `scripts/mobile-layout-test.mjs`.
+- Commits: `22877013a559a46eafd95a470aef58b741bb34a1` (fix), `474d1f0d158b8c3671c787a6b8348262633099fe` (regression).
+- Verification: preceding V2 runs #536 and #537 passed the mobile layout matrix, shared-chat avatar assertions, audio regression, dependency audit, lint, typecheck and production build. The new avatar-picker regression is pending CI on this change; no pass is claimed yet.
+- The test uses mocked auth/RPC/storage endpoints; it does not prove Supabase bucket policy enforcement or a real image upload. No database, schema, RPC, production, or main-branch change was made.
