@@ -662,3 +662,15 @@ This roll-up distinguishes implementation already present in V2 from workstream 
 - GitHub Actions: no V2 runs are queued or in progress. Latest run [#46890422341](https://github.com/sikkaaryan/karden/actions/runs/46890422341) passed dependency audit, lint, typecheck, production build and the Chromium mobile suite. Earlier failures #46889302221 and #46888544973 were the Lucky Spin result-modal wallet assertion; the subsequent formatting/assertion correction passed in #46889910335 and the latest run remained green. Earlier reconnect expectation failures were also superseded by passing runs.
 - No production migration, main-branch change, merge or deployment was performed. UNO security issue #21 is ready to close after this regression evidence is committed.
 - Next high-priority gate: continue issue #20 / AUD-01 migration-history reconciliation before any further database DDL.
+
+
+### UNO security workstream close-out — 2026-12-02
+- Issue #21 was closed after the committed SQL regression passed against the connected Supabase project. The exact test is retained at `supabase/tests/uno_challenge_authorization.sql`; no permanent fixture rows, production DDL or function changes were left behind.
+- CI run [#46892497204](https://github.com/sikkaaryan/karden/actions/runs/46892497204) passed after adding the regression file. No V2 workflow runs are pending at the time of this update.
+
+### AUD-01 migration reconciliation — content evidence update
+- Confirmed the live Supabase migration history retains original `statements` and `rollback` arrays, enabling direct comparison rather than relying only on version/name metadata.
+- For the 32 exact-version pairs, raw Git-blob comparison matched 0/32; conservative normalized SQL text comparison matched 11/32 and did not match 21/32. Early no-op marker files and the enlarged baseline snapshot account for several obvious divergences.
+- Found 27 same-name/different-timestamp candidate pairs; these are not treated as equivalent without content review. The migration map and full exact-version comparison table are in `docs/V2-MIGRATION-RECONCILIATION.md`.
+- No authoritative baseline is selected. AUD-01 remains open; do not replay/repair history, apply production DDL, or deploy until the remaining content/catalog reconciliation is reviewed.
+- Next concrete step: diff the 21 non-normalized exact-version pairs and map the 27 timestamp-renamed candidates, then compare the V2 baseline snapshot with a read-only schema-only export of live Supabase.

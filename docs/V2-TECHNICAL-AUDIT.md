@@ -359,3 +359,18 @@ A catalog-only query of the live public RPCs and snapshot function definitions f
 - Tic Tac Toe `karden_game3_snapshot` and Rock Paper Scissors `karden_game5_snapshot` return player names/IDs but no avatars; no game3/game5 chat RPCs were found.
 
 This confirms that completing avatar display and shared room chat consistently across every multiplayer game requires backend payload/RPC work, not just adding a front-end component. The migration-history mismatch above remains unresolved, so no such DDL or function replacement was made. These were read-only catalog queries; no database object or data was changed.
+
+
+## Superseding verification updates — 2026-12-02
+
+### UNO challenge regression completion
+- The earlier note that legitimate challenge success/failure flows remained untested is superseded.
+- Added `supabase/tests/uno_challenge_authorization.sql` on V2 and executed that exact file against the connected Supabase project. It passed the 14-RPC security-contract assertions, non-member rejection/no-mutation scenario, legitimate successful challenge (+4 to offender and turn returned to challenger), and legitimate failed challenge (+6 to challenger and turn advanced to offender).
+- The test used synthetic `request.jwt.claim.sub` values, verified authenticated/anon EXECUTE privileges separately, created no auth users and removed its synthetic rooms before completion. It is a database-level regression, not real-device multiplayer QA.
+- All 14 public UNO SECURITY DEFINER RPCs were reviewed. No second NULL-sensitive non-member bypass was found. The earlier defensive observation about `uno_accept_draw4` not explicitly checking for a missing state row remains a follow-up; it was not a demonstrated non-member mutation path and no production function was changed.
+
+### Migration content evidence
+- A fresh inspection confirmed `supabase_migrations.schema_migrations` stores `statements text[]` and `rollback text[]`, so original migration SQL is available for comparison.
+- The 32 exact-version live/repository pairs have 0 raw Git-blob matches. A conservative comment/whitespace/case normalization matches 11/32; 21/32 remain different under that normalization. See [V2 migration reconciliation](./V2-MIGRATION-RECONCILIATION.md) for the full pair table and counts.
+- The `20261127201514` repository file is a 47,568-character fresh-project baseline snapshot, while the same-version live migration statement is 8,205 characters. Several early exact-version repository files are 118/144-byte markers against multi-kilobyte live SQL.
+- The earlier 111/61/30 and 82-entry audit counts are superseded by the current 114 live rows / 64 V2 SQL files / 32 exact version matches. No baseline has been approved and the migration gate remains closed.

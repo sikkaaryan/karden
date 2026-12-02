@@ -195,3 +195,72 @@ This is a **version-prefix inventory only**. It does not prove whether a change 
 - No migration was applied.
 - No table, function, policy, trigger, storage object or production data was changed.
 - The database migration gate remains closed until the reconciliation is reviewed.
+
+
+## Stored SQL statement content comparison — 2026-12-02
+
+A read-only catalog inspection confirmed that `supabase_migrations.schema_migrations` stores the original `statements text[]` and `rollback text[]`, in addition to version and name. This makes a direct content comparison possible; version/name matching alone is not sufficient.
+
+### Exact-version content results
+
+- Live history: 114 rows. V2 migration directory: 64 SQL files / 62 unique filename prefixes.
+- There are 32 exact version-prefix pairs.
+- Reconstructed Git blob SHA-1 values from the live stored statements (joined with LF) matched **0/32** repository blob SHAs byte-for-byte. The same check with a single trailing LF also matched 0/32.
+- A conservative text normalization (remove SQL line/block comments, lowercase, collapse whitespace, trim terminal semicolons) matched **11/32** pairs. The other **21/32** did not match under that normalization and need a statement-level diff. This is not a SQL-parser equivalence proof; a normalized match is a strong textual match, not proof that every execution detail is identical.
+
+| Live version | Live migration name | Live SQL chars | V2 file chars | Normalized text match |
+|---|---|---:|---:|---|
+| `20261127201514` | `karden_rooms_and_guest_lobby` | 8,205 | 47,568 | No |
+| `20261127201643` | `karden_game_start_and_turns` | 10,490 | 144 | No |
+| `20261127201702` | `karden_round_scoring_and_snapshots` | 10,314 | 144 | No |
+| `20261127201736` | `karden_reveal_hands_and_eliminated_snapshots` | 6,462 | 144 | No |
+| `20261127201753` | `fix_room_code_generation` | 2,606 | 144 | No |
+| `20261127201811` | `fix_round_phase_cast` | 4,225 | 144 | No |
+| `20261127201910` | `karden_timeouts_and_host_controls` | 8,409 | 144 | No |
+| `20261127201922` | `harden_timeout_and_kick_controls` | 5,384 | 144 | No |
+| `20261127202012` | `validate_turn_deadlines_and_room_settings` | 14,868 | 144 | No |
+| `20261127202034` | `isolate_privileged_game_functions` | 39,347 | 144 | No |
+| `20261127202342` | `fix_end_room_text_cast` | 1,157 | 118 | No |
+| `20261127202415` | `karden_private_realtime_broadcasts` | 2,228 | 118 | No |
+| `20261127202443` | `karden_chat_and_reactions` | 5,893 | 118 | No |
+| `20261127202551` | `index_karden_chat_foreign_keys` | 203 | 118 | No |
+| `20261127202702` | `return_pending_cards_on_player_removal` | 6,024 | 118 | No |
+| `20261127204109` | `karden_avatar_storage` | 796 | 973 | Yes |
+| `20261127204221` | `karden_profiles_and_stats` | 4,777 | 5,012 | No |
+| `20261127204449` | `karden_presence_heartbeat` | 2,614 | 2,732 | No |
+| `20261127204707` | `validate_player_avatars` | 1,371 | 1,595 | No |
+| `20261127204803` | `explicit_deny_rls_policies` | 1,021 | 1,178 | Yes |
+| `20261127204835` | `limit_avatar_storage_to_one_object` | 567 | 661 | No |
+| `20261127205118` | `karden_editable_profile` | 1,933 | 1,933 | Yes |
+| `20261127205225` | `karden_editable_profile` | 1,898 | 251 | No |
+| `20261129063946` | `karden_fix_null_rematch_snapshot` | 899 | 900 | Yes |
+| `20261130081517` | `teen_patti_bet_muflis_winner_details` | 1,805 | 1,870 | Yes |
+| `20261130081539` | `teen_patti_chat_and_turn_timeouts` | 6,975 | 7,072 | No |
+| `20261130081639` | `teen_patti_auto_start_and_wild_trail_fix` | 755 | 755 | Yes |
+| `20261130114709` | `karden_game5_rock_paper_scissors` | 13,367 | 13,367 | Yes |
+| `20261130114807` | `fix_game5_room_code_crypto_schema` | 424 | 424 | Yes |
+| `20261201160901` | `karden_wordle_unlimited_games` | 8,546 | 8,546 | Yes |
+| `20261201200237` | `uno_challenge_reject_non_members` | 2,917 | 2,916 | Yes |
+| `20261201200419` | `restrict_wordle_probe_execution` | 273 | 272 | Yes |
+
+The early 118/144-byte repository files are history markers, not copies of the SQL stored in the live migration record. The first V2 file is explicitly a fresh-project baseline snapshot: its 47,568-character content is materially different from the 8,205-character SQL recorded under the same live version. It must not be assumed to be the original applied migration or the authoritative live baseline.
+
+### Same-name candidates with different timestamps
+
+- 57 live migration entries have at least one same-named V2 SQL file; this includes exact-version matches.
+- 27 live-to-repository candidate pairs have the same migration name but different version IDs. Examples include Lucky Spin, Teen Patti rule fixes, Tic Tac Toe, UNO room-code fixes and the twelfth-avatar migration.
+- 57 live migration names have no same-named V2 file; 8 V2 files have no same-named live entry.
+- These name-based pairs are search candidates only. They are not classified as equivalent until their stored SQL is compared with the candidate file and current live catalog state.
+
+### Baseline decision and next work
+
+No authoritative baseline is selected yet. The current V2 baseline snapshot, no-op history markers, duplicate version prefixes and missing historical Blackjack/Teen Patti/UNO files prevent safe direct replay.
+
+Next steps:
+1. Diff the 21 non-normalized exact-version pairs and all 27 same-name/different-version candidates against their stored live statements.
+2. Map unmatched live migrations to Git history and inspect their effects in current tables, constraints, indexes, RLS policies, triggers and function definitions.
+3. Compare the V2 baseline snapshot against a read-only schema-only export of the live database and identify objects already represented by it.
+4. Publish a reviewed manifest with one classification per live and repository migration: exact, normalized-equivalent, timestamp-renamed, baseline-covered, superseded, repository-only/unapplied, or unresolved.
+5. Only after review, define a forward-only additive migration workflow. Do not reset, replay, repair migration history, or apply production DDL as part of this investigation.
+
+No migration or database object was changed during this comparison.
