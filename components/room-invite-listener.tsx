@@ -41,7 +41,13 @@ export function RoomInviteListener() {
         const db = supabase();
         const [kardenResult,gameResult] = await Promise.all([
           db.rpc("karden_room_invites"),
-          db.rpc("karden_game_room_invites").catch(() => ({data:{incoming:[]},error:null})),
+          (async () => {
+            try {
+              return await db.rpc("karden_game_room_invites");
+            } catch {
+              return { data: { incoming: [] }, error: null };
+            }
+          })(),
         ]);
         if (kardenResult.error) throw kardenResult.error;
         if (active) {
