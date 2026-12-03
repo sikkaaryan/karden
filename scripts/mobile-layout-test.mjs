@@ -327,9 +327,19 @@ try {
           assert.ok(rpcCalls.some(call => call.name === "karden_send_message" && call.payload.p_body === "Nice move!" && call.payload.p_kind === "text"),
             "quick preset should use the normal text-message RPC contract");
 
-          // The original KARDEN room uses a path-based invite URL (rather than ?room=).
-          // Verify both the native share payload and the clipboard fallback.
+          // Invitations must disappear as soon as gameplay starts.
+          assert.equal(await page.locator('button[aria-label="Share room"]').count(), 0,
+            "active KARDEN gameplay must not expose invite sharing");
+          assert.equal(await page.locator('button[aria-label="Copy room link"]').count(), 0,
+            "active KARDEN gameplay must not expose invite-link copying");
+
+          // The original KARDEN lobby uses a path-based invite URL (rather than ?room=).
+          // Verify both the native share payload and the clipboard fallback only in the lobby.
+          room.status = "lobby";
+          await page.reload({ waitUntil: "domcontentloaded" });
+          await page.getByText("Players at the table").waitFor();
           const kardenInviteButton = page.locator('button[aria-label="Share room"]');
+          assert.equal(await kardenInviteButton.count(), 1, "KARDEN lobby must expose room invitations");
           await kardenInviteButton.click();
           await page.waitForFunction(() => window.__kardenShareCalls?.length === 1);
           const kardenSharePayload = await page.evaluate(() => window.__kardenShareCalls[0]);
