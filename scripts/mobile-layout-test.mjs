@@ -67,7 +67,7 @@ try {
         pendingPick: false,
         handTotal: 9,
         messages: playerCount === 2 && viewport.name === "iPhone 16 Pro"
-          ? [{ id: "existing-same-text", playerId: me, name: "You", body: "gg", createdAt: new Date().toISOString(), kind: "text" }]
+          ? [{ id: "existing-same-text", playerId: me, name: "You", body: "gg", createdAt: new Date().toISOString(), kind: "text", avatar: "character-01" }]
           : [],
       };
       const page = await browser.newPage({ viewport, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
@@ -249,7 +249,7 @@ try {
           await page.locator('button[aria-label="Open table chat"]').click();
           const chatInput = page.locator('input[aria-label="Table chat message"]');
           assert.ok(
-            await page.locator('svg[role="img"][aria-label="You illustrated avatar"]').count() >= 2,
+            await page.locator('img[alt="You avatar"]').count() >= 2,
             "room chat should render the sender profile avatar beside an existing message",
           );
           await chatInput.fill("gg");
@@ -1530,7 +1530,7 @@ try {
       assert.equal((await createResponse).status(), 200, "RPS create-room RPC must succeed before invite sharing");
       assert.equal((await snapshotResponse).status(), 200, "RPS waiting-room snapshot must load before invite sharing");
       await sharePage.locator(".rps-wait").waitFor({ state: "visible" });
-      const inviteButton = sharePage.locator(".rps-wait button");
+      const inviteButton = sharePage.locator('.rps-wait button[aria-label="Share match invite"]');
       await inviteButton.click();
 
       if (shareCase.mode === "native") {
@@ -1721,8 +1721,8 @@ try {
       name: "Tic Tac Toe", path: "/games/tic-tac-toe", code: "TTTEST",
       createRpc: "karden_game3_create", snapshotRpc: "karden_game3_snapshot", snapshot: inviteTttSnapshot,
       profileSelector: "#ttt-name", profileKind: "value",
-      createSelector: ".ttt-primary", shareSelector: 'button[aria-label="Share match invite"]',
-      statusSelector: 'button[aria-label="Share match invite"]', nativeStatus: "INVITE SENT",
+      createSelector: ".ttt-primary", shareSelector: ".ttt-waiting button",
+      statusSelector: ".ttt-waiting button", nativeStatus: "INVITE SENT",
       title: "Join my KARDEN Tic Tac Toe room", text: "Join my Tic Tac Toe room with code TTTEST.",
     },
   ];
