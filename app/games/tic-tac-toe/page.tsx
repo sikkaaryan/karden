@@ -181,9 +181,9 @@ export default function TicTacToePage() {
           <section className="ttt-match">
             <div className="ttt-match-top">
               <div><p className="ttt-eyebrow">PRIVATE MATCH</p><h1>Tic Tac Toe</h1></div>
-              <div className="flex items-center gap-2">{match.status==="waiting"&&<><button className="ttt-code" onClick={() => void copyCode()}><span>ROOM CODE</span><b>{match.code}</b><small><Copy size={12}/>{copied ? " COPIED" : " COPY"}</small></button><button type="button" className="ttt-code" aria-label="Share match invite" onClick={() => void shareInvite()}><Share2 size={17}/><small>{inviteStatus==="shared"?"SHARED":inviteStatus==="copied"?"LINK COPIED":"SHARE"}</small></button></>}</div>
+              
             </div>
-            <div className="ttt-players">
+            {match.status!=="waiting"&&<div className="ttt-players">
               <div className={"ttt-player " + (match.turnMark === "X" && match.status === "playing" ? "active" : "")}>
                 <div className="ttt-player-symbol x">X</div><div><b>{match.player1Name}</b><small>{isX ? "YOU · PLAYER 1" : "PLAYER 1"}</small></div><strong>X</strong>
               </div>
@@ -191,9 +191,9 @@ export default function TicTacToePage() {
               <div className={"ttt-player " + (match.turnMark === "O" && match.status === "playing" ? "active" : "")}>
                 <div className="ttt-player-symbol o">O</div><div><b>{opponentName}</b><small>{!isX ? "YOU · PLAYER 2" : "PLAYER 2"}</small></div><strong>O</strong>
               </div>
-            </div>
+            </div>}
             {match.status === "waiting" ? (
-              <div className="ttt-waiting"><div className="ttt-wait-pulse"><Users size={25}/></div><h2>Waiting for your opponent</h2><p>Share the room code. Your match begins as soon as they join.</p><button onClick={() => void shareInvite()}><Share2 size={16}/> {inviteStatus === "shared" ? "INVITE SENT" : inviteStatus === "copied" ? "LINK COPIED" : "INVITE A FRIEND"}</button><GameFriendsInvitePanel gameType="tic_tac_toe" gameName="Tic Tac Toe" route="/games/tic-tac-toe" code={match.code} canInvite={match.status==="waiting"&&isX} variant="tic-tac-toe" onError={setError}/></div>
+              <section className="ttt-room-lobby"><div className="ttt-wait-pulse"><Users size={25}/></div><p className="ttt-eyebrow">ROOM LOBBY · TWO PLAYERS</p><h2>Waiting for your opponent</h2><p>Classic Tic Tac Toe · Two players · Connect three marks to win</p><div className="ttt-lobby-roster"><div><b>{match.player1Name}</b><small>HOST{isX?" · YOU":""}</small></div><div><b>{opponentName}</b><small>{match.player2Id?"PLAYER":"WAITING FOR PLAYER"}</small></div></div><GameFriendsInvitePanel gameType="tic_tac_toe" gameName="Tic Tac Toe" route="/games/tic-tac-toe" code={match.code} canInvite={isX} variant="tic-tac-toe" onError={setError}/></section>
             ) : (
               <>
                 <div className={"ttt-turn-banner " + (match.status === "finished" ? "finished" : myTurn ? "your-turn" : "")}>
