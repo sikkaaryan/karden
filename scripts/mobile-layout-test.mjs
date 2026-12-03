@@ -1695,7 +1695,7 @@ try {
   const crossGameInviteCases = [
     {
       name: "Blackjack", path: "/games/blackjack", code: "BJTEST",
-      createRpc: "blackjack_create_table", snapshotRpc: "blackjack_snapshot", snapshot: blackjackSnapshot,
+      createRpc: "blackjack_create_table", snapshotRpc: "blackjack_snapshot", snapshot: { ...blackjackSnapshot, status: "waiting" },
       profileSelector: ".bj-lobby-panel input.field", profileKind: "value",
       createSelector: ".bj-gold-button", shareSelector: 'button[aria-label="Share table invite"]',
       statusSelector: 'button[aria-label="Invite shared"]', nativeStatus: "Invite shared",
@@ -1703,7 +1703,7 @@ try {
     },
     {
       name: "Teen Patti", path: "/games/teen-patti", code: "TPTEST",
-      createRpc: "teen_patti_create", snapshotRpc: "teen_patti_snapshot", snapshot: teenPattiSnapshot,
+      createRpc: "teen_patti_create", snapshotRpc: "teen_patti_snapshot", snapshot: { ...teenPattiSnapshot, status: "waiting", phase: "lobby" },
       profileSelector: ".tp-create-panel .tp-create-name", profileKind: "value",
       createSelector: ".tp-create-submit", shareSelector: '[aria-label="Share Teen Patti invite"]',
       statusSelector: '[aria-label="Share Teen Patti invite"]', nativeStatus: "INVITE SENT", clipboardStatus: "LINK COPIED",
@@ -1721,8 +1721,8 @@ try {
       name: "Tic Tac Toe", path: "/games/tic-tac-toe", code: "TTTEST",
       createRpc: "karden_game3_create", snapshotRpc: "karden_game3_snapshot", snapshot: inviteTttSnapshot,
       profileSelector: "#ttt-name", profileKind: "value",
-      createSelector: ".ttt-primary", shareSelector: ".ttt-waiting button",
-      statusSelector: ".ttt-waiting button", nativeStatus: "INVITE SENT",
+      createSelector: ".ttt-primary", shareSelector: 'button[aria-label="Share match invite"]',
+      statusSelector: 'button[aria-label="Share match invite"]', nativeStatus: "INVITE SENT",
       title: "Join my KARDEN Tic Tac Toe room", text: "Join my Tic Tac Toe room with code TTTEST.",
     },
   ];
