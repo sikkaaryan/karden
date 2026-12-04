@@ -148,12 +148,12 @@ export default function TicTacToePage() {
               <label htmlFor="ttt-name">YOUR DISPLAY NAME</label>
               <input id="ttt-name" value={name} maxLength={24} onChange={e => setName(e.target.value)} placeholder="Your name"/>
               <button className="ttt-primary" disabled={busy || !name.trim() || name.trim() === "Player"} onClick={() => void create()}>
-                {busy ? "CREATING…" : "CREATE A MATCH"} <span>↗</span>
+                {busy ? "CREATING…" : "CREATE ROOM"} <span>↗</span>
               </button>
-              <div className="ttt-or"><i/> OR JOIN A FRIEND <i/></div>
+              <div className="ttt-or"><i/> OR JOIN A ROOM <i/></div>
               <div className="ttt-join-row">
-                <input aria-label="Match code" value={joinCode} onChange={e => setJoinCode(normalizeGameRoomCode(e.target.value))} placeholder="6-CHAR CODE" maxLength={18}/>
-                <button disabled={busy || joinCode.length !== 6 || !name.trim() || name.trim() === "Player"} onClick={() => void join()}>JOIN</button>
+                <input aria-label="Match code" value={joinCode} onChange={e => setJoinCode(normalizeGameRoomCode(e.target.value))} placeholder="ROOM CODE" maxLength={18}/>
+                <button disabled={busy || joinCode.length !== 6 || !name.trim() || name.trim() === "Player"} onClick={() => void join()}>JOIN ROOM</button>
               </div>
               <p className="ttt-hint">Create a match and share its code with one friend.</p>
             </div>
