@@ -63,7 +63,7 @@ as $$
 declare v_game public.karden_game3_rooms;
 begin
   if auth.uid() is null then raise exception 'Guest session required'; end if;
-  if char_length(trim(p_name)) not between 1 and 24 then
+  if char_length(trim(coalesce(p_name,''))) not between 1 and 24 then
     raise exception 'Display name must be 1–24 characters';
   end if;
 
