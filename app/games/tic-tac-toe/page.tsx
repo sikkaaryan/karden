@@ -4,13 +4,13 @@ import { GameFriendsInvitePanel } from "@/components/game-friends-invite-panel";
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Copy, RotateCcw, Share2, Sparkles, Users } from "lucide-react";
+import { ArrowLeft, RotateCcw, Sparkles, Users } from "lucide-react";
 import { ensureGuest, supabase } from "@/lib/supabase";
 import "./tic-tac-toe.css";
 import { Celebration } from "@/components/celebration";
 import { playKardenSound } from "@/lib/audio";
 import { useRoomResume } from "@/lib/room-resume";
-import { isValidGameRoomCode, normalizeGameRoomCode, shareGameInvite } from "@/lib/game-invites";
+import { isValidGameRoomCode, normalizeGameRoomCode } from "@/lib/game-invites";
 import { SharedChat, type SharedChatMessage } from "@/components/shared-chat";
 
 type Match = {
@@ -28,8 +28,6 @@ export default function TicTacToePage() {
   const [match, setMatch] = useState<Match | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [copied, setCopied] = useState(false);
-  const [inviteStatus, setInviteStatus] = useState<"shared" | "copied" | null>(null);
   const channelRef = useRef<ReturnType<ReturnType<typeof supabase>["channel"]> | null>(null);
   const [chatMessages,setChatMessages]=useState<SharedChatMessage[]>([]);const [chatMessagesScope,setChatMessagesScope]=useState("");
   const [chatDraft,setChatDraft]=useState("");const [chatDraftScope,setChatDraftScope]=useState("");
@@ -122,23 +120,6 @@ export default function TicTacToePage() {
     void run("karden_game3_move", { p_code: match.code, p_cell: cell });
   };
   const rematch = () => { if (match) void run("karden_game3_rematch", { p_code: match.code }); };
-  const copyCode = async () => {
-    if (!match) return;
-    try { await navigator.clipboard.writeText(match.code); setCopied(true); window.setTimeout(() => setCopied(false), 1600); }
-    catch { setError("Clipboard access is unavailable. Share the code manually."); }
-  };
-
-  const shareInvite = async () => {
-    if (!match) return;
-    try {
-      const result = await shareGameInvite("Tic Tac Toe", "/games/tic-tac-toe", match.code);
-      setInviteStatus(result);
-      window.setTimeout(() => setInviteStatus(null), 1800);
-    } catch (e) {
-      if (e instanceof Error && e.name !== "AbortError") setError("Could not share invite. Copy the room code instead.");
-    }
-  };
-
   const isX = !!match && match.hostId === uid;
   const myMark = isX ? "X" : "O";
   const opponentName = match?.player2Name || "Waiting for player";
