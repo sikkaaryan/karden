@@ -256,7 +256,7 @@ try {
           await page.locator('button[aria-label="Send chat message"]').click();
           await page.locator('[aria-label="Message failed to send"]').waitFor({ state: "visible" });
           assert.ok(
-            await page.locator('svg[role="img"][aria-label="You illustrated avatar"]').count() >= 3,
+            await page.locator('img[alt="You avatar"]').count() >= 3,
             "optimistic pending chat sends should retain the current player's profile avatar",
           );
           assert.equal(await page.locator('.karden-room [role="alert"]').count(), 1, "failed send should expose its error");
@@ -1004,6 +1004,7 @@ try {
     code: "UNO123",
     status: "finished",
     target: 500,
+    maxPlayers: 4,
     players: [
       { id: gameUserId, name: "Finish Tester", seat: 0, cardCount: 0, score: 500, isHost: true },
       { id: "00000000-0000-4000-8000-000000000002", name: "Opponent", seat: 1, cardCount: 3, score: 200, isHost: false },
@@ -1364,8 +1365,6 @@ try {
     return page;
   }
 
-  let manualInviteCodePassed = 0;
-
   // Manual room-code entry follows the same uppercase/alphanumeric/six-character contract as invite links.
   const manualInviteCodeCases = [
     { name: "Blackjack", path: "/games/blackjack", input: ".bj-join input.field", profile: ".bj-lobby-panel input.field" },
@@ -1529,8 +1528,8 @@ try {
       await sharePage.locator(".rps-primary").click();
       assert.equal((await createResponse).status(), 200, "RPS create-room RPC must succeed before invite sharing");
       assert.equal((await snapshotResponse).status(), 200, "RPS waiting-room snapshot must load before invite sharing");
-      await sharePage.locator(".rps-wait").waitFor({ state: "visible" });
-      const inviteButton = sharePage.locator('.rps-wait button[aria-label="Share match invite"]');
+      await sharePage.locator(".rps-room-lobby").waitFor({ state: "visible" });
+      const inviteButton = sharePage.locator(".game-friends-invite__sharing button:nth-of-type(2)");
       await inviteButton.click();
 
       if (shareCase.mode === "native") {
@@ -1541,21 +1540,21 @@ try {
         const sharedUrl = new URL(payload.url);
         assert.equal(sharedUrl.pathname, "/games/rock-paper-scissors");
         assert.equal(sharedUrl.searchParams.get("room"), "RPSTST");
-        await inviteButton.getByText("INVITE SENT").waitFor({ state: "visible" });
+        await inviteButton.getByText("Invite shared").waitFor({ state: "visible" });
       } else if (shareCase.mode === "clipboard") {
         await sharePage.waitForFunction(() => window.__kardenClipboardWrites?.length === 1);
         const copiedUrl = await sharePage.evaluate(() => window.__kardenClipboardWrites[0]);
         const copied = new URL(copiedUrl);
         assert.equal(copied.pathname, "/games/rock-paper-scissors");
         assert.equal(copied.searchParams.get("room"), "RPSTST");
-        await inviteButton.getByText("LINK COPIED").waitFor({ state: "visible" });
+        await inviteButton.getByText("Link copied").waitFor({ state: "visible" });
       } else if (shareCase.mode === "cancel") {
         await sharePage.waitForFunction(() => window.__kardenShareCalls?.length === 1);
         await sharePage.waitForTimeout(25);
         assert.equal(await sharePage.locator(".rps-error").count(), 0, "user cancellation must not display an error");
-        assert.match(await inviteButton.innerText(), /INVITE A FRIEND/, "cancellation must leave the invite action ready to retry");
+        assert.match(await inviteButton.innerText(), /Share invite/, "cancellation must leave the invite action ready to retry");
       } else {
-        await sharePage.locator(".rps-error").getByText("Could not share invite. Copy the room code instead.").waitFor({ state: "visible" });
+        await sharePage.locator(".rps-error").getByText("Sharing is unavailable in this browser.").waitFor({ state: "visible" });
       }
 
       inviteSharePassed++;
@@ -1697,32 +1696,32 @@ try {
       name: "Blackjack", path: "/games/blackjack", code: "BJTEST",
       createRpc: "blackjack_create_table", snapshotRpc: "blackjack_snapshot", snapshot: { ...blackjackSnapshot, status: "waiting" },
       profileSelector: ".bj-lobby-panel input.field", profileKind: "value",
-      createSelector: ".bj-gold-button", shareSelector: 'button[aria-label="Share table invite"]',
-      statusSelector: 'button[aria-label="Invite shared"]', nativeStatus: "Invite shared",
+      createSelector: ".bj-gold-button", shareSelector: ".game-friends-invite__sharing button:nth-of-type(2)",
+      statusSelector: ".game-friends-invite__sharing button:nth-of-type(2)", nativeStatus: "Invite shared", clipboardStatus: "Link copied",
       title: "Join my KARDEN Blackjack room", text: "Join my Blackjack room with code BJTEST.",
     },
     {
       name: "Teen Patti", path: "/games/teen-patti", code: "TPTEST",
       createRpc: "teen_patti_create", snapshotRpc: "teen_patti_snapshot", snapshot: { ...teenPattiSnapshot, status: "waiting", phase: "lobby" },
       profileSelector: ".tp-create-panel .tp-create-name", profileKind: "value",
-      createSelector: ".tp-create-submit", shareSelector: '[aria-label="Share Teen Patti invite"]',
-      statusSelector: '[aria-label="Share Teen Patti invite"]', nativeStatus: "INVITE SENT", clipboardStatus: "LINK COPIED",
+      createSelector: ".tp-create-submit", shareSelector: ".game-friends-invite__sharing button:nth-of-type(2)",
+      statusSelector: ".game-friends-invite__sharing button:nth-of-type(2)", nativeStatus: "Invite shared", clipboardStatus: "Link copied",
       title: "Join my KARDEN Teen Patti room", text: "Join my Teen Patti room with code TPTEST.",
     },
     {
       name: "UNO", path: "/games/uno", code: "UNO123",
       createRpc: "uno_create_room", snapshotRpc: "uno_snapshot", snapshot: unoInviteSnapshot,
       profileSelector: ".uno-profile-name strong", profileKind: "text",
-      createSelector: ".uno-entry .uno-primary", shareSelector: 'button[aria-label="Share UNO invite"]',
-      statusSelector: 'button[aria-label="Share UNO invite"]', nativeStatus: "SHARED",
+      createSelector: ".uno-entry .uno-primary", shareSelector: ".game-friends-invite__sharing button:nth-of-type(2)",
+      statusSelector: ".game-friends-invite__sharing button:nth-of-type(2)", nativeStatus: "Invite shared", clipboardStatus: "Link copied",
       title: "Join my KARDEN UNO room", text: "Join my UNO room with code UNO123.",
     },
     {
       name: "Tic Tac Toe", path: "/games/tic-tac-toe", code: "TTTEST",
       createRpc: "karden_game3_create", snapshotRpc: "karden_game3_snapshot", snapshot: inviteTttSnapshot,
       profileSelector: "#ttt-name", profileKind: "value",
-      createSelector: ".ttt-primary", shareSelector: ".ttt-waiting button",
-      statusSelector: ".ttt-waiting button", nativeStatus: "INVITE SENT",
+      createSelector: ".ttt-primary", shareSelector: ".game-friends-invite__sharing button:nth-of-type(2)",
+      statusSelector: ".game-friends-invite__sharing button:nth-of-type(2)", nativeStatus: "Invite shared", clipboardStatus: "Link copied",
       title: "Join my KARDEN Tic Tac Toe room", text: "Join my Tic Tac Toe room with code TTTEST.",
     },
   ];
@@ -1770,20 +1769,27 @@ try {
       input: ".bj-join input.field", profile: ".bj-lobby-panel input.field",
       join: ".bj-outline-button", error: ".bj-error",
       joinRpc: "blackjack_join_table", snapshotRpc: "blackjack_snapshot",
-      snapshot: blackjackSnapshot,
+      startRpc: "blackjack_start_table", startSelector: ".bj-room-lobby .bj-gold-button",
+      lobbySelector: ".bj-room-lobby", gameSelector: ".bj-table-info",
+      snapshot: { ...blackjackSnapshot, status: "waiting", phase: "betting" },
     },
     {
       name: "Teen Patti", path: "/games/teen-patti", code: "TPTEST",
       input: ".tp-create-code", profile: ".tp-create-name:not(.tp-create-code)",
       join: ".tp-create-submit", error: ".tp-error",
       joinRpc: "teen_patti_join", snapshotRpc: "teen_patti_snapshot",
-      snapshot: teenPattiSnapshot,
+      startRpc: "teen_patti_start", startSelector: ".tp-primary",
+      startedStatus: "playing", startedPhase: "betting",
+      startedText: { selector: ".tp-status-line", text: "BETTING" },
+      snapshot: { ...teenPattiSnapshot, status: "waiting", phase: "lobby", is_dealer: true },
     },
     {
       name: "UNO", path: "/games/uno", code: "UNO123",
       input: 'input[placeholder="ROOM CODE"]', profile: ".uno-profile-name strong",
       join: ".uno-entry .uno-primary", error: ".uno-error",
       joinRpc: "uno_join_room", snapshotRpc: "uno_snapshot",
+      startRpc: "uno_start", startSelector: ".uno-room-lobby .uno-primary",
+      lobbySelector: ".uno-room-lobby", gameSelector: ".uno-table",
       snapshot: unoInviteSnapshot,
     },
     {
@@ -1791,14 +1797,18 @@ try {
       input: 'input[aria-label="Match code"]', profile: "#ttt-name",
       join: ".ttt-join-row button", error: ".ttt-error",
       joinRpc: "karden_game3_join", snapshotRpc: "karden_game3_snapshot",
-      snapshot: inviteTttSnapshot,
+      startRpc: "karden_game3_start", startSelector: ".ttt-room-lobby .ttt-primary",
+      lobbySelector: ".ttt-room-lobby", gameSelector: ".ttt-board",
+      snapshot: { ...inviteTttSnapshot, player2Id: "opponent-user", player2Name: "Opponent" },
     },
     {
       name: "Rock Paper Scissors", path: "/games/rock-paper-scissors", code: "RPS123",
       input: 'input[aria-label="Room code"]', profile: "#rps-name",
       join: ".rps-join button", error: ".rps-error",
       joinRpc: "karden_game5_join", snapshotRpc: "karden_game5_snapshot",
-      snapshot: rpsInviteJoinSnapshot,
+      startRpc: "karden_game5_start", startSelector: ".rps-room-lobby .rps-primary",
+      lobbySelector: ".rps-room-lobby", gameSelector: ".rps-round",
+      snapshot: { ...rpsInviteJoinSnapshot, player2Id: "opponent-user", player2Name: "Opponent" },
     },
   ];
 
@@ -1847,11 +1857,28 @@ try {
             body: JSON.stringify({ code: rpcCode }),
           });
         }
-        if (name === testCase.snapshotRpc) {
+        if (testCase.startRpc && name === testCase.startRpc) {
           requested.push({ name, payload: route.request().postDataJSON?.() ?? {} });
           return route.fulfill({
             status: 200, contentType: "application/json",
-            body: JSON.stringify({ ...testCase.snapshot, code: rpcCode }),
+            body: JSON.stringify({
+              ...testCase.snapshot,
+              code: rpcCode,
+              status: testCase.startedStatus ?? "playing",
+              ...(testCase.startedPhase ? { phase: testCase.startedPhase } : {}),
+            }),
+          });
+        }
+        if (name === testCase.snapshotRpc) {
+          requested.push({ name, payload: route.request().postDataJSON?.() ?? {} });
+          const snapshot = { ...testCase.snapshot, code: rpcCode };
+          if (testCase.startRpc && requested.some(call => call.name === testCase.startRpc)) {
+            snapshot.status = testCase.startedStatus ?? "playing";
+            if (testCase.startedPhase) snapshot.phase = testCase.startedPhase;
+          }
+          return route.fulfill({
+            status: 200, contentType: "application/json",
+            body: JSON.stringify(snapshot),
           });
         }
         return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
@@ -1887,6 +1914,19 @@ try {
           1,
           testCase.name + " should load exactly one initial snapshot after joining",
         );
+        if (testCase.startRpc) {
+          const startButton = page.locator(testCase.startSelector);
+          await startButton.waitFor({ state: "visible" });
+          assert.equal(await startButton.isEnabled(), true, testCase.name + " host start must be enabled when the room meets its minimum player count");
+          const startResponse = page.waitForResponse(response => response.url().includes("/rest/v1/rpc/" + testCase.startRpc), { timeout: 10000 });
+          await startButton.click();
+          assert.equal((await startResponse).status(), 200, testCase.name + " host start RPC should succeed");
+          assert.ok(requested.some(call => call.name === testCase.startRpc), testCase.name + " should invoke the game-specific host start RPC");
+          if (testCase.lobbySelector) await page.locator(testCase.lobbySelector).waitFor({ state: "hidden", timeout: 10000 });
+          if (testCase.gameSelector) await page.locator(testCase.gameSelector).waitFor({ state: "visible", timeout: 10000 });
+          assert.equal(await page.locator(".game-friends-invite").count(), 0, testCase.name + " invite panel must disappear after gameplay starts");
+          if (testCase.startedText) await page.locator(testCase.startedText.selector).filter({ hasText: testCase.startedText.text }).waitFor({ state: "visible", timeout: 10000 });
+        }
         const snapshotsBeforeResume = requested.filter(call => call.name === testCase.snapshotRpc).length;
         const resumedSnapshot = page.waitForResponse(response => response.url().includes("/rest/v1/rpc/" + testCase.snapshotRpc), { timeout: 5000 });
         await page.evaluate(() => {
@@ -1920,6 +1960,109 @@ try {
   for (const testCase of inviteJoinCases) {
     await runInviteJoinScenario(testCase, true);
     await runInviteJoinScenario(testCase, false);
+  }
+
+  // KARDEN host start gate: the host can start once another player is present;
+  // non-hosts never receive the start control.
+  {
+    const lobbyPlayers = [
+      { id: gameUserId, name: "Finish Tester", avatar: "character-01", seat: 0, score: 0, eliminated: false, connected: true, cardCount: 3, isHost: true },
+      { id: "00000000-0000-4000-8000-000000000002", name: "Opponent", avatar: "character-02", seat: 1, score: 0, eliminated: false, connected: true, cardCount: 3, isHost: false },
+    ];
+    const lobbyRoom = {
+      roomId: "host-start-room", code: "KARDEN", status: "lobby",
+      config: { maxPlayers: 8, initialCards: 3, decks: 1, maxScore: 150, burstPenalty: 20, callThreshold: 10, turnSeconds: 60, jokerRank: "J" },
+      round: 0, currentPlayerId: null, turnDeadline: null, players: lobbyPlayers,
+      me: { id: gameUserId, hand: [] }, drawCount: 52, topDiscard: null,
+      lastAction: null, phase: "lobby", roundResult: null, pendingPick: false,
+      handTotal: 0, messages: [],
+    };
+    let started = false;
+    const page = await createFinishTestPage();
+    try {
+      await page.route(`${gameOrigin}/**`, async route => {
+        const url = route.request().url();
+        if (url.includes("/auth/v1/user")) {
+          return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameUser) });
+        }
+        if (!url.includes("/rest/v1/rpc/")) return route.abort();
+        const name = url.split("/").pop();
+        if (name === "karden_heartbeat") {
+          return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+        }
+        if (name === "karden_room_snapshot") {
+          const snapshot = started ? {
+            ...lobbyRoom, status: "playing", phase: "playing", round: 1,
+            currentPlayerId: gameUserId,
+            turnDeadline: new Date(Date.now() + 60000).toISOString(),
+            topDiscard: { id: "start-discard", rank: "3", suit: "D", value: 3 },
+          } : lobbyRoom;
+          return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(snapshot) });
+        }
+        if (name === "karden_start_game") {
+          started = true;
+          return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ started: true }) });
+        }
+        if (name === "karden_room_invites" || name === "karden_friend_list") {
+          return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+        }
+        if (name === "karden_my_profile") {
+          return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameProfile) });
+        }
+        return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+      });
+      await page.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/room/KARDEN`, { waitUntil: "domcontentloaded" });
+      await page.getByText("Players at the table").waitFor({ state: "visible" });
+      await page.getByRole("button", { name: "Invite a friend" }).waitFor({ state: "visible" });
+      const startButton = page.getByRole("button", { name: "Start game" });
+      await startButton.waitFor({ state: "visible" });
+      assert.equal(await startButton.isEnabled(), true, "KARDEN host start should be enabled with two players");
+      const startResponse = page.waitForResponse(response => response.url().includes("/rest/v1/rpc/karden_start_game"));
+      await startButton.click();
+      assert.equal((await startResponse).status(), 200, "KARDEN host start RPC should succeed");
+      await page.locator(".karden-table").waitFor({ state: "visible" });
+      assert.equal(await page.getByRole("button", { name: "Start game" }).count(), 0, "KARDEN start control must disappear after gameplay begins");
+      assert.equal(await page.getByRole("button", { name: "Invite a friend" }).count(), 0, "KARDEN invite controls must disappear after gameplay begins");
+      console.log("PASS KARDEN room lifecycle · host starts only after second player joins and invites lock after start");
+
+      const nonHostPage = await createFinishTestPage();
+      try {
+        const nonHostRoom = {
+          ...lobbyRoom,
+          players: [
+            { ...lobbyPlayers[0], id: "00000000-0000-4000-8000-000000000003", isHost: true },
+            { ...lobbyPlayers[1], id: gameUserId, isHost: false },
+          ],
+          me: { id: gameUserId, hand: [] },
+        };
+        await nonHostPage.route(`${gameOrigin}/**`, async route => {
+          const url = route.request().url();
+          if (url.includes("/auth/v1/user")) {
+            return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameUser) });
+          }
+          if (!url.includes("/rest/v1/rpc/")) return route.abort();
+          const name = url.split("/").pop();
+          if (name === "karden_heartbeat") return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+          if (name === "karden_room_snapshot") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(nonHostRoom) });
+          if (name === "karden_room_invites" || name === "karden_friend_list") return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+          if (name === "karden_my_profile") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameProfile) });
+          return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+        });
+        await nonHostPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/room/KARDEN`, { waitUntil: "domcontentloaded" });
+        await nonHostPage.getByText("Players at the table").waitFor({ state: "visible" });
+        assert.equal(await nonHostPage.getByRole("button", { name: "Start game" }).count(), 0, "KARDEN non-host must not receive the start control");
+        assert.equal(await nonHostPage.getByRole("button", { name: "Invite a friend" }).count(), 0, "KARDEN non-host must not receive invite controls");
+        console.log("PASS KARDEN room lifecycle · non-host cannot start or invite");
+      } finally {
+        await nonHostPage.close();
+      }
+    } catch (error) {
+      failures++;
+      console.error(`FAIL KARDEN room lifecycle: ${error.message}`);
+      await page.screenshot({ path: "/tmp/karden-room-lifecycle-failure.png", fullPage: true }).catch(() => {});
+    } finally {
+      await page.close();
+    }
   }
 
   // Touch-first lobby artwork gets a slow staggered sheen, but never animates for reduced-motion users.

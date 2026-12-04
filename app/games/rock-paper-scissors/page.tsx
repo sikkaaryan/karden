@@ -4,12 +4,12 @@ import { GameFriendsInvitePanel } from "@/components/game-friends-invite-panel";
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Copy, RotateCcw, Share2, ShieldCheck, Users, Timer, Check } from "lucide-react";
+import { ArrowLeft, RotateCcw, ShieldCheck, Users, Timer } from "lucide-react";
 import { ensureGuest, supabase } from "@/lib/supabase";
 import { Celebration } from "@/components/celebration";
 import { playKardenSound } from "@/lib/audio";
 import { useRoomResume } from "@/lib/room-resume";
-import { isValidGameRoomCode, normalizeGameRoomCode, shareGameInvite } from "@/lib/game-invites";
+import { isValidGameRoomCode, normalizeGameRoomCode } from "@/lib/game-invites";
 import { SharedChat, type SharedChatMessage } from "@/components/shared-chat";
 import "./rock-paper-scissors.css";
 
@@ -30,8 +30,7 @@ const choices:{id:Choice;label:string;symbol:string;beats:Choice;hint:string}[]=
 export default function RockPaperScissorsPage(){
  const [name,setName]=useState("Player"),[uid,setUid]=useState(""),[joinCode,setJoinCode]=useState("");
  const [match,setMatch]=useState<Match|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
- const [copied,setCopied]=useState(false),[now,setNow]=useState(Date.now());
- const [inviteStatus,setInviteStatus]=useState<"shared"|"copied"|null>(null);
+ const [now,setNow]=useState(Date.now());
  const [chatMessages,setChatMessages]=useState<SharedChatMessage[]>([]),[chatMessagesScope,setChatMessagesScope]=useState(""),[chatDraft,setChatDraft]=useState(""),[chatDraftScope,setChatDraftScope]=useState(""),[chatError,setChatError]=useState(""),[chatErrorScope,setChatErrorScope]=useState("");
  const matchRef=useRef<Match|null>(null);
  const chatScope=uid&&match?.id?uid+":"+match.id:"";const visibleChatMessages=chatMessagesScope===chatScope?chatMessages:[];const visibleChatDraft=chatDraftScope===chatScope?chatDraft:"";const visibleChatError=chatErrorScope===chatScope?chatError:"";
@@ -55,10 +54,9 @@ export default function RockPaperScissorsPage(){
  const run=async(fn:string,args:Record<string,unknown>)=>{setBusy(true);setError("");try{const {data,error}=await supabase().rpc(fn,args);if(error)throw error;playKardenSound(fn.includes("choice")||fn.includes("move")?"card":"tap");if(data?.code)await refresh(data.code);else if(match?.code)await refresh(match.code);return data}catch(e){setError(e instanceof Error?e.message:"Action could not be completed.");return null}finally{setBusy(false)}};
  const create=async()=>{await run("karden_game5_create",{p_name:name.trim()})};
  const join=async()=>{const code=normalizeGameRoomCode(joinCode);if(!isValidGameRoomCode(code)){setError("Enter a valid 6-character room code.");return;}await run("karden_game5_join",{p_code:code,p_name:name.trim()})};
+ const startMatch=async()=>{if(match)await run("karden_game5_start",{p_code:match.code})};
  const pick=(choice:Choice)=>{if(match&&!match.myChoice&&match.status==="playing")void run("karden_game5_pick",{p_code:match.code,p_choice:choice})};
  const rematch=()=>{if(match)void run("karden_game5_rematch",{p_code:match.code})};
- const copy=async()=>{if(!match)return;try{await navigator.clipboard.writeText(match.code);setCopied(true);window.setTimeout(()=>setCopied(false),1500)}catch{setError("Clipboard unavailable. Share the code manually.")}};
- const shareInvite=async()=>{if(!match)return;try{const result=await shareGameInvite("Rock Paper Scissors","/games/rock-paper-scissors",match.code);setInviteStatus(result);window.setTimeout(()=>setInviteStatus(null),1800)}catch(e){if(e instanceof Error&&e.name!=="AbortError")setError("Could not share invite. Copy the room code instead.")}};
  const isHost=!!match&&match.hostId===uid;
  const myScore=match?(isHost?match.player1Score:match.player2Score):0;
  const theirScore=match?(isHost?match.player2Score:match.player1Score):0;
@@ -75,18 +73,18 @@ export default function RockPaperScissorsPage(){
   {!match?<section className="rps-lobby">
    <div className="rps-emblem"><span>✊</span><i>VS</i><b>✌️</b></div><p className="rps-eyebrow">TWO PLAYER SHOWDOWN</p><h1>Rock Paper Scissors</h1><p className="rps-sub">Read your rival. Lock your move. Reveal together.</p>
    <div className="rps-panel"><label htmlFor="rps-name">YOUR DISPLAY NAME</label><input id="rps-name" value={name} maxLength={24} onChange={e=>setName(e.target.value)} placeholder="Your name"/>
-    <button className="rps-primary" disabled={busy||!name.trim()||name.trim()==="Player"} onClick={()=>void create()}>{busy?"CREATING…":"CREATE A MATCH"} <span>↗</span></button>
-    <div className="rps-or"><i/> OR JOIN A FRIEND <i/></div><div className="rps-join"><input aria-label="Room code" value={joinCode} onChange={e=>setJoinCode(normalizeGameRoomCode(e.target.value))} maxLength={18} placeholder="6-CHAR CODE"/><button disabled={busy||joinCode.length!==6||!name.trim()} onClick={()=>void join()}>JOIN</button></div>
+    <button className="rps-primary" disabled={busy||!name.trim()||name.trim()==="Player"} onClick={()=>void create()}>{busy?"CREATING…":"CREATE ROOM"} <span>↗</span></button>
+    <div className="rps-or"><i/> OR JOIN A ROOM <i/></div><div className="rps-join"><input aria-label="Room code" value={joinCode} onChange={e=>setJoinCode(normalizeGameRoomCode(e.target.value))} maxLength={18} placeholder="ROOM CODE"/><button disabled={busy||joinCode.length!==6||!name.trim()} onClick={()=>void join()}>JOIN ROOM</button></div>
     <p className="rps-hint"><ShieldCheck size={13}/> Private room · Exactly two players · No leaderboard</p>
    </div>{error&&<p className="rps-error" role="alert">{error}</p>}
   </section>:<section className="rps-game">
-   <div className="rps-game-heading"><div><p className="rps-eyebrow">PRIVATE MATCH</p><h1>Rock Paper Scissors</h1></div><div className="flex items-center gap-2">{match.status==="waiting"&&<><button className="rps-code" onClick={()=>void copy()}><small>ROOM CODE</small><b>{match.code}</b><span><Copy size={11}/>{copied?" COPIED":" COPY"}</span></button><button type="button" className="rps-code" aria-label="Share match invite" onClick={()=>void shareInvite()}><Share2 size={16}/><span>{inviteStatus==="shared"?"SHARED":inviteStatus==="copied"?"LINK COPIED":"SHARE"}</span></button></>}</div></div>
-   <div className="rps-scoreboard">
+   <div className="rps-game-heading"><div><p className="rps-eyebrow">PRIVATE MATCH</p><h1>Rock Paper Scissors</h1></div></div>
+   {match.status!=="waiting"&&<div className="rps-scoreboard">
     <div className="rps-player"><span className="rps-avatar">{isHost?"♠":"♦"}</span><b>{isHost?match.player1Name:match.player2Name||"You"}</b><small>YOU</small><strong>{myScore}</strong></div>
     <div className="rps-score-mid"><span>ROUND</span><b>{Math.min(match.roundNumber,5)}<i>/5</i></b><small>FIRST TO 3</small></div>
     <div className="rps-player opponent"><span className="rps-avatar">{isHost?"♦":"♠"}</span><b>{opponent}</b><small>{match.player2Id?"OPPONENT":"WAITING"}</small><strong>{theirScore}</strong></div>
-   </div>
-   {match.status==="waiting"?<div className="rps-wait"><div className="rps-wait-icon"><Users size={26}/></div><h2>Waiting for your opponent</h2><p>Share your room code. The 15-second rounds begin when your friend joins.</p><button onClick={()=>void shareInvite()}><Share2 size={16}/>{inviteStatus==="shared"?"INVITE SENT":inviteStatus==="copied"?"LINK COPIED":"INVITE A FRIEND"}</button><GameFriendsInvitePanel gameType="rock_paper_scissors" gameName="Rock Paper Scissors" route="/games/rock-paper-scissors" code={match.code} canInvite={match.status==="waiting"&&isHost} variant="rock-paper-scissors" onError={setError}/></div>:match.status==="finished"?<div className="rps-result">
+   </div>}
+   {match.status==="waiting"?<section className="rps-room-lobby"><div className="rps-wait-icon"><Users size={26}/></div><p className="rps-eyebrow">ROOM LOBBY · TWO PLAYERS</p><h2>{match.player2Id?"Players ready":"Waiting for your opponent"}</h2><p>Best of five · 15-second selection timer · First to three wins</p>{(!isHost||!!match.player2Id)&&<div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2"><small>ROOM CODE</small><b className="tracking-[.25em]">{match.code}</b></div>}<div className="rps-lobby-roster"><div><b>{match.player1Name}</b><small>HOST{isHost?" · YOU":""}</small></div><div><b>{match.player2Name||"Open seat"}</b><small>{match.player2Id?"PLAYER":"WAITING FOR PLAYER"}</small></div></div><GameFriendsInvitePanel gameType="rock_paper_scissors" gameName="Rock Paper Scissors" route="/games/rock-paper-scissors" code={match.code} canInvite={isHost && !match.player2Id} variant="rock-paper-scissors" onError={setError}/>{isHost?<button className="rps-primary mt-4" disabled={busy||!match.player2Id} onClick={()=>void startMatch()}>START GAME ↗</button>:<p className="rps-secret mt-4">Waiting for the host to start the match…</p>}</section>:match.status==="finished"?<div className="rps-result">
     <div className="rps-trophy">{match.winnerId===uid?"🏆":"✦"}</div><p className="rps-eyebrow">MATCH COMPLETE</p><h2>{match.winnerId===uid?"VICTORY":match.winnerId?"MATCH LOST":"IT'S A DRAW"}</h2><p>{match.winnerId===uid?"You won the best of five.":match.winnerId?opponent+" takes the match.":"Neither player reached three wins."}</p>
     <div className="rps-final-score"><b>{myScore}</b><span>—</span><b>{theirScore}</b></div>
     <button className="rps-primary" disabled={busy||voted} onClick={rematch}><RotateCcw size={16}/>{voted?"WAITING FOR OPPONENT":"REMATCH"}</button><p className="rps-rematch-note">{voted?"Your rematch vote is in.":"Both players must agree to start again."}</p><Link href="/" className="rps-back-home">BACK TO MINI GAMES</Link>

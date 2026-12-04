@@ -412,6 +412,7 @@ export default function Room() {
                   </div>
                   <p className="muted text-xs mt-4 text-center">Waiting for the host to start the game</p>
                 </section>
+                {me?.isHost && room.players.length < room.config.maxPlayers && <>
                 <section className="panel p-4 mb-4">
                   <div className="flex items-center justify-between gap-3">
                     <div><p className="eyebrow">Your KARDEN friends</p><p className="muted text-xs mt-1">Invite an accepted friend straight to this table.</p></div>
@@ -437,6 +438,7 @@ export default function Room() {
                     </button>
                   </div>
                 </section>
+                </> }
                 <section className="panel p-5 mb-4">
                   <div className="flex items-center gap-2 mb-4">
                     <Shield size={16} className="gold" />

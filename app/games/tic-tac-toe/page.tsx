@@ -4,13 +4,13 @@ import { GameFriendsInvitePanel } from "@/components/game-friends-invite-panel";
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Copy, RotateCcw, Share2, Sparkles, Users } from "lucide-react";
+import { ArrowLeft, RotateCcw, Sparkles, Users } from "lucide-react";
 import { ensureGuest, supabase } from "@/lib/supabase";
 import "./tic-tac-toe.css";
 import { Celebration } from "@/components/celebration";
 import { playKardenSound } from "@/lib/audio";
 import { useRoomResume } from "@/lib/room-resume";
-import { isValidGameRoomCode, normalizeGameRoomCode, shareGameInvite } from "@/lib/game-invites";
+import { isValidGameRoomCode, normalizeGameRoomCode } from "@/lib/game-invites";
 import { SharedChat, type SharedChatMessage } from "@/components/shared-chat";
 
 type Match = {
@@ -28,8 +28,6 @@ export default function TicTacToePage() {
   const [match, setMatch] = useState<Match | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [copied, setCopied] = useState(false);
-  const [inviteStatus, setInviteStatus] = useState<"shared" | "copied" | null>(null);
   const channelRef = useRef<ReturnType<ReturnType<typeof supabase>["channel"]> | null>(null);
   const [chatMessages,setChatMessages]=useState<SharedChatMessage[]>([]);const [chatMessagesScope,setChatMessagesScope]=useState("");
   const [chatDraft,setChatDraft]=useState("");const [chatDraftScope,setChatDraftScope]=useState("");
@@ -116,28 +114,12 @@ export default function TicTacToePage() {
     const result = await run("karden_game3_join", { p_code: code, p_name: name.trim() });
     if (result?.code) setCode(result.code);
   };
+  const startMatch = () => { if (match) void run("karden_game3_start", { p_code: match.code }); };
   const move = (cell: number) => {
     if (!match || busy || match.status !== "playing") return;
     void run("karden_game3_move", { p_code: match.code, p_cell: cell });
   };
   const rematch = () => { if (match) void run("karden_game3_rematch", { p_code: match.code }); };
-  const copyCode = async () => {
-    if (!match) return;
-    try { await navigator.clipboard.writeText(match.code); setCopied(true); window.setTimeout(() => setCopied(false), 1600); }
-    catch { setError("Clipboard access is unavailable. Share the code manually."); }
-  };
-
-  const shareInvite = async () => {
-    if (!match) return;
-    try {
-      const result = await shareGameInvite("Tic Tac Toe", "/games/tic-tac-toe", match.code);
-      setInviteStatus(result);
-      window.setTimeout(() => setInviteStatus(null), 1800);
-    } catch (e) {
-      if (e instanceof Error && e.name !== "AbortError") setError("Could not share invite. Copy the room code instead.");
-    }
-  };
-
   const isX = !!match && match.hostId === uid;
   const myMark = isX ? "X" : "O";
   const opponentName = match?.player2Name || "Waiting for player";
@@ -166,12 +148,12 @@ export default function TicTacToePage() {
               <label htmlFor="ttt-name">YOUR DISPLAY NAME</label>
               <input id="ttt-name" value={name} maxLength={24} onChange={e => setName(e.target.value)} placeholder="Your name"/>
               <button className="ttt-primary" disabled={busy || !name.trim() || name.trim() === "Player"} onClick={() => void create()}>
-                {busy ? "CREATING…" : "CREATE A MATCH"} <span>↗</span>
+                {busy ? "CREATING…" : "CREATE ROOM"} <span>↗</span>
               </button>
-              <div className="ttt-or"><i/> OR JOIN A FRIEND <i/></div>
+              <div className="ttt-or"><i/> OR JOIN A ROOM <i/></div>
               <div className="ttt-join-row">
-                <input aria-label="Match code" value={joinCode} onChange={e => setJoinCode(normalizeGameRoomCode(e.target.value))} placeholder="6-CHAR CODE" maxLength={18}/>
-                <button disabled={busy || joinCode.length !== 6 || !name.trim() || name.trim() === "Player"} onClick={() => void join()}>JOIN</button>
+                <input aria-label="Match code" value={joinCode} onChange={e => setJoinCode(normalizeGameRoomCode(e.target.value))} placeholder="ROOM CODE" maxLength={18}/>
+                <button disabled={busy || joinCode.length !== 6 || !name.trim() || name.trim() === "Player"} onClick={() => void join()}>JOIN ROOM</button>
               </div>
               <p className="ttt-hint">Create a match and share its code with one friend.</p>
             </div>
@@ -181,9 +163,9 @@ export default function TicTacToePage() {
           <section className="ttt-match">
             <div className="ttt-match-top">
               <div><p className="ttt-eyebrow">PRIVATE MATCH</p><h1>Tic Tac Toe</h1></div>
-              <div className="flex items-center gap-2">{match.status==="waiting"&&<><button className="ttt-code" onClick={() => void copyCode()}><span>ROOM CODE</span><b>{match.code}</b><small><Copy size={12}/>{copied ? " COPIED" : " COPY"}</small></button><button type="button" className="ttt-code" aria-label="Share match invite" onClick={() => void shareInvite()}><Share2 size={17}/><small>{inviteStatus==="shared"?"SHARED":inviteStatus==="copied"?"LINK COPIED":"SHARE"}</small></button></>}</div>
+              
             </div>
-            <div className="ttt-players">
+            {match.status!=="waiting"&&<div className="ttt-players">
               <div className={"ttt-player " + (match.turnMark === "X" && match.status === "playing" ? "active" : "")}>
                 <div className="ttt-player-symbol x">X</div><div><b>{match.player1Name}</b><small>{isX ? "YOU · PLAYER 1" : "PLAYER 1"}</small></div><strong>X</strong>
               </div>
@@ -191,9 +173,9 @@ export default function TicTacToePage() {
               <div className={"ttt-player " + (match.turnMark === "O" && match.status === "playing" ? "active" : "")}>
                 <div className="ttt-player-symbol o">O</div><div><b>{opponentName}</b><small>{!isX ? "YOU · PLAYER 2" : "PLAYER 2"}</small></div><strong>O</strong>
               </div>
-            </div>
+            </div>}
             {match.status === "waiting" ? (
-              <div className="ttt-waiting"><div className="ttt-wait-pulse"><Users size={25}/></div><h2>Waiting for your opponent</h2><p>Share the room code. Your match begins as soon as they join.</p><button onClick={() => void shareInvite()}><Share2 size={16}/> {inviteStatus === "shared" ? "INVITE SENT" : inviteStatus === "copied" ? "LINK COPIED" : "INVITE A FRIEND"}</button><GameFriendsInvitePanel gameType="tic_tac_toe" gameName="Tic Tac Toe" route="/games/tic-tac-toe" code={match.code} canInvite={match.status==="waiting"&&isX} variant="tic-tac-toe" onError={setError}/></div>
+              <section className="ttt-room-lobby"><div className="ttt-wait-pulse"><Users size={25}/></div><p className="ttt-eyebrow">ROOM LOBBY · TWO PLAYERS</p><h2>{match.player2Id?"Players ready":"Waiting for your opponent"}</h2><p>Classic Tic Tac Toe · Two players · Connect three marks to win</p>{(!isX||!!match.player2Id)&&<div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2"><small>ROOM CODE</small><b className="tracking-[.25em]">{match.code}</b></div>}<div className="ttt-lobby-roster"><div><b>{match.player1Name}</b><small>HOST{isX?" · YOU":""}</small></div><div><b>{opponentName}</b><small>{match.player2Id?"PLAYER":"WAITING FOR PLAYER"}</small></div></div><GameFriendsInvitePanel gameType="tic_tac_toe" gameName="Tic Tac Toe" route="/games/tic-tac-toe" code={match.code} canInvite={isX && !match.player2Id} variant="tic-tac-toe" onError={setError}/>{error && <p className="ttt-error" role="alert">{error}</p>}{isX?<button className="ttt-primary mt-4" disabled={busy||!match.player2Id} onClick={startMatch}>START GAME ↗</button>:<p className="ttt-board-hint">Waiting for the host to start the match…</p>}</section>
             ) : (
               <>
                 <div className={"ttt-turn-banner " + (match.status === "finished" ? "finished" : myTurn ? "your-turn" : "")}>
