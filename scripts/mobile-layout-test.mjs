@@ -1962,6 +1962,106 @@ try {
     await runInviteJoinScenario(testCase, false);
   }
 
+  // KARDEN host start gate: the host can start once another player is present;
+  // non-hosts never receive the start control.
+  {
+    const lobbyPlayers = [
+      { id: gameUserId, name: "Finish Tester", avatar: "character-01", seat: 0, score: 0, eliminated: false, connected: true, cardCount: 3, isHost: true },
+      { id: "00000000-0000-4000-8000-000000000002", name: "Opponent", avatar: "character-02", seat: 1, score: 0, eliminated: false, connected: true, cardCount: 3, isHost: false },
+    ];
+    const lobbyRoom = {
+      roomId: "host-start-room", code: "KARDEN", status: "lobby",
+      config: { maxPlayers: 8, initialCards: 3, decks: 1, maxScore: 150, burstPenalty: 20, callThreshold: 10, turnSeconds: 60, jokerRank: "J" },
+      round: 0, currentPlayerId: null, turnDeadline: null, players: lobbyPlayers,
+      me: { id: gameUserId, hand: [] }, drawCount: 52, topDiscard: null,
+      lastAction: null, phase: "lobby", roundResult: null, pendingPick: false,
+      handTotal: 0, messages: [],
+    };
+    let started = false;
+    const page = await createFinishTestPage();
+    try {
+      await page.route(`${gameOrigin}/**`, async route => {
+        const url = route.request().url();
+        if (url.includes("/auth/v1/user")) {
+          return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameUser) });
+        }
+        if (!url.includes("/rest/v1/rpc/")) return route.abort();
+        const name = url.split("/").pop();
+        if (name === "karden_heartbeat") {
+          return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+        }
+        if (name === "karden_room_snapshot") {
+          const snapshot = started ? {
+            ...lobbyRoom, status: "playing", phase: "playing", round: 1,
+            currentPlayerId: gameUserId,
+            turnDeadline: new Date(Date.now() + 60000).toISOString(),
+            topDiscard: { id: "start-discard", rank: "3", suit: "D", value: 3 },
+          } : lobbyRoom;
+          return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(snapshot) });
+        }
+        if (name === "karden_start_game") {
+          started = true;
+          return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ started: true }) });
+        }
+        if (name === "karden_room_invites" || name === "karden_friend_list") {
+          return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+        }
+        if (name === "karden_my_profile") {
+          return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameProfile) });
+        }
+        return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+      });
+      await page.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/room/KARDEN`, { waitUntil: "domcontentloaded" });
+      await page.getByText("Players at the table").waitFor({ state: "visible" });
+      const startButton = page.getByRole("button", { name: "Start game" });
+      await startButton.waitFor({ state: "visible" });
+      assert.equal(await startButton.isEnabled(), true, "KARDEN host start should be enabled with two players");
+      const startResponse = page.waitForResponse(response => response.url().includes("/rest/v1/rpc/karden_start_game"));
+      await startButton.click();
+      assert.equal((await startResponse).status(), 200, "KARDEN host start RPC should succeed");
+      await page.locator(".karden-table").waitFor({ state: "visible" });
+      assert.equal(await page.getByRole("button", { name: "Start game" }).count(), 0, "KARDEN start control must disappear after gameplay begins");
+      console.log("PASS KARDEN room lifecycle · host starts only after second player joins");
+
+      const nonHostPage = await createFinishTestPage();
+      try {
+        const nonHostRoom = {
+          ...lobbyRoom,
+          players: [
+            { ...lobbyPlayers[0], id: "00000000-0000-4000-8000-000000000003", isHost: true },
+            { ...lobbyPlayers[1], id: gameUserId, isHost: false },
+          ],
+          me: { id: gameUserId, hand: [] },
+        };
+        await nonHostPage.route(`${gameOrigin}/**`, async route => {
+          const url = route.request().url();
+          if (url.includes("/auth/v1/user")) {
+            return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameUser) });
+          }
+          if (!url.includes("/rest/v1/rpc/")) return route.abort();
+          const name = url.split("/").pop();
+          if (name === "karden_heartbeat") return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+          if (name === "karden_room_snapshot") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(nonHostRoom) });
+          if (name === "karden_room_invites" || name === "karden_friend_list") return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+          if (name === "karden_my_profile") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameProfile) });
+          return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+        });
+        await nonHostPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/room/KARDEN`, { waitUntil: "domcontentloaded" });
+        await nonHostPage.getByText("Players at the table").waitFor({ state: "visible" });
+        assert.equal(await nonHostPage.getByRole("button", { name: "Start game" }).count(), 0, "KARDEN non-host must not receive the start control");
+        console.log("PASS KARDEN room lifecycle · non-host cannot start the game");
+      } finally {
+        await nonHostPage.close();
+      }
+    } catch (error) {
+      failures++;
+      console.error(`FAIL KARDEN room lifecycle: ${error.message}`);
+      await page.screenshot({ path: "/tmp/karden-room-lifecycle-failure.png", fullPage: true }).catch(() => {});
+    } finally {
+      await page.close();
+    }
+  }
+
   // Touch-first lobby artwork gets a slow staggered sheen, but never animates for reduced-motion users.
   const lobbyMotionPage = await createFinishTestPage();
   try {
