@@ -221,3 +221,151 @@ grant execute on function public.karden_game5_join(text,text), public.karden_gam
 -- Revoke accidental anonymous execution of the new public start entry points.
 revoke all on function public.blackjack_start_table(text), public.karden_game3_start(text), public.karden_game5_start(text) from public, anon;
 grant execute on function public.blackjack_start_table(text), public.karden_game3_start(text), public.karden_game5_start(text) to authenticated;
+
+-- Existing members may re-enter a room after it starts; only new members are locked out.
+-- KARDEN room join: membership is checked before the lobby-only admission gate.
+create or replace function karden_private.karden_join_room(p_code text,p_name text,p_avatar text)
+returns jsonb
+language plpgsql
+security definer
+set search_path=''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_room public.karden_rooms;
+  v_player public.karden_players;
+  v_seat integer;
+begin
+  if v_uid is null then raise exception 'Guest session required'; end if;
+
+  select * into v_room
+  from public.karden_rooms
+  where code=upper(trim(p_code))
+  for update;
+
+  if not found then raise exception 'Room not found'; end if;
+
+  if exists(select 1 from public.karden_players where room_id=v_room.id and user_id=v_uid) then
+    select * into v_player from public.karden_players where room_id=v_room.id and user_id=v_uid;
+    return jsonb_build_object('roomId',v_room.id,'code',v_room.code,'playerId',v_player.id);
+  end if;
+
+  if v_room.status <> 'lobby' then raise exception 'Game has already started'; end if;
+  if char_length(trim(coalesce(p_name,''))) not between 1 and 24 then
+    raise exception 'Name must be 1–24 characters';
+  end if;
+
+  if (select count(*) from public.karden_players where room_id=v_room.id) >= (v_room.config->>'maxPlayers')::integer then
+    raise exception 'Room is full';
+  end if;
+
+  select coalesce(max(seat),0)+1 into v_seat
+  from public.karden_players
+  where room_id=v_room.id;
+
+  insert into public.karden_players(room_id,user_id,display_name,avatar,seat)
+  values(v_room.id,v_uid,trim(p_name),coalesce(nullif(p_avatar,''),'ace'),v_seat)
+  returning * into v_player;
+
+  update karden_private.room_state
+  set state=jsonb_set(state,'{players}',
+    coalesce(state->'players','[]'::jsonb) || jsonb_build_array(jsonb_build_object(
+      'playerId',v_player.id,'hand','[]'::jsonb,'total',0
+    )))
+  where room_id=v_room.id;
+
+  return jsonb_build_object('roomId',v_room.id,'code',v_room.code,'playerId',v_player.id);
+end;
+$$;
+
+-- Teen Patti room join: seated players can reconnect after start; new seats remain lobby-only.
+create or replace function karden_private.tp_join(p_code text,p_name text,p_avatar text default 'ace')
+returns jsonb
+language plpgsql
+security definer
+set search_path=''
+as $$
+declare
+  u uuid := auth.uid();
+  t public.teen_patti_rooms%rowtype;
+  n integer;
+  bal bigint;
+begin
+  if u is null then raise exception 'Sign in first'; end if;
+
+  select * into t
+  from public.teen_patti_rooms
+  where code=upper(trim(p_code))
+  for update;
+
+  if not found then raise exception 'Table not found'; end if;
+
+  if exists(select 1 from public.teen_patti_seats where room_id=t.id and user_id=u) then
+    return jsonb_build_object('code',t.code);
+  end if;
+
+  if t.status<>'waiting' then raise exception 'This round has already started'; end if;
+
+  select count(*) into n from public.teen_patti_seats where room_id=t.id;
+  if n>=6 then raise exception 'Table is full'; end if;
+
+  insert into public.karden_chip_wallets(user_id)
+  values(u)
+  on conflict(user_id) do nothing;
+
+  select balance into bal from public.karden_chip_wallets where user_id=u;
+
+  insert into public.teen_patti_seats(room_id,user_id,seat_no,display_name,avatar)
+  values(
+    t.id,u,
+    (select coalesce(max(seat_no),0)+1 from public.teen_patti_seats where room_id=t.id),
+    left(trim(p_name),24),
+    coalesce(nullif(p_avatar,''),'ace')
+  );
+
+  return jsonb_build_object('code',t.code,'balance',bal);
+end;
+$$;
+
+-- UNO room join: existing room members can reconnect; new joins remain lobby-only.
+create or replace function public.uno_join_room(p_name text,p_code text)
+returns jsonb
+language plpgsql
+security definer
+set search_path=''
+as $$
+declare
+  uid uuid := auth.uid();
+  r public.uno_rooms;
+  pid uuid;
+  seatno integer;
+begin
+  if uid is null then raise exception 'Guest session required'; end if;
+
+  select * into r
+  from public.uno_rooms
+  where code=upper(trim(p_code))
+  for update;
+
+  if not found then raise exception 'Room unavailable'; end if;
+
+  if exists(select 1 from public.uno_players where room_id=r.id and user_id=uid) then
+    select id into pid from public.uno_players where room_id=r.id and user_id=uid;
+    return jsonb_build_object('code',r.code,'playerId',pid);
+  end if;
+
+  if r.status<>'lobby' then raise exception 'Room unavailable'; end if;
+
+  select coalesce(max(seat),0)+1 into seatno
+  from public.uno_players
+  where room_id=r.id;
+
+  if seatno>r.max_players then raise exception 'Room is full'; end if;
+
+  insert into public.uno_players(room_id,user_id,display_name,seat)
+  values(r.id,uid,trim(p_name),seatno)
+  returning id into pid;
+
+  return jsonb_build_object('code',r.code,'playerId',pid);
+end;
+$$;
