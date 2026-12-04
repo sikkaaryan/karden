@@ -1770,20 +1770,27 @@ try {
       input: ".bj-join input.field", profile: ".bj-lobby-panel input.field",
       join: ".bj-outline-button", error: ".bj-error",
       joinRpc: "blackjack_join_table", snapshotRpc: "blackjack_snapshot",
-      snapshot: blackjackSnapshot,
+      startRpc: "blackjack_start_table", startSelector: ".bj-room-lobby .bj-gold-button",
+      lobbySelector: ".bj-room-lobby", gameSelector: ".bj-table-info",
+      snapshot: { ...blackjackSnapshot, status: "waiting", phase: "betting" },
     },
     {
       name: "Teen Patti", path: "/games/teen-patti", code: "TPTEST",
       input: ".tp-create-code", profile: ".tp-create-name:not(.tp-create-code)",
       join: ".tp-create-submit", error: ".tp-error",
       joinRpc: "teen_patti_join", snapshotRpc: "teen_patti_snapshot",
-      snapshot: teenPattiSnapshot,
+      startRpc: "teen_patti_start", startSelector: ".tp-primary",
+      startedStatus: "playing", startedPhase: "betting",
+      startedText: { selector: ".tp-status-line", text: "BETTING" },
+      snapshot: { ...teenPattiSnapshot, status: "waiting", phase: "lobby", is_dealer: true },
     },
     {
       name: "UNO", path: "/games/uno", code: "UNO123",
       input: 'input[placeholder="ROOM CODE"]', profile: ".uno-profile-name strong",
       join: ".uno-entry .uno-primary", error: ".uno-error",
       joinRpc: "uno_join_room", snapshotRpc: "uno_snapshot",
+      startRpc: "uno_start", startSelector: ".uno-room-lobby .uno-primary",
+      lobbySelector: ".uno-room-lobby", gameSelector: ".uno-table",
       snapshot: unoInviteSnapshot,
     },
     {
@@ -1791,14 +1798,18 @@ try {
       input: 'input[aria-label="Match code"]', profile: "#ttt-name",
       join: ".ttt-join-row button", error: ".ttt-error",
       joinRpc: "karden_game3_join", snapshotRpc: "karden_game3_snapshot",
-      snapshot: inviteTttSnapshot,
+      startRpc: "karden_game3_start", startSelector: ".ttt-room-lobby .ttt-primary",
+      lobbySelector: ".ttt-room-lobby", gameSelector: ".ttt-board",
+      snapshot: { ...inviteTttSnapshot, player2Id: "opponent-user", player2Name: "Opponent" },
     },
     {
       name: "Rock Paper Scissors", path: "/games/rock-paper-scissors", code: "RPS123",
       input: 'input[aria-label="Room code"]', profile: "#rps-name",
       join: ".rps-join button", error: ".rps-error",
       joinRpc: "karden_game5_join", snapshotRpc: "karden_game5_snapshot",
-      snapshot: rpsInviteJoinSnapshot,
+      startRpc: "karden_game5_start", startSelector: ".rps-room-lobby .rps-primary",
+      lobbySelector: ".rps-room-lobby", gameSelector: ".rps-round",
+      snapshot: { ...rpsInviteJoinSnapshot, player2Id: "opponent-user", player2Name: "Opponent" },
     },
   ];
 
@@ -1847,11 +1858,28 @@ try {
             body: JSON.stringify({ code: rpcCode }),
           });
         }
-        if (name === testCase.snapshotRpc) {
+        if (testCase.startRpc && name === testCase.startRpc) {
           requested.push({ name, payload: route.request().postDataJSON?.() ?? {} });
           return route.fulfill({
             status: 200, contentType: "application/json",
-            body: JSON.stringify({ ...testCase.snapshot, code: rpcCode }),
+            body: JSON.stringify({
+              ...testCase.snapshot,
+              code: rpcCode,
+              status: testCase.startedStatus ?? "playing",
+              ...(testCase.startedPhase ? { phase: testCase.startedPhase } : {}),
+            }),
+          });
+        }
+        if (name === testCase.snapshotRpc) {
+          requested.push({ name, payload: route.request().postDataJSON?.() ?? {} });
+          const snapshot = { ...testCase.snapshot, code: rpcCode };
+          if (testCase.startRpc && requested.some(call => call.name === testCase.startRpc)) {
+            snapshot.status = testCase.startedStatus ?? "playing";
+            if (testCase.startedPhase) snapshot.phase = testCase.startedPhase;
+          }
+          return route.fulfill({
+            status: 200, contentType: "application/json",
+            body: JSON.stringify(snapshot),
           });
         }
         return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
@@ -1887,6 +1915,18 @@ try {
           1,
           testCase.name + " should load exactly one initial snapshot after joining",
         );
+        if (testCase.startRpc) {
+          const startButton = page.locator(testCase.startSelector);
+          await startButton.waitFor({ state: "visible" });
+          assert.equal(await startButton.isEnabled(), true, testCase.name + " host start must be enabled when the room meets its minimum player count");
+          const startResponse = page.waitForResponse(response => response.url().includes("/rest/v1/rpc/" + testCase.startRpc), { timeout: 10000 });
+          await startButton.click();
+          assert.equal((await startResponse).status(), 200, testCase.name + " host start RPC should succeed");
+          assert.ok(requested.some(call => call.name === testCase.startRpc), testCase.name + " should invoke the game-specific host start RPC");
+          if (testCase.lobbySelector) await page.locator(testCase.lobbySelector).waitFor({ state: "hidden", timeout: 10000 });
+          if (testCase.gameSelector) await page.locator(testCase.gameSelector).waitFor({ state: "visible", timeout: 10000 });
+          if (testCase.startedText) await page.locator(testCase.startedText.selector).filter({ hasText: testCase.startedText.text }).waitFor({ state: "visible", timeout: 10000 });
+        }
         const snapshotsBeforeResume = requested.filter(call => call.name === testCase.snapshotRpc).length;
         const resumedSnapshot = page.waitForResponse(response => response.url().includes("/rest/v1/rpc/" + testCase.snapshotRpc), { timeout: 5000 });
         await page.evaluate(() => {
