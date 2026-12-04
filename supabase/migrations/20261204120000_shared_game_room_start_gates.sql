@@ -375,3 +375,17 @@ begin
   return jsonb_build_object('code',r.code,'playerId',pid);
 end;
 $$;
+
+-- Room-join RPCs are authenticated-only. Keep the security-definer internals
+-- unavailable to anon/public even when their public wrappers are callable.
+revoke all on function public.blackjack_join_table(text,text), karden_private.bj_join_table(text,text) from public, anon;
+grant execute on function public.blackjack_join_table(text,text), karden_private.bj_join_table(text,text) to authenticated;
+
+revoke all on function public.karden_game3_join(text,text), public.karden_game5_join(text,text) from public, anon;
+grant execute on function public.karden_game3_join(text,text), public.karden_game5_join(text,text) to authenticated;
+
+revoke all on function karden_private.tp_join(text,text,text), public.teen_patti_join(text,text,text) from public, anon;
+grant execute on function karden_private.tp_join(text,text,text), public.teen_patti_join(text,text,text) to authenticated;
+
+revoke all on function public.uno_join_room(text,text) from public, anon;
+grant execute on function public.uno_join_room(text,text) to authenticated;
