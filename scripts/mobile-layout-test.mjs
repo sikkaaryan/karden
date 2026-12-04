@@ -1004,6 +1004,7 @@ try {
     code: "UNO123",
     status: "finished",
     target: 500,
+    maxPlayers: 4,
     players: [
       { id: gameUserId, name: "Finish Tester", seat: 0, cardCount: 0, score: 500, isHost: true },
       { id: "00000000-0000-4000-8000-000000000002", name: "Opponent", seat: 1, cardCount: 3, score: 200, isHost: false },
