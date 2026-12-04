@@ -256,7 +256,7 @@ try {
           await page.locator('button[aria-label="Send chat message"]').click();
           await page.locator('[aria-label="Message failed to send"]').waitFor({ state: "visible" });
           assert.ok(
-            await page.locator('svg[role="img"][aria-label="You illustrated avatar"]').count() >= 3,
+            await page.locator('img[alt="You avatar"]').count() >= 3,
             "optimistic pending chat sends should retain the current player's profile avatar",
           );
           assert.equal(await page.locator('.karden-room [role="alert"]').count(), 1, "failed send should expose its error");
