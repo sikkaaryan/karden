@@ -4,7 +4,7 @@ import { GameFriendsInvitePanel } from "@/components/game-friends-invite-panel";
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, RotateCcw, ShieldCheck, Users, Timer, Check } from "lucide-react";
+import { ArrowLeft, RotateCcw, ShieldCheck, Users, Timer } from "lucide-react";
 import { ensureGuest, supabase } from "@/lib/supabase";
 import { Celebration } from "@/components/celebration";
 import { playKardenSound } from "@/lib/audio";
