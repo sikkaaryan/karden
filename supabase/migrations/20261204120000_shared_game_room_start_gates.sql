@@ -292,6 +292,9 @@ declare
   bal bigint;
 begin
   if u is null then raise exception 'Sign in first'; end if;
+  if char_length(trim(coalesce(p_name,''))) not between 1 and 24 then
+    raise exception 'Set a valid display name';
+  end if;
 
   select * into t
   from public.teen_patti_rooms
@@ -341,6 +344,9 @@ declare
   seatno integer;
 begin
   if uid is null then raise exception 'Guest session required'; end if;
+  if char_length(trim(coalesce(p_name,''))) not between 1 and 24 then
+    raise exception 'Set a valid display name';
+  end if;
 
   select * into r
   from public.uno_rooms
