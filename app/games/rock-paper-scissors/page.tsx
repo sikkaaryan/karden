@@ -73,8 +73,8 @@ export default function RockPaperScissorsPage(){
   {!match?<section className="rps-lobby">
    <div className="rps-emblem"><span>✊</span><i>VS</i><b>✌️</b></div><p className="rps-eyebrow">TWO PLAYER SHOWDOWN</p><h1>Rock Paper Scissors</h1><p className="rps-sub">Read your rival. Lock your move. Reveal together.</p>
    <div className="rps-panel"><label htmlFor="rps-name">YOUR DISPLAY NAME</label><input id="rps-name" value={name} maxLength={24} onChange={e=>setName(e.target.value)} placeholder="Your name"/>
-    <button className="rps-primary" disabled={busy||!name.trim()||name.trim()==="Player"} onClick={()=>void create()}>{busy?"CREATING…":"CREATE A MATCH"} <span>↗</span></button>
-    <div className="rps-or"><i/> OR JOIN A FRIEND <i/></div><div className="rps-join"><input aria-label="Room code" value={joinCode} onChange={e=>setJoinCode(normalizeGameRoomCode(e.target.value))} maxLength={18} placeholder="6-CHAR CODE"/><button disabled={busy||joinCode.length!==6||!name.trim()} onClick={()=>void join()}>JOIN</button></div>
+    <button className="rps-primary" disabled={busy||!name.trim()||name.trim()==="Player"} onClick={()=>void create()}>{busy?"CREATING…":"CREATE ROOM"} <span>↗</span></button>
+    <div className="rps-or"><i/> OR JOIN A ROOM <i/></div><div className="rps-join"><input aria-label="Room code" value={joinCode} onChange={e=>setJoinCode(normalizeGameRoomCode(e.target.value))} maxLength={18} placeholder="ROOM CODE"/><button disabled={busy||joinCode.length!==6||!name.trim()} onClick={()=>void join()}>JOIN ROOM</button></div>
     <p className="rps-hint"><ShieldCheck size={13}/> Private room · Exactly two players · No leaderboard</p>
    </div>{error&&<p className="rps-error" role="alert">{error}</p>}
   </section>:<section className="rps-game">
