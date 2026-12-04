@@ -1,12 +1,12 @@
 "use client";
 import Link from "next/link";
 import {useCallback,useEffect,useRef,useState} from "react";
-import {Crown,Minus,Plus,Spade,Users,Copy,LogOut,Settings,Info,ChartNoAxesColumn,Share2} from "lucide-react";
+import {Crown,Minus,Plus,Spade,Users,Copy,LogOut,Settings,Info,ChartNoAxesColumn} from "lucide-react";
 import {ensureGuest,supabase} from "@/lib/supabase";
 import { Celebration } from "@/components/celebration";
 import { playKardenSound } from "@/lib/audio";
 import { useRoomResume } from "@/lib/room-resume";
-import { isValidGameRoomCode, normalizeGameRoomCode, shareGameInvite } from "@/lib/game-invites";
+import { isValidGameRoomCode, normalizeGameRoomCode } from "@/lib/game-invites";
 import { SharedChat, type SharedChatMessage } from "@/components/shared-chat";
 import { GameFriendsInvitePanel } from "@/components/game-friends-invite-panel";
 type Card={rank:string;suit:string;value:number;hidden?:boolean};
@@ -16,7 +16,6 @@ const money=(n:number)=>Number(n||0).toLocaleString("en-IN");
 function PlayingCard({card,small=false}:{card:Card;small?:boolean}){if(card.hidden)return <div className={"bj-card bj-card-back "+(small?"small":"")}><Spade size={small?14:24}/></div>;const red=card.suit==="♥"||card.suit==="♦";return <div className={"bj-card "+(red?"red ":"")+(small?"small":"")}><span className="bj-corner">{card.rank}<br/>{card.suit}</span><strong>{card.suit}</strong><span className="bj-corner bottom">{card.rank}<br/>{card.suit}</span></div>}
 export default function BlackjackPage(){
  const [name,setName]=useState("Player"),[uid,setUid]=useState(""),[wallet,setWallet]=useState(200000),[joinCode,setJoinCode]=useState(""),[snapshot,setSnapshot]=useState<Snapshot|null>(null),[bet,setBet]=useState(1000),[phase,setPhase]=useState<"home"|"table">("home"),[busy,setBusy]=useState(false),[error,setError]=useState(""),[modal,setModal]=useState<"info"|"leaderboard"|"settings"|null>(null),[copied,setCopied]=useState(false);
- const [inviteStatus,setInviteStatus]=useState<"shared"|"copied"|null>(null);
  const [chatMessages,setChatMessages]=useState<SharedChatMessage[]>([]),[chatMessagesScope,setChatMessagesScope]=useState(""),[chatDraft,setChatDraft]=useState(""),[chatDraftScope,setChatDraftScope]=useState(""),[chatError,setChatError]=useState(""),[chatErrorScope,setChatErrorScope]=useState("");
  const chatScope=uid&&snapshot?.id?uid+":"+snapshot.id:"";const visibleChatMessages=chatMessagesScope===chatScope?chatMessages:[];const visibleChatDraft=chatDraftScope===chatScope?chatDraft:"";const visibleChatError=chatErrorScope===chatScope?chatError:"";
  const channelRef=useRef<ReturnType<ReturnType<typeof supabase>["channel"]>|null>(null);
@@ -38,7 +37,6 @@ export default function BlackjackPage(){
  const action=async(a:string)=>{if(snapshot)await call("blackjack_action",{p_code:snapshot.code,p_action:a})};
  const leave=async()=>{if(!snapshot||busy)return;setBusy(true);setError("");try{const {data,error}=await supabase().rpc("blackjack_leave",{p_code:snapshot.code});if(error)throw error;if(data?.left){if(channelRef.current){await supabase().removeChannel(channelRef.current);channelRef.current=null;}setSnapshot(null);setPhase("home");setModal(null);}}catch(e){setError(e instanceof Error?e.message:"Could not leave this table.");}finally{setBusy(false)}};
  const copyCode=async()=>{if(!snapshot)return;try{await navigator.clipboard.writeText(snapshot.code);setCopied(true);window.setTimeout(()=>setCopied(false),1800);}catch{setError("Clipboard access is unavailable in this browser.");}};
- const shareInvite=async()=>{if(!snapshot)return;try{const result=await shareGameInvite("Blackjack","/games/blackjack",snapshot.code);setInviteStatus(result);window.setTimeout(()=>setInviteStatus(null),1800);}catch(e){if(e instanceof Error&&e.name!=="AbortError")setError("Could not share invite. Copy the table code instead.");}};
  const dealerUp=snapshot?.dealer?.filter(c=>!c.hidden)||[];
  const roundFinished=!!snapshot&&snapshot.phase!=="playing"&&snapshot.players.some(p=>p.status==="settled"&&p.hands?.length);
  const handOutcome=(p:Seat)=>{const dealerTotal=total(snapshot?.dealer||[]);return (p.hands||[]).map((hand,i)=>{const playerTotal=total(hand);const result=playerTotal>21?"BUST":dealerTotal>21||playerTotal>dealerTotal?"WIN":playerTotal===dealerTotal?"PUSH":"LOSS";return (p.hands.length>1?"HAND "+(i+1)+" ":"")+result;}).join(" · ");};
