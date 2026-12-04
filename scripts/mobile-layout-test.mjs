@@ -1529,8 +1529,8 @@ try {
       await sharePage.locator(".rps-primary").click();
       assert.equal((await createResponse).status(), 200, "RPS create-room RPC must succeed before invite sharing");
       assert.equal((await snapshotResponse).status(), 200, "RPS waiting-room snapshot must load before invite sharing");
-      await sharePage.locator(".rps-wait").waitFor({ state: "visible" });
-      const inviteButton = sharePage.locator('.rps-wait button[aria-label="Share match invite"]');
+      await sharePage.locator(".rps-room-lobby").waitFor({ state: "visible" });
+      const inviteButton = sharePage.locator(".game-friends-invite__sharing button:nth-of-type(2)");
       await inviteButton.click();
 
       if (shareCase.mode === "native") {
@@ -1541,21 +1541,21 @@ try {
         const sharedUrl = new URL(payload.url);
         assert.equal(sharedUrl.pathname, "/games/rock-paper-scissors");
         assert.equal(sharedUrl.searchParams.get("room"), "RPSTST");
-        await inviteButton.getByText("INVITE SENT").waitFor({ state: "visible" });
+        await inviteButton.getByText("Invite shared").waitFor({ state: "visible" });
       } else if (shareCase.mode === "clipboard") {
         await sharePage.waitForFunction(() => window.__kardenClipboardWrites?.length === 1);
         const copiedUrl = await sharePage.evaluate(() => window.__kardenClipboardWrites[0]);
         const copied = new URL(copiedUrl);
         assert.equal(copied.pathname, "/games/rock-paper-scissors");
         assert.equal(copied.searchParams.get("room"), "RPSTST");
-        await inviteButton.getByText("LINK COPIED").waitFor({ state: "visible" });
+        await inviteButton.getByText("Link copied").waitFor({ state: "visible" });
       } else if (shareCase.mode === "cancel") {
         await sharePage.waitForFunction(() => window.__kardenShareCalls?.length === 1);
         await sharePage.waitForTimeout(25);
         assert.equal(await sharePage.locator(".rps-error").count(), 0, "user cancellation must not display an error");
-        assert.match(await inviteButton.innerText(), /INVITE A FRIEND/, "cancellation must leave the invite action ready to retry");
+        assert.match(await inviteButton.innerText(), /Share invite/, "cancellation must leave the invite action ready to retry");
       } else {
-        await sharePage.locator(".rps-error").getByText("Could not share invite. Copy the room code instead.").waitFor({ state: "visible" });
+        await sharePage.locator(".rps-error").getByText("Sharing is unavailable in this browser.").waitFor({ state: "visible" });
       }
 
       inviteSharePassed++;
@@ -1697,32 +1697,32 @@ try {
       name: "Blackjack", path: "/games/blackjack", code: "BJTEST",
       createRpc: "blackjack_create_table", snapshotRpc: "blackjack_snapshot", snapshot: { ...blackjackSnapshot, status: "waiting" },
       profileSelector: ".bj-lobby-panel input.field", profileKind: "value",
-      createSelector: ".bj-gold-button", shareSelector: 'button[aria-label="Share table invite"]',
-      statusSelector: 'button[aria-label="Invite shared"]', nativeStatus: "Invite shared",
+      createSelector: ".bj-gold-button", shareSelector: ".game-friends-invite__sharing button:nth-of-type(2)",
+      statusSelector: ".game-friends-invite__sharing button:nth-of-type(2)", nativeStatus: "Invite shared", clipboardStatus: "Link copied",
       title: "Join my KARDEN Blackjack room", text: "Join my Blackjack room with code BJTEST.",
     },
     {
       name: "Teen Patti", path: "/games/teen-patti", code: "TPTEST",
       createRpc: "teen_patti_create", snapshotRpc: "teen_patti_snapshot", snapshot: { ...teenPattiSnapshot, status: "waiting", phase: "lobby" },
       profileSelector: ".tp-create-panel .tp-create-name", profileKind: "value",
-      createSelector: ".tp-create-submit", shareSelector: '[aria-label="Share Teen Patti invite"]',
-      statusSelector: '[aria-label="Share Teen Patti invite"]', nativeStatus: "INVITE SENT", clipboardStatus: "LINK COPIED",
+      createSelector: ".tp-create-submit", shareSelector: ".game-friends-invite__sharing button:nth-of-type(2)",
+      statusSelector: ".game-friends-invite__sharing button:nth-of-type(2)", nativeStatus: "Invite shared", clipboardStatus: "Link copied",
       title: "Join my KARDEN Teen Patti room", text: "Join my Teen Patti room with code TPTEST.",
     },
     {
       name: "UNO", path: "/games/uno", code: "UNO123",
       createRpc: "uno_create_room", snapshotRpc: "uno_snapshot", snapshot: unoInviteSnapshot,
       profileSelector: ".uno-profile-name strong", profileKind: "text",
-      createSelector: ".uno-entry .uno-primary", shareSelector: 'button[aria-label="Share UNO invite"]',
-      statusSelector: 'button[aria-label="Share UNO invite"]', nativeStatus: "SHARED",
+      createSelector: ".uno-entry .uno-primary", shareSelector: ".game-friends-invite__sharing button:nth-of-type(2)",
+      statusSelector: ".game-friends-invite__sharing button:nth-of-type(2)", nativeStatus: "Invite shared", clipboardStatus: "Link copied",
       title: "Join my KARDEN UNO room", text: "Join my UNO room with code UNO123.",
     },
     {
       name: "Tic Tac Toe", path: "/games/tic-tac-toe", code: "TTTEST",
       createRpc: "karden_game3_create", snapshotRpc: "karden_game3_snapshot", snapshot: inviteTttSnapshot,
       profileSelector: "#ttt-name", profileKind: "value",
-      createSelector: ".ttt-primary", shareSelector: ".ttt-waiting button",
-      statusSelector: ".ttt-waiting button", nativeStatus: "INVITE SENT",
+      createSelector: ".ttt-primary", shareSelector: ".game-friends-invite__sharing button:nth-of-type(2)",
+      statusSelector: ".game-friends-invite__sharing button:nth-of-type(2)", nativeStatus: "Invite shared", clipboardStatus: "Link copied",
       title: "Join my KARDEN Tic Tac Toe room", text: "Join my Tic Tac Toe room with code TTTEST.",
     },
   ];
