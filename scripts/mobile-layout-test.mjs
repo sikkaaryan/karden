@@ -2014,6 +2014,7 @@ try {
       });
       await page.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/room/KARDEN`, { waitUntil: "domcontentloaded" });
       await page.getByText("Players at the table").waitFor({ state: "visible" });
+      await page.getByRole("button", { name: "Invite a friend" }).waitFor({ state: "visible" });
       const startButton = page.getByRole("button", { name: "Start game" });
       await startButton.waitFor({ state: "visible" });
       assert.equal(await startButton.isEnabled(), true, "KARDEN host start should be enabled with two players");
@@ -2022,7 +2023,8 @@ try {
       assert.equal((await startResponse).status(), 200, "KARDEN host start RPC should succeed");
       await page.locator(".karden-table").waitFor({ state: "visible" });
       assert.equal(await page.getByRole("button", { name: "Start game" }).count(), 0, "KARDEN start control must disappear after gameplay begins");
-      console.log("PASS KARDEN room lifecycle · host starts only after second player joins");
+      assert.equal(await page.getByRole("button", { name: "Invite a friend" }).count(), 0, "KARDEN invite controls must disappear after gameplay begins");
+      console.log("PASS KARDEN room lifecycle · host starts only after second player joins and invites lock after start");
 
       const nonHostPage = await createFinishTestPage();
       try {
@@ -2050,7 +2052,8 @@ try {
         await nonHostPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/room/KARDEN`, { waitUntil: "domcontentloaded" });
         await nonHostPage.getByText("Players at the table").waitFor({ state: "visible" });
         assert.equal(await nonHostPage.getByRole("button", { name: "Start game" }).count(), 0, "KARDEN non-host must not receive the start control");
-        console.log("PASS KARDEN room lifecycle · non-host cannot start the game");
+        assert.equal(await nonHostPage.getByRole("button", { name: "Invite a friend" }).count(), 0, "KARDEN non-host must not receive invite controls");
+        console.log("PASS KARDEN room lifecycle · non-host cannot start or invite");
       } finally {
         await nonHostPage.close();
       }
