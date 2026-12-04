@@ -73,7 +73,9 @@ begin
   for update;
 
   if not found then raise exception 'Match code not found'; end if;
-  if v_game.host_id = auth.uid() then return jsonb_build_object('code',v_game.code); end if;
+  if v_game.host_id = auth.uid() or v_game.player2_id = auth.uid() then
+    return jsonb_build_object('code',v_game.code);
+  end if;
   if v_game.status <> 'waiting' then raise exception 'This match has already started'; end if;
   if v_game.player2_id is not null and v_game.player2_id <> auth.uid() then
     raise exception 'This match already has two players';
@@ -146,7 +148,9 @@ begin
   for update;
 
   if not found then raise exception 'Room code not found'; end if;
-  if r.host_id = auth.uid() then return jsonb_build_object('code',r.code); end if;
+  if r.host_id = auth.uid() or r.player2_id = auth.uid() then
+    return jsonb_build_object('code',r.code);
+  end if;
   if r.status <> 'waiting' then raise exception 'This match has already started'; end if;
   if r.player2_id is not null and r.player2_id <> auth.uid() then
     raise exception 'This room already has two players';
