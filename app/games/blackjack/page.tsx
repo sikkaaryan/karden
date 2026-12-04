@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import {useCallback,useEffect,useRef,useState} from "react";
-import {Crown,Minus,Plus,Spade,Users,Copy,LogOut,Settings,Info,ChartNoAxesColumn} from "lucide-react";
+import {Crown,Minus,Plus,Spade,Users,LogOut,Settings,Info,ChartNoAxesColumn} from "lucide-react";
 import {ensureGuest,supabase} from "@/lib/supabase";
 import { Celebration } from "@/components/celebration";
 import { playKardenSound } from "@/lib/audio";
