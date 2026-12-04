@@ -4,12 +4,12 @@ import { GameFriendsInvitePanel } from "@/components/game-friends-invite-panel";
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Copy, RotateCcw, Share2, ShieldCheck, Users, Timer, Check } from "lucide-react";
+import { ArrowLeft, RotateCcw, ShieldCheck, Users, Timer, Check } from "lucide-react";
 import { ensureGuest, supabase } from "@/lib/supabase";
 import { Celebration } from "@/components/celebration";
 import { playKardenSound } from "@/lib/audio";
 import { useRoomResume } from "@/lib/room-resume";
-import { isValidGameRoomCode, normalizeGameRoomCode, shareGameInvite } from "@/lib/game-invites";
+import { isValidGameRoomCode, normalizeGameRoomCode } from "@/lib/game-invites";
 import { SharedChat, type SharedChatMessage } from "@/components/shared-chat";
 import "./rock-paper-scissors.css";
 
@@ -30,8 +30,7 @@ const choices:{id:Choice;label:string;symbol:string;beats:Choice;hint:string}[]=
 export default function RockPaperScissorsPage(){
  const [name,setName]=useState("Player"),[uid,setUid]=useState(""),[joinCode,setJoinCode]=useState("");
  const [match,setMatch]=useState<Match|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
- const [copied,setCopied]=useState(false),[now,setNow]=useState(Date.now());
- const [inviteStatus,setInviteStatus]=useState<"shared"|"copied"|null>(null);
+ const [now,setNow]=useState(Date.now());
  const [chatMessages,setChatMessages]=useState<SharedChatMessage[]>([]),[chatMessagesScope,setChatMessagesScope]=useState(""),[chatDraft,setChatDraft]=useState(""),[chatDraftScope,setChatDraftScope]=useState(""),[chatError,setChatError]=useState(""),[chatErrorScope,setChatErrorScope]=useState("");
  const matchRef=useRef<Match|null>(null);
  const chatScope=uid&&match?.id?uid+":"+match.id:"";const visibleChatMessages=chatMessagesScope===chatScope?chatMessages:[];const visibleChatDraft=chatDraftScope===chatScope?chatDraft:"";const visibleChatError=chatErrorScope===chatScope?chatError:"";
@@ -58,8 +57,6 @@ export default function RockPaperScissorsPage(){
  const startMatch=async()=>{if(match)await run("karden_game5_start",{p_code:match.code})};
  const pick=(choice:Choice)=>{if(match&&!match.myChoice&&match.status==="playing")void run("karden_game5_pick",{p_code:match.code,p_choice:choice})};
  const rematch=()=>{if(match)void run("karden_game5_rematch",{p_code:match.code})};
- const copy=async()=>{if(!match)return;try{await navigator.clipboard.writeText(match.code);setCopied(true);window.setTimeout(()=>setCopied(false),1500)}catch{setError("Clipboard unavailable. Share the code manually.")}};
- const shareInvite=async()=>{if(!match)return;try{const result=await shareGameInvite("Rock Paper Scissors","/games/rock-paper-scissors",match.code);setInviteStatus(result);window.setTimeout(()=>setInviteStatus(null),1800)}catch(e){if(e instanceof Error&&e.name!=="AbortError")setError("Could not share invite. Copy the room code instead.")}};
  const isHost=!!match&&match.hostId===uid;
  const myScore=match?(isHost?match.player1Score:match.player2Score):0;
  const theirScore=match?(isHost?match.player2Score:match.player1Score):0;
