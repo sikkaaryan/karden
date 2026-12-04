@@ -389,3 +389,58 @@ grant execute on function karden_private.tp_join(text,text,text), public.teen_pa
 
 revoke all on function public.uno_join_room(text,text) from public, anon;
 grant execute on function public.uno_join_room(text,text) to authenticated;
+
+-- Expose the configured UNO capacity so the host invite control hides when full.
+create or replace function public.uno_snapshot(p_code text)
+returns jsonb
+language plpgsql
+security definer
+set search_path=''
+as $$
+declare
+  r public.uno_rooms;
+  st jsonb;
+  me uuid;
+  myhand jsonb;
+  top jsonb;
+  ps jsonb;
+begin
+  select * into r from public.uno_rooms where code=upper(trim(p_code));
+  if not found then raise exception 'Room not found'; end if;
+
+  select id into me from public.uno_players where room_id=r.id and user_id=auth.uid();
+  if me is null then raise exception 'Not a room member'; end if;
+
+  select state into st from karden_private.uno_state where room_id=r.id;
+  select coalesce(x->'hand','[]'::jsonb) into myhand
+  from jsonb_array_elements(coalesce(st->'players','[]'::jsonb)) x
+  where x->>'id'=me::text;
+
+  select jsonb_agg(jsonb_build_object(
+    'id',p.id,'name',p.display_name,'seat',p.seat,'score',p.score,
+    'isHost',p.user_id=r.host_id,'cardCount',coalesce(jsonb_array_length(x->'hand'),0)
+  ))
+  into ps
+  from public.uno_players p
+  left join lateral (
+    select value x from jsonb_array_elements(coalesce(st->'players','[]'::jsonb))
+    where value->>'id'=p.id::text
+  ) q on true
+  where p.room_id=r.id;
+
+  top:=st->'discardPile'->(jsonb_array_length(coalesce(st->'discardPile','[]'::jsonb))-1);
+
+  return jsonb_build_object(
+    'roomId',r.id,'code',r.code,'status',r.status,'target',r.target,'maxPlayers',r.max_players,
+    'players',coalesce(ps,'[]'::jsonb),'hand',coalesce(myhand,'[]'::jsonb),'top',top,
+    'drawCount',jsonb_array_length(coalesce(st->'drawPile','[]'::jsonb)),
+    'currentPlayerId',r.current_player_id,'meId',me,'direction',coalesce((st->>'direction')::int,1),
+    'activeColor',st->>'activeColor','unoPending',st->>'unoPending','winnerId',st->>'winnerId',
+    'roundEndedAt',st->>'roundEndedAt','lastAction',st->>'lastAction',
+    'pendingChallenge',coalesce((st->>'pendingChallenge')::boolean,false),'challengeBy',st->>'challengeBy'
+  );
+end;
+$$;
+
+revoke all on function public.uno_snapshot(text) from public, anon;
+grant execute on function public.uno_snapshot(text) to authenticated;
