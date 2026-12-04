@@ -1365,8 +1365,6 @@ try {
     return page;
   }
 
-  let manualInviteCodePassed = 0;
-
   // Manual room-code entry follows the same uppercase/alphanumeric/six-character contract as invite links.
   const manualInviteCodeCases = [
     { name: "Blackjack", path: "/games/blackjack", input: ".bj-join input.field", profile: ".bj-lobby-panel input.field" },
