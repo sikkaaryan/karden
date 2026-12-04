@@ -116,6 +116,7 @@ export default function TicTacToePage() {
     const result = await run("karden_game3_join", { p_code: code, p_name: name.trim() });
     if (result?.code) setCode(result.code);
   };
+  const startMatch = () => { if (match) void run("karden_game3_start", { p_code: match.code }); };
   const move = (cell: number) => {
     if (!match || busy || match.status !== "playing") return;
     void run("karden_game3_move", { p_code: match.code, p_cell: cell });
@@ -193,7 +194,7 @@ export default function TicTacToePage() {
               </div>
             </div>}
             {match.status === "waiting" ? (
-              <section className="ttt-room-lobby"><div className="ttt-wait-pulse"><Users size={25}/></div><p className="ttt-eyebrow">ROOM LOBBY · TWO PLAYERS</p><h2>Waiting for your opponent</h2><p>Classic Tic Tac Toe · Two players · Connect three marks to win</p><div className="ttt-lobby-roster"><div><b>{match.player1Name}</b><small>HOST{isX?" · YOU":""}</small></div><div><b>{opponentName}</b><small>{match.player2Id?"PLAYER":"WAITING FOR PLAYER"}</small></div></div><GameFriendsInvitePanel gameType="tic_tac_toe" gameName="Tic Tac Toe" route="/games/tic-tac-toe" code={match.code} canInvite={isX} variant="tic-tac-toe" onError={setError}/></section>
+              <section className="ttt-room-lobby"><div className="ttt-wait-pulse"><Users size={25}/></div><p className="ttt-eyebrow">ROOM LOBBY · TWO PLAYERS</p><h2>{match.player2Id?"Players ready":"Waiting for your opponent"}</h2><p>Classic Tic Tac Toe · Two players · Connect three marks to win</p><div className="ttt-lobby-roster"><div><b>{match.player1Name}</b><small>HOST{isX?" · YOU":""}</small></div><div><b>{opponentName}</b><small>{match.player2Id?"PLAYER":"WAITING FOR PLAYER"}</small></div></div><GameFriendsInvitePanel gameType="tic_tac_toe" gameName="Tic Tac Toe" route="/games/tic-tac-toe" code={match.code} canInvite={isX} variant="tic-tac-toe" onError={setError}/>{isX?<button className="ttt-primary mt-4" disabled={busy||!match.player2Id} onClick={startMatch}>START GAME ↗</button>:<p className="ttt-board-hint">Waiting for the host to start the match…</p>}</section>
             ) : (
               <>
                 <div className={"ttt-turn-banner " + (match.status === "finished" ? "finished" : myTurn ? "your-turn" : "")}>
