@@ -111,7 +111,6 @@ export default function ProfilePage() {
         setIsSignedIn(true);
         setMessage("Account created. Your profile and friend code are kept with this account.");
       } else {
-        await db.auth.signOut();
         const { error: signInError } = await db.auth.signInWithPassword({ email: normalizedEmail, password });
         if (signInError) throw signInError;
         await loadProfile();
