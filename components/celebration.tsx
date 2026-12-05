@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Sparkles, Trophy } from "lucide-react";
 import { playKardenSound } from "@/lib/audio";
 
@@ -11,14 +11,29 @@ type CelebrationProps = {
   draw?: boolean;
 };
 
+const CELEBRATION_DURATION_MS = 5_000;
+
 export function Celebration({ open, title, subtitle, draw = false }: CelebrationProps) {
   const wasOpen = useRef(false);
+  const [visible, setVisible] = useState(open);
+
   useEffect(() => {
-    if (open && !wasOpen.current) playKardenSound(draw ? "tap" : "success");
-    wasOpen.current = open;
+    if (!open) {
+      setVisible(false);
+      wasOpen.current = false;
+      return;
+    }
+
+    setVisible(true);
+    if (!wasOpen.current) playKardenSound(draw ? "tap" : "success");
+    wasOpen.current = true;
+
+    const timeout = window.setTimeout(() => setVisible(false), CELEBRATION_DURATION_MS);
+    return () => window.clearTimeout(timeout);
   }, [open, draw]);
 
-  if (!open) return null;
+  if (!open || !visible) return null;
+
   return (
     <div className="karden-celebration" aria-live="polite" aria-atomic="true">
       <div className="karden-celebration__glow" aria-hidden="true" />
