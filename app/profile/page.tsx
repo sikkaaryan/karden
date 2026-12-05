@@ -81,7 +81,7 @@ export default function ProfilePage() {
     try {
       const db = supabase();
       const normalizedEmail = email.trim().toLowerCase();
-      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail) || password.length < 8) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail) || password.length < 8) {
         throw new Error("Enter a valid email and a password with at least 8 characters.");
       }
       if (authMode === "create") {
@@ -178,7 +178,7 @@ export default function ProfilePage() {
               <div className="space-y-2">
                 <div><label className="label" htmlFor="profile-account-email">Email address</label><input id="profile-account-email" className="field w-full" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)}/></div>
                 <div><label className="label" htmlFor="profile-account-password">Password</label><input id="profile-account-password" className="field w-full" type="password" autoComplete={authMode === "create" ? "new-password" : "current-password"} minLength={8} placeholder="At least 8 characters" value={password} onChange={e => setPassword(e.target.value)}/></div>
-                <button type="button" disabled={busy || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim()) || password.length < 8} onClick={() => void accessAccount()} className="primary w-full flex items-center justify-center gap-2 disabled:opacity-40"><LockKeyhole size={15}/>{busy ? "Please wait…" : authMode === "create" ? "Create account" : "Sign in"}</button>
+                <button type="button" disabled={busy || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || password.length < 8} onClick={() => void accessAccount()} className="primary w-full flex items-center justify-center gap-2 disabled:opacity-40"><LockKeyhole size={15}/>{busy ? "Please wait…" : authMode === "create" ? "Create account" : "Sign in"}</button>
               </div>
               <p className="muted text-[11px] leading-5 mt-2">{authMode === "create" ? "Your current guest profile, friend code and game history stay with this account." : "Sign in to restore the profile and game history linked to your account."}</p>
             </>}
