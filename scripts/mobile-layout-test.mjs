@@ -1781,7 +1781,7 @@ try {
       startRpc: "teen_patti_start", startSelector: ".tp-primary",
       startedStatus: "playing", startedPhase: "betting",
       startedText: { selector: ".tp-status-line", text: "BETTING" },
-      snapshot: { ...teenPattiSnapshot, status: "waiting", phase: "lobby", is_dealer: true },
+      snapshot: { ...teenPattiSnapshot, status: "waiting", phase: "lobby", is_dealer: true, is_host: true },
     },
     {
       name: "UNO", path: "/games/uno", code: "UNO123",
