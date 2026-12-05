@@ -1702,7 +1702,7 @@ try {
     },
     {
       name: "Teen Patti", path: "/games/teen-patti", code: "TPTEST",
-      createRpc: "teen_patti_create", snapshotRpc: "teen_patti_snapshot", snapshot: { ...teenPattiSnapshot, status: "waiting", phase: "lobby" },
+      createRpc: "teen_patti_create", snapshotRpc: "teen_patti_snapshot", snapshot: { ...teenPattiSnapshot, status: "waiting", phase: "lobby", is_host: true },
       profileSelector: ".tp-create-panel .tp-create-name", profileKind: "value",
       createSelector: ".tp-create-submit", shareSelector: ".game-friends-invite__sharing button:nth-of-type(2)",
       statusSelector: ".game-friends-invite__sharing button:nth-of-type(2)", nativeStatus: "Invite shared", clipboardStatus: "Link copied",
@@ -1781,7 +1781,7 @@ try {
       startRpc: "teen_patti_start", startSelector: ".tp-primary",
       startedStatus: "playing", startedPhase: "betting",
       startedText: { selector: ".tp-status-line", text: "BETTING" },
-      snapshot: { ...teenPattiSnapshot, status: "waiting", phase: "lobby", is_dealer: true },
+      snapshot: { ...teenPattiSnapshot, status: "waiting", phase: "lobby", is_dealer: true, is_host: true },
     },
     {
       name: "UNO", path: "/games/uno", code: "UNO123",

@@ -210,3 +210,22 @@
 .tp-discard-bet small{font-size:8px;color:#c5aa76;letter-spacing:.16em;font-weight:800}
 .tp-discard-bet b{font:700 18px Cinzel,Georgia,serif;color:#f4d18a}
 @media(max-width:390px){.tp-display-jokers{top:26%;padding:5px 7px}.tp-display-jokers .tp-real-card{width:28px;height:40px;font-size:12px}}
+
+/* Dedicated pre-game waiting room */
+.tp-room-waiting{margin:14px 0 12px;padding:16px;border:1px solid #c9a15f66;border-radius:18px;background:linear-gradient(145deg,rgba(31,28,19,.98),rgba(9,18,13,.98));box-shadow:0 16px 40px #0005}
+.tp-room-waiting .tp-section-title{margin-bottom:14px}
+.tp-room-waiting .tp-section-title h2{font:700 17px Cinzel,Georgia,serif;color:#f4d18a}
+.tp-room-waiting .tp-section-title p{font-size:11px;color:#c6b99d;margin-top:3px}
+.tp-room-code-card{display:flex;align-items:center;gap:10px;padding:11px 12px;margin-bottom:12px;border:1px solid #c9a15f55;border-radius:12px;background:#080e0b}
+.tp-room-code-card small{font-size:8px;letter-spacing:.16em;color:#bba77d;font-weight:900}
+.tp-room-code-card strong{font:700 20px Cinzel,Georgia,serif;letter-spacing:.2em;color:#f5d99c;margin-left:auto}
+.tp-room-code-card button{font-size:10px;font-weight:800;color:#f5d99c;border:1px solid #c9a15f66;border-radius:8px;padding:7px 9px}
+.tp-room-roster{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tp-room-roster-player{display:flex;align-items:center;gap:8px;min-width:0;padding:9px;border:1px solid #c9a15f33;border-radius:12px;background:#ffffff08}
+.tp-room-roster-player>span{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.tp-room-roster-player b{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f5eddd}
+.tp-room-roster-player small{font-size:8px;letter-spacing:.12em;color:#c4a66f;font-weight:800}
+.tp-room-roster-player>svg{color:#e9c77f;flex-shrink:0}
+.tp-room-rules{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.tp-room-rules span{font-size:8px;letter-spacing:.1em;font-weight:900;color:#d8c49a;border:1px solid #c9a15f44;border-radius:20px;padding:6px 8px;background:#0003}
+@media(max-width:360px){.tp-room-roster{grid-template-columns:1fr}.tp-room-code-card strong{font-size:17px}}
