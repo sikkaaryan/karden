@@ -9,7 +9,7 @@ export function AudioToggle() {
     enabled: true,
     effectsVolume: 0.35,
     musicVolume: 0.3,
-    ambientMusic: true,
+    ambientMusic: false,
   });
   const [open, setOpen] = useState(false);
   const [lobbyVolume, setLobbyVolume] = useState(0.3);
