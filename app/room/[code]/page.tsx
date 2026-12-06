@@ -209,6 +209,7 @@ export default function Room() {
     try {
       const { error } = await supabase().rpc(fn, { p_code: code, ...args });
       if (error) throw error;
+      playKardenSound("tap");
       setSelected([]);
       await refresh();
     } catch (e) {

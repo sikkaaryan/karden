@@ -1,14 +1,17 @@
 "use client";
 
 import { useEffect } from "react";
-import { unlockKardenAudio } from "@/lib/audio";
+import { usePathname } from "next/navigation";
+import { syncKardenAudioForRoute, unlockKardenAudio } from "@/lib/audio";
 
-/**
- * Browsers such as iOS Safari may suspend Web Audio until a user gesture.
- * Unlock once on the first real interaction so later RPC-completion sounds
- * can play even though they occur after the original click handler returns.
- */
+/** Unlock Web Audio on the first real gesture and switch soundtracks with route changes. */
 export function AudioUnlock() {
+  const pathname = usePathname();
+
+  useEffect(() => {
+    syncKardenAudioForRoute();
+  }, [pathname]);
+
   useEffect(() => {
     let active = true;
     const unlock = () => {

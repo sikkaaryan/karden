@@ -98,27 +98,37 @@ try {
 
       await page.addInitScript(() => {
         window.__kardenAudioFrequencies = [];
+        const audioParam = (value = 1) => ({
+          value,
+          setValueAtTime() {},
+          setTargetAtTime() {},
+          cancelScheduledValues() {},
+          exponentialRampToValueAtTime() {},
+          linearRampToValueAtTime() {},
+        });
+        const audioNode = {
+          connect() {},
+          disconnect() {},
+        };
         class TestAudioContext {
           state = "running";
           currentTime = 0;
           destination = {};
           createOscillator() {
             return {
+              ...audioNode,
               type: "sine",
-              frequency: {
-                setValueAtTime: value => window.__kardenAudioFrequencies.push(value),
-                exponentialRampToValueAtTime: value => window.__kardenAudioFrequencies.push(value),
-              },
-              connect() {},
+              frequency: audioParam(440),
               start() {},
               stop() {},
+              onended: null,
             };
           }
           createGain() {
-            return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {} }, connect() {} };
+            return { ...audioNode, gain: audioParam(1) };
           }
           createBiquadFilter() {
-            return { type: "lowpass", frequency: { value: 0 }, connect() {} };
+            return { ...audioNode, type: "lowpass", frequency: audioParam(0) };
           }
           resume() { return Promise.resolve(); }
         }
