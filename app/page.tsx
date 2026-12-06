@@ -5,7 +5,8 @@ import Link from "next/link";
 import {Crown,Bell,Gamepad2,UserRound,LockKeyhole,ArrowRight,Spade,Heart,Club,Diamond,Target,Dice5,Puzzle,CircleDot,Rocket,Users} from "lucide-react";
 import {supabase} from "@/lib/supabase";
 import {ClubTools} from "@/components/club-tools";
-import { playKardenSound, startKardenLobbyMusic, stopKardenLobbyMusic } from "@/lib/audio";
+import { playKardenSound } from "@/lib/audio";
+import { AudioToggle } from "@/components/audio-toggle";
 import {CharacterAvatar,DEFAULT_AVATAR,toCharacterAvatar} from "@/components/character-avatar";
 type Profile={displayName?:string;avatar?:string};
 const miniGames=[{name:"Game 3",kind:"puzzle"},{name:"Game 4",kind:"wordle"},{name:"Game 5",kind:"hands"}];
@@ -16,7 +17,7 @@ export default function Home(){
  useEffect(()=>{let active=true;void(async()=>{try{const db=supabase();const {data:{session},error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;if(!session?.user){router.replace("/welcome");return;}const {data,error}=await db.rpc("karden_my_profile");if(error)throw error;if(!active)return;const p=data as Profile|null;if(p?.displayName?.trim())setDisplayName(p.displayName);if(p?.avatar)setAvatar(p.avatar.startsWith("https://")?p.avatar:toCharacterAvatar(p.avatar));}catch(e){if(active)setError(e instanceof Error?e.message:"Could not connect to KARDEN.");}finally{if(active)setReady(true);}})();return()=>{active=false};},[router]);
  const enter=()=>router.push("/games/karden");
  return <main className="karden-lobby min-h-screen overflow-hidden text-[#f1eee6]"><div className="karden-atmosphere"/><div className="relative mx-auto max-w-xl px-4 pb-8 pt-5 safe-area lobby-shell">
- <header className="lobby-header relative z-[90] flex items-center justify-between pb-4"><Link href="/" className="flex items-center gap-2 text-[#d7bd83]"><span className="lobby-brand-icon"><Crown size={21}/></span><span className="serif text-2xl tracking-[.13em]">KARDEN</span></Link><div className="flex items-center gap-3"><button aria-label="Notifications" className="karden-icon"><Bell size={18}/></button><Link href="/profile" aria-label="Profile" className="karden-avatar"><CharacterAvatar avatar={avatar} name={displayName} size={38}/></Link></div></header>
+ <header className="lobby-header relative z-[90] flex items-center justify-between pb-4"><Link href="/" className="flex items-center gap-2 text-[#d7bd83]"><span className="lobby-brand-icon"><Crown size={21}/></span><span className="serif text-2xl tracking-[.13em]">KARDEN</span></Link><div className="flex items-center gap-2"><AudioToggle /><button aria-label="Notifications" className="karden-icon"><Bell size={18}/></button><Link href="/profile" aria-label="Profile" className="karden-avatar"><CharacterAvatar avatar={avatar} name={displayName} size={38}/></Link></div></header>
  <nav className="karden-nav mt-4 grid grid-cols-3"><a className="active" href="#lobby"><Crown size={15}/>Lobby</a><a href="#games"><Gamepad2 size={15}/>Games</a><a href="#friends"><Users size={15}/>Friends</a></nav>
  <section id="lobby" className="karden-hero lobby-hero"><p className="eyebrow">Welcome to</p><h1 className="serif">KARDEN</h1><p className="tracking-[.22em] text-[10px] text-[#d9cfbb]/70">MULTIPLAYER GAME CLUB</p><div className="hero-cards"><span>A♣</span><span className="red">A♥</span><span className="back"><Spade size={48}/></span><span>A♠</span><span className="red">A♦</span></div></section>
  {error&&<p className="mb-3 rounded-xl bg-red-400/10 p-3 text-xs text-red-200">{error}</p>}
