@@ -134,7 +134,7 @@ export function unlockKardenAudio() {
   }
 }
 
-export function playKardenSound(kind: "card" | "success" | "tap" = "tap") {
+export function playKardenSound(kind: "card" | "success" | "win" | "tap" = "tap") {
   if (typeof window === "undefined") return;
   const prefs = readAudioPreferences();
   if (!prefs.enabled || prefs.effectsVolume <= 0) return;
@@ -143,6 +143,34 @@ export function playKardenSound(kind: "card" | "success" | "tap" = "tap") {
     if (!audio) return;
     if (audio.state === "suspended") void audio.resume().catch(() => {});
     const now = audio.currentTime;
+    if (kind === "win") {
+      // Original four-note victory fanfare, synthesized locally (no external asset).
+      const notes = [
+        { frequency: 523.25, at: 0, duration: 0.24 },
+        { frequency: 659.25, at: 0.16, duration: 0.24 },
+        { frequency: 783.99, at: 0.32, duration: 0.28 },
+        { frequency: 1046.5, at: 0.52, duration: 0.62 },
+      ];
+      for (const note of notes) {
+        const voice = audio.createOscillator();
+        const envelope = audio.createGain();
+        const tone = audio.createBiquadFilter();
+        voice.type = "triangle";
+        voice.frequency.setValueAtTime(note.frequency, now + note.at);
+        tone.type = "lowpass";
+        tone.frequency.value = 3200;
+        envelope.gain.setValueAtTime(0.0001, now + note.at);
+        envelope.gain.linearRampToValueAtTime(prefs.effectsVolume * 0.2, now + note.at + 0.025);
+        envelope.gain.setValueAtTime(prefs.effectsVolume * 0.2, now + note.at + note.duration * 0.55);
+        envelope.gain.exponentialRampToValueAtTime(0.0001, now + note.at + note.duration);
+        voice.connect(tone);
+        tone.connect(envelope);
+        envelope.connect(audio.destination);
+        voice.start(now + note.at);
+        voice.stop(now + note.at + note.duration + 0.02);
+      }
+      return;
+    }
     const oscillator = audio.createOscillator();
     const gain = audio.createGain();
     const filter = audio.createBiquadFilter();
