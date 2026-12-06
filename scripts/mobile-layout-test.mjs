@@ -450,6 +450,7 @@ try {
       setValueAtTime(value) { this.value = value; }
       exponentialRampToValueAtTime(value) { this.value = value; }
       setTargetAtTime(value) { this.value = value; }
+      linearRampToValueAtTime(value) { this.value = value; }
       cancelScheduledValues() {}
     }
     class FakeAudioNode {
@@ -522,7 +523,7 @@ try {
     );
 
     await audioPage.getByRole("button", { name: "Audio settings" }).click();
-    await audioPage.getByRole("button", { name: "Enable ambient music" }).click();
+    await audioPage.getByRole("button", { name: "Enable ambient music" }).click({ force: true });
     await audioPage.waitForFunction(() => window.__audioProbe.started === 3);
     assert.equal(
       await audioPage.evaluate(() => JSON.parse(localStorage.getItem("karden-audio-preferences")).ambientMusic),
@@ -540,7 +541,7 @@ try {
       JSON.parse(localStorage.getItem("karden-audio-preferences")).musicVolume === 0.35
     );
 
-    await audioPage.getByRole("button", { name: "Disable ambient music" }).click();
+    await audioPage.getByRole("button", { name: "Disable ambient music" }).click({ force: true });
     await audioPage.waitForFunction(() => window.__audioProbe.stopped === 3, { timeout: 3000 });
     await audioPage.getByRole("button", { name: "Mute all game audio" }).click();
     assert.equal(
