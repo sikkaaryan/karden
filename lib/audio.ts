@@ -11,14 +11,16 @@ const STORAGE_KEY = "karden-audio-preferences";
 const DEFAULTS: AudioPreferences = {
   enabled: true,
   effectsVolume: 0.35,
-  musicVolume: 0.18,
-  ambientMusic: false,
+  musicVolume: 0.3,
+  ambientMusic: true,
 };
 
 let context: AudioContext | null = null;
 let ambientNodes: OscillatorNode[] = [];
 let ambientGain: GainNode | null = null;
 let ambientStopTimer: ReturnType<typeof setTimeout> | null = null;
+let ambientSequenceTimer: ReturnType<typeof setInterval> | null = null;
+let ambientSequenceStep = 0;
 
 function clampVolume(value: unknown, fallback: number) {
   const parsed = Number(value);
@@ -51,6 +53,9 @@ export function readAudioPreferences(): AudioPreferences {
 function stopAmbientMusic() {
   if (ambientStopTimer) clearTimeout(ambientStopTimer);
   ambientStopTimer = null;
+  if (ambientSequenceTimer) clearInterval(ambientSequenceTimer);
+  ambientSequenceTimer = null;
+  ambientSequenceStep = 0;
   for (const node of ambientNodes) {
     try {
       node.stop();
@@ -88,9 +93,9 @@ function syncAmbientMusic(prefs: AudioPreferences) {
     master.connect(audio.destination);
     ambientGain = master;
 
-    // A quiet original ambient chord, generated locally with Web Audio.
-    // It uses no recording, third-party track, or external network request.
-    for (const [frequency, level] of [[110, 0.42], [164.81, 0.25], [220, 0.12]] as const) {
+    // Original ambient bed: a soft sustained chord plus a slow pentatonic
+    // motif. Everything is synthesised locally; there are no bundled tracks.
+    for (const [frequency, level] of [[110, 0.12], [164.81, 0.075], [220, 0.04]] as const) {
       const oscillator = audio.createOscillator();
       const voice = audio.createGain();
       oscillator.type = "sine";
@@ -101,11 +106,29 @@ function syncAmbientMusic(prefs: AudioPreferences) {
       oscillator.start();
       ambientNodes.push(oscillator);
     }
+    const motif = [440, 523.25, 659.25, 523.25, 392, 493.88, 587.33, 493.88];
+    ambientSequenceTimer = setInterval(() => {
+      if (!ambientGain || audio.state !== "running") return;
+      const now = audio.currentTime;
+      const note = audio.createOscillator();
+      const envelope = audio.createGain();
+      note.type = "triangle";
+      note.frequency.setValueAtTime(motif[ambientSequenceStep % motif.length], now);
+      envelope.gain.setValueAtTime(0.0001, now);
+      envelope.gain.linearRampToValueAtTime(0.09, now + 0.08);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, now + 1.15);
+      note.connect(envelope);
+      envelope.connect(master);
+      note.start(now);
+      note.stop(now + 1.2);
+      note.onended = () => { note.disconnect(); envelope.disconnect(); };
+      ambientSequenceStep += 1;
+    }, 1350);
   }
 
   const now = audio.currentTime;
   ambientGain.gain.cancelScheduledValues(now);
-  ambientGain.gain.setTargetAtTime(prefs.musicVolume * 0.045, now, 0.8);
+  ambientGain.gain.setTargetAtTime(prefs.musicVolume * 0.42, now, 1.1);
 }
 
 export function saveAudioPreferences(prefs: AudioPreferences) {
