@@ -7,7 +7,8 @@ export type AudioPreferences = {
   ambientMusic: boolean;
 };
 
-const STORAGE_KEY = "karden-audio-preferences";
+const STORAGE_KEY = "karden-audio-preferences-v2";
+const LEGACY_STORAGE_KEY = "karden-audio-preferences";
 const DEFAULTS: AudioPreferences = {
   enabled: true,
   effectsVolume: 0.35,
@@ -38,15 +39,20 @@ function getAudioContext() {
 export function readAudioPreferences(): AudioPreferences {
   if (typeof window === "undefined") return DEFAULTS;
   try {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
+    const current = window.localStorage.getItem(STORAGE_KEY);
+    const legacy = current ? null : window.localStorage.getItem(LEGACY_STORAGE_KEY);
+    const saved = current ?? legacy;
     if (!saved) return DEFAULTS;
     const parsed = JSON.parse(saved) as Partial<AudioPreferences>;
-    return {
+    const preferences: AudioPreferences = {
       enabled: parsed.enabled !== false,
       effectsVolume: clampVolume(parsed.effectsVolume, DEFAULTS.effectsVolume),
       musicVolume: clampVolume(parsed.musicVolume, DEFAULTS.musicVolume),
-      ambientMusic: parsed.ambientMusic !== false,
+      // Migrate older installations that had ambient music disabled by default.
+      ambientMusic: current ? parsed.ambientMusic === true : true,
     };
+    if (legacy) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences));
+    return preferences;
   } catch {
     return DEFAULTS;
   }
@@ -280,7 +286,7 @@ export function stopKardenLobbyMusic() {
   const gain = lobbyGain;
   gain.gain.cancelScheduledValues(context.currentTime);
   gain.gain.setTargetAtTime(0, context.currentTime, 0.12);
-  lobbyStopTimer = window.setTimeout(() => {
+  lobbyStopTimer = setTimeout(() => {
     if (lobbyGain === gain) stopLobbyMusic();
     lobbyStopTimer = null;
   }, 700);
