@@ -9,7 +9,7 @@ export function AudioToggle() {
     enabled: true,
     effectsVolume: 0.35,
     musicVolume: 0.3,
-    ambientMusic: false,
+    ambientMusic: true,
   });
   const [open, setOpen] = useState(false);
   const [lobbyVolume, setLobbyVolume] = useState(0.3);
@@ -24,7 +24,7 @@ export function AudioToggle() {
     saveAudioPreferences(next);
   }
 
-  return <div className="relative">
+  return <div className="relative z-[1000]">
     <button
       type="button"
       onClick={() => update({ ...prefs, enabled: !prefs.enabled })}
@@ -44,7 +44,7 @@ export function AudioToggle() {
     >
       <SlidersHorizontal size={16}/>
     </button>
-    {open && <section aria-label="Audio settings" className="absolute right-0 top-full z-[80] mt-2 w-64 rounded-2xl border border-[#c9a96e]/35 bg-[#0b1a12] p-4 shadow-2xl">
+    {open && <section aria-label="Audio settings" className="absolute right-0 top-full z-[9999] mt-2 max-h-[min(70vh,28rem)] w-64 overflow-y-auto rounded-2xl border border-[#c9a96e]/35 bg-[#0b1a12] p-4 shadow-2xl" onPointerDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()}>
       <div className="mb-3 flex items-center justify-between">
         <b className="text-xs tracking-widest text-[#d7bd83]">AUDIO SETTINGS</b>
         <button type="button" onClick={() => setOpen(false)} className="text-xs text-white/60">Close</button>
