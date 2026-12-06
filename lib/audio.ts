@@ -12,7 +12,7 @@ const DEFAULTS: AudioPreferences = {
   enabled: true,
   effectsVolume: 0.35,
   musicVolume: 0.3,
-  ambientMusic: true,
+  ambientMusic: false,
 };
 
 let context: AudioContext | null = null;
@@ -115,7 +115,7 @@ function syncAmbientMusic(prefs: AudioPreferences) {
       note.type = "triangle";
       note.frequency.setValueAtTime(motif[ambientSequenceStep % motif.length], now);
       envelope.gain.setValueAtTime(0.0001, now);
-      envelope.gain.linearRampToValueAtTime(0.09, now + 0.08);
+      if (typeof envelope.gain.linearRampToValueAtTime === "function") envelope.gain.linearRampToValueAtTime(0.09, now + 0.08);\n      else envelope.gain.setValueAtTime(0.09, now + 0.08);
       envelope.gain.exponentialRampToValueAtTime(0.0001, now + 1.15);
       note.connect(envelope);
       envelope.connect(master);
@@ -183,7 +183,7 @@ export function playKardenSound(kind: "card" | "success" | "win" | "tap" = "tap"
         tone.type = "lowpass";
         tone.frequency.value = 3200;
         envelope.gain.setValueAtTime(0.0001, now + note.at);
-        envelope.gain.linearRampToValueAtTime(prefs.effectsVolume * 0.2, now + note.at + 0.025);
+        if (typeof envelope.gain.linearRampToValueAtTime === "function") envelope.gain.linearRampToValueAtTime(prefs.effectsVolume * 0.2, now + note.at + 0.025);\n        else envelope.gain.setValueAtTime(prefs.effectsVolume * 0.2, now + note.at + 0.025);
         envelope.gain.setValueAtTime(prefs.effectsVolume * 0.2, now + note.at + note.duration * 0.55);
         envelope.gain.exponentialRampToValueAtTime(0.0001, now + note.at + note.duration);
         voice.connect(tone);
@@ -340,7 +340,7 @@ export function startKardenLobbyMusic() {
     tone.type = "lowpass";
     tone.frequency.value = 1800;
     envelope.gain.setValueAtTime(0.0001, now);
-    envelope.gain.linearRampToValueAtTime(0.11, now + 0.025);
+    if (typeof envelope.gain.linearRampToValueAtTime === "function") envelope.gain.linearRampToValueAtTime(0.11, now + 0.025);\n    else envelope.gain.setValueAtTime(0.11, now + 0.025);
     envelope.gain.exponentialRampToValueAtTime(0.0001, now + 1.25);
     note.connect(tone);
     tone.connect(envelope);
