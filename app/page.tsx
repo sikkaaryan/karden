@@ -5,7 +5,7 @@ import Link from "next/link";
 import {Crown,Bell,Gamepad2,UserRound,LockKeyhole,ArrowRight,Spade,Heart,Club,Diamond,Target,Dice5,Puzzle,CircleDot,Rocket,Users} from "lucide-react";
 import {supabase} from "@/lib/supabase";
 import {ClubTools} from "@/components/club-tools";
-import { playKardenSound } from "@/lib/audio";
+import { playKardenSound, startKardenLobbyMusic, stopKardenLobbyMusic } from "@/lib/audio";
 import {CharacterAvatar,DEFAULT_AVATAR,toCharacterAvatar} from "@/components/character-avatar";
 type Profile={displayName?:string;avatar?:string};
 const miniGames=[{name:"Game 3",kind:"puzzle"},{name:"Game 4",kind:"wordle"},{name:"Game 5",kind:"hands"}];
