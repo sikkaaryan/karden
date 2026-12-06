@@ -374,10 +374,10 @@ try {
           await page.reload({ waitUntil: "domcontentloaded" });
           const celebration = page.locator(".karden-celebration");
           await celebration.waitFor({ state: "visible" });
-          await page.waitForFunction(() => window.__kardenAudioFrequencies?.includes(990), null, { timeout: 5000 });
+          await page.waitForFunction(() => window.__kardenAudioFrequencies?.includes(1046.5), null, { timeout: 5000 });
           const celebrationFrequencies = await page.evaluate(() => window.__kardenAudioFrequencies);
-          assert.ok(celebrationFrequencies.includes(660) && celebrationFrequencies.includes(990),
-            "opening a victory celebration should play the success chime");
+          assert.ok(celebrationFrequencies.includes(523.25) && celebrationFrequencies.includes(1046.5),
+            "opening a victory celebration should play the four-note victory fanfare");
           celebrationSoundPassed++;
           assert.equal(await celebration.getAttribute("aria-live"), "polite",
             "the match-finish overlay should announce its result politely");
@@ -478,8 +478,32 @@ try {
     Object.defineProperty(window, "AudioContext", { configurable: true, value: FakeAudioContext });
   }, { storageKey });
 
+  const audioProfile = {
+    displayName: "Audio Tester",
+    avatar: "ace",
+    gamesPlayed: 0,
+    wins: 0,
+    losses: 0,
+    draws: 0,
+  };
+  const audioUser = {
+    id: "00000000-0000-4000-8000-000000000001",
+    aud: "authenticated",
+    role: "authenticated",
+    email: "audio-test@example.com",
+    app_metadata: { provider: "anonymous", providers: ["anonymous"] },
+    user_metadata: {},
+    created_at: new Date().toISOString(),
+  };
   await audioPage.route(`${new URL(supabaseUrl).origin}/**`, async route => {
-    if (route.request().url().includes("/rest/v1/rpc/")) {
+    const url = route.request().url();
+    if (url.includes("/auth/v1/user")) {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(audioUser) });
+    }
+    if (url.endsWith("/rest/v1/rpc/karden_my_profile")) {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(audioProfile) });
+    }
+    if (url.includes("/rest/v1/rpc/")) {
       return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
     }
     return route.abort();
@@ -487,6 +511,9 @@ try {
 
   try {
     await audioPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/`, { waitUntil: "domcontentloaded" });
+    assert.equal(await audioPage.getByRole("button", { name: "Audio settings" }).count(), 0,
+      "audio controls must not appear in the main lobby");
+    await audioPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/profile`, { waitUntil: "domcontentloaded" });
     await audioPage.getByRole("button", { name: "Audio settings" }).waitFor({ state: "visible" });
     assert.deepEqual(
       await audioPage.evaluate(() => window.__audioProbe),
