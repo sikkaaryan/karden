@@ -7,6 +7,7 @@ import { ArrowLeft, Spade, Trophy, Gamepad2, Medal, Users, Save, LockKeyhole, Lo
 import { ensureGuest, supabase } from "@/lib/supabase";
 import { CharacterAvatar, DEFAULT_AVATAR, toStoredAvatar, toCharacterAvatar } from "@/components/character-avatar";
 import { AvatarPicker, uploadProfileAvatar } from "@/components/avatar-picker";
+import { AudioToggle } from "@/components/audio-toggle";
 
 type Profile = { displayName: string; avatar: string; gamesPlayed: number; wins: number; losses: number; draws: number };
 
@@ -162,6 +163,13 @@ export default function ProfilePage() {
             <label className="label">Your character</label>
             <AvatarPicker avatar={avatar} onChange={value => { setAvatar(value); setAvatarFile(null); setSaved(false); }} file={avatarFile} onFileChange={file => { setAvatarFile(file); setSaved(false); }}/>
             <button onClick={() => void saveProfile()} disabled={busy || !name.trim() || name.trim().length > 24} className="primary w-full mt-4 flex items-center justify-center gap-2 disabled:opacity-40">{busy ? "Please wait…" : saved ? "Saved" : "Save profile"}<Save size={15}/></button>
+          </section>
+
+          <section className="panel p-5 mb-4">
+            <div className="flex items-center justify-between gap-3">
+              <div><p className="eyebrow">Preferences</p><p className="text-sm mt-1">Game audio</p><p className="muted text-xs mt-1">Manage sound effects and music across games.</p></div>
+              <AudioToggle />
+            </div>
           </section>
 
           <section className="panel p-5 mb-4">
