@@ -214,3 +214,154 @@ export function playKardenSound(kind: "card" | "success" | "win" | "tap" = "tap"
     // Audio is optional; gameplay must never depend on it.
   }
 }
+
+
+// Lobby soundtrack is deliberately independent from in-game ambient music.
+const LOBBY_MUSIC_KEY = "karden-lobby-music";
+const LOBBY_MUSIC_DEFAULT_VOLUME = 0.3;
+let lobbyGain: GainNode | null = null;
+let lobbyTimer: ReturnType<typeof setInterval> | null = null;
+let lobbyStep = 0;
+let lobbyVoices: OscillatorNode[] = [];
+
+export function readLobbyMusicVolume() {
+  if (typeof window === "undefined") return LOBBY_MUSIC_DEFAULT_VOLUME;
+  const saved = Number(window.localStorage.getItem(LOBBY_MUSIC_KEY));
+  return Number.isFinite(saved) && window.localStorage.getItem(LOBBY_MUSIC_KEY) !== null
+    ? Math.min(1, Math.max(0, saved))
+    : LOBBY_MUSIC_DEFAULT_VOLUME;
+}
+
+export function setLobbyMusicVolume(value: number) {
+  const volume = Math.min(1, Math.max(0, Number(value) || 0));
+  if (typeof window !== "undefined") window.localStorage.setItem(LOBBY_MUSIC_KEY, String(volume));
+  if (lobbyGain && context) {
+    lobbyGain.gain.setTargetAtTime(volume * 0.22, context.currentTime, 0.35);
+  }
+}
+
+function stopLobbyMusic() {
+  if (lobbyTimer) clearInterval(lobbyTimer);
+  lobbyTimer = null;
+  for (const voice of lobbyVoices) {
+    try { voice.stop(); voice.disconnect(); } catch { /* already stopped */ }
+  }
+  lobbyVoices = [];
+  lobbyGain?.disconnect();
+  lobbyGain = null;
+  lobbyStep = 0;
+}
+
+export function stopKardenLobbyMusic() {
+  if (!context || !lobbyGain) return;
+  const gain = lobbyGain;
+  gain.gain.cancelScheduledValues(context.currentTime);
+  gain.gain.setTargetAtTime(0, context.currentTime, 0.12);
+  window.setTimeout(() => {
+    if (lobbyGain === gain) stopLobbyMusic();
+  }, 700);
+}
+
+export function startKardenLobbyMusic() {
+  if (typeof window === "undefined") return;
+  const audio = getAudioContext();
+  if (!audio) return;
+  if (audio.state === "suspended") void audio.resume().catch(() => {});
+  const volume = readLobbyMusicVolume();
+  if (volume <= 0) return;
+  if (lobbyGain) {
+    lobbyGain.gain.setTargetAtTime(volume * 0.22, audio.currentTime, 0.5);
+    return;
+  }
+
+  const master = audio.createGain();
+  master.gain.setValueAtTime(0.0001, audio.currentTime);
+  master.gain.setTargetAtTime(volume * 0.22, audio.currentTime, 1.2);
+  master.connect(audio.destination);
+  lobbyGain = master;
+
+  // "The Grand Casino": original lounge piano/strings arrangement.
+  // Warm sustained Dm9 / G13 / Cmaj9 / A7sus voicings under a soft
+  // piano-like arpeggio. Synthesised locally; no external recordings.
+  const chords = [
+    [146.83, 174.61, 220, 261.63, 329.63],
+    [98, 146.83, 174.61, 220, 261.63],
+    [130.81, 164.81, 196, 246.94, 293.66],
+    [110, 164.81, 196, 220, 261.63],
+  ];
+  const pads = audio.createGain();
+  pads.gain.value = 0.12;
+  pads.connect(master);
+  const padFilter = audio.createBiquadFilter();
+  padFilter.type = "lowpass";
+  padFilter.frequency.value = 850;
+  const padBus = audio.createGain();
+  padBus.gain.value = 0.7;
+  padBus.connect(padFilter);
+  padFilter.connect(pads);
+  for (const frequency of chords[0]) {
+    const osc = audio.createOscillator();
+    const voice = audio.createGain();
+    osc.type = "triangle";
+    osc.frequency.value = frequency;
+    voice.gain.value = 0.12;
+    osc.connect(voice);
+    voice.connect(padBus);
+    osc.start();
+    lobbyVoices.push(osc);
+  }
+
+  const melody = [
+    [587.33, 698.46, 880, 698.46],
+    [523.25, 659.25, 783.99, 659.25],
+    [523.25, 659.25, 783.99, 987.77],
+    [493.88, 587.33, 739.99, 880],
+  ];
+  const stepMs = 620;
+  lobbyTimer = setInterval(() => {
+    if (!lobbyGain || audio.state !== "running") return;
+    const bar = Math.floor(lobbyStep / 4) % chords.length;
+    const beat = lobbyStep % 4;
+    const now = audio.currentTime;
+    // Gently crossfade the warm string chord on each new bar.
+    if (beat === 0) {
+      const next = chords[bar];
+      for (let i = 0; i < next.length; i++) {
+        const frequency = next[i];
+        const osc = audio.createOscillator();
+        const env = audio.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(frequency, now);
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(0.018, now + 0.45);
+        env.gain.setTargetAtTime(0.012, now + 0.45, 1.2);
+        osc.connect(env);
+        env.connect(master);
+        osc.start(now);
+        lobbyVoices.push(osc);
+        window.setTimeout(() => {
+          try { osc.stop(); osc.disconnect(); env.disconnect(); } catch { /* ended */ }
+          lobbyVoices = lobbyVoices.filter(node => node !== osc);
+        }, 2450);
+      }
+    }
+    // Soft piano-like notes with a rounded attack and long, gentle decay.
+    const note = audio.createOscillator();
+    const tone = audio.createBiquadFilter();
+    const envelope = audio.createGain();
+    note.type = "sine";
+    note.frequency.setValueAtTime(melody[bar][beat], now);
+    tone.type = "lowpass";
+    tone.frequency.value = 1800;
+    envelope.gain.setValueAtTime(0.0001, now);
+    envelope.gain.linearRampToValueAtTime(0.11, now + 0.025);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + 1.25);
+    note.connect(tone);
+    tone.connect(envelope);
+    envelope.connect(master);
+    note.start(now);
+    note.stop(now + 1.3);
+    note.onended = () => { note.disconnect(); tone.disconnect(); envelope.disconnect(); };
+    lobbyStep += 1;
+  }, stepMs);
+}
