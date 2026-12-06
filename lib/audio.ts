@@ -221,10 +221,8 @@ const LOBBY_MUSIC_KEY = "karden-lobby-music";
 const LOBBY_MUSIC_DEFAULT_VOLUME = 0.3;
 let lobbyGain: GainNode | null = null;
 let lobbyTimer: ReturnType<typeof setInterval> | null = null;
-let lobbyStopTimer: ReturnType<typeof setTimeout> | null = null;
 let lobbyStep = 0;
 let lobbyVoices: OscillatorNode[] = [];
-let lobbyPadOscillators: OscillatorNode[] = [];
 
 export function readLobbyMusicVolume() {
   if (typeof window === "undefined") return LOBBY_MUSIC_DEFAULT_VOLUME;
@@ -291,6 +289,7 @@ export function startKardenLobbyMusic() {
     [130.81, 164.81, 196, 246.94, 293.66],
     [110, 164.81, 196, 220, 261.63],
   ];
+  const lobbyPadOscillators: OscillatorNode[] = [];
   const pads = audio.createGain();
   pads.gain.value = 0.12;
   pads.connect(master);
@@ -311,6 +310,7 @@ export function startKardenLobbyMusic() {
     voice.connect(padBus);
     osc.start();
     lobbyVoices.push(osc);
+    lobbyPadOscillators.push(osc);
   }
 
   const melody = [
