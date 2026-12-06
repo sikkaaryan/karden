@@ -220,9 +220,11 @@ export function playKardenSound(kind: "card" | "success" | "win" | "tap" = "tap"
 const LOBBY_MUSIC_KEY = "karden-lobby-music";
 const LOBBY_MUSIC_DEFAULT_VOLUME = 0.3;
 let lobbyGain: GainNode | null = null;
-let lobbyTimer: ReturnType<typeof setInterval> | null = null;\nlet lobbyStopTimer: ReturnType<typeof setTimeout> | null = null;
+let lobbyTimer: ReturnType<typeof setInterval> | null = null;
+let lobbyStopTimer: ReturnType<typeof setTimeout> | null = null;
 let lobbyStep = 0;
-let lobbyVoices: OscillatorNode[] = [];\nlet lobbyPadOscillators: OscillatorNode[] = [];
+let lobbyVoices: OscillatorNode[] = [];
+let lobbyPadOscillators: OscillatorNode[] = [];
 
 export function readLobbyMusicVolume() {
   if (typeof window === "undefined") return LOBBY_MUSIC_DEFAULT_VOLUME;
