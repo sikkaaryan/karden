@@ -29,7 +29,7 @@ export function Celebration({ open, title, subtitle, draw = false }: Celebration
 
     setVisible(true);
     setExiting(false);
-    if (!wasOpen.current) playKardenSound(draw ? "tap" : "success");
+    if (!wasOpen.current) playKardenSound(draw ? "tap" : "win");
     wasOpen.current = true;
 
     const dismissTimeout = window.setTimeout(() => {
