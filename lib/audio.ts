@@ -222,7 +222,7 @@ const LOBBY_MUSIC_DEFAULT_VOLUME = 0.3;
 let lobbyGain: GainNode | null = null;
 let lobbyTimer: ReturnType<typeof setInterval> | null = null;\nlet lobbyStopTimer: ReturnType<typeof setTimeout> | null = null;
 let lobbyStep = 0;
-let lobbyVoices: OscillatorNode[] = [];
+let lobbyVoices: OscillatorNode[] = [];\nlet lobbyPadOscillators: OscillatorNode[] = [];
 
 export function readLobbyMusicVolume() {
   if (typeof window === "undefined") return LOBBY_MUSIC_DEFAULT_VOLUME;
@@ -323,27 +323,11 @@ export function startKardenLobbyMusic() {
     const bar = Math.floor(lobbyStep / 4) % chords.length;
     const beat = lobbyStep % 4;
     const now = audio.currentTime;
-    // Gently crossfade the warm string chord on each new bar.
+    // Gently move the sustained string voicing to the next chord.
     if (beat === 0) {
-      const next = chords[bar];
-      for (let i = 0; i < next.length; i++) {
-        const frequency = next[i];
-        const osc = audio.createOscillator();
-        const env = audio.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(frequency, now);
-        env.gain.setValueAtTime(0.0001, now);
-        env.gain.linearRampToValueAtTime(0.018, now + 0.45);
-        env.gain.setTargetAtTime(0.012, now + 0.45, 1.2);
-        osc.connect(env);
-        env.connect(master);
-        osc.start(now);
-        lobbyVoices.push(osc);
-        window.setTimeout(() => {
-          try { osc.stop(); osc.disconnect(); env.disconnect(); } catch { /* ended */ }
-          lobbyVoices = lobbyVoices.filter(node => node !== osc);
-        }, 2450);
-      }
+      chords[bar].forEach((frequency, index) => {
+        lobbyPadOscillators[index]?.frequency.setTargetAtTime(frequency, now, 0.75);
+      });
     }
     // Soft piano-like notes with a rounded attack and long, gentle decay.
     const note = audio.createOscillator();
