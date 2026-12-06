@@ -12,7 +12,7 @@ const DEFAULTS: AudioPreferences = {
   enabled: true,
   effectsVolume: 0.35,
   musicVolume: 0.3,
-  ambientMusic: false,
+  ambientMusic: true,
 };
 
 let context: AudioContext | null = null;
@@ -21,6 +21,8 @@ let ambientGain: GainNode | null = null;
 let ambientStopTimer: ReturnType<typeof setTimeout> | null = null;
 let ambientSequenceTimer: ReturnType<typeof setInterval> | null = null;
 let ambientSequenceStep = 0;
+let audioUnlocked = false;
+let lobbyStopTimer: ReturnType<typeof setTimeout> | null = null;
 
 function clampVolume(value: unknown, fallback: number) {
   const parsed = Number(value);
@@ -43,7 +45,7 @@ export function readAudioPreferences(): AudioPreferences {
       enabled: parsed.enabled !== false,
       effectsVolume: clampVolume(parsed.effectsVolume, DEFAULTS.effectsVolume),
       musicVolume: clampVolume(parsed.musicVolume, DEFAULTS.musicVolume),
-      ambientMusic: parsed.ambientMusic === true,
+      ambientMusic: parsed.ambientMusic !== false,
     };
   } catch {
     return DEFAULTS;
@@ -142,7 +144,22 @@ export function saveAudioPreferences(prefs: AudioPreferences) {
   if (typeof window !== "undefined") {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
   }
-  syncAmbientMusic(normalized);
+  syncKardenAudioForRoute();
+}
+
+export function syncKardenAudioForRoute() {
+  if (typeof window === "undefined") return;
+  const path = window.location.pathname;
+  const prefs = readAudioPreferences();
+  if (path === "/") {
+    syncAmbientMusic({ ...prefs, ambientMusic: false });
+    if (audioUnlocked && prefs.enabled) startKardenLobbyMusic();
+    else stopKardenLobbyMusic();
+    return;
+  }
+  stopKardenLobbyMusic();
+  if (path.startsWith("/games/") || path.startsWith("/room/")) syncAmbientMusic(prefs);
+  else syncAmbientMusic({ ...prefs, ambientMusic: false });
 }
 
 export function unlockKardenAudio() {
@@ -151,8 +168,9 @@ export function unlockKardenAudio() {
     const audio = getAudioContext();
     if (!audio) return;
     if (audio.state === "suspended") void audio.resume().catch(() => {});
-    // Resume previously opted-in ambient audio only after a real browser gesture.
-    syncAmbientMusic(readAudioPreferences());
+    audioUnlocked = true;
+    // Start only the soundtrack appropriate to the active scene after a real gesture.
+    syncKardenAudioForRoute();
   } catch {
     // Audio unlock is best-effort and never blocks gameplay.
   }
@@ -238,7 +256,8 @@ export function setLobbyMusicVolume(value: number) {
   const volume = Math.min(1, Math.max(0, Number(value) || 0));
   if (typeof window !== "undefined") window.localStorage.setItem(LOBBY_MUSIC_KEY, String(volume));
   if (lobbyGain && context) {
-    lobbyGain.gain.setTargetAtTime(volume * 0.22, context.currentTime, 0.35);
+    const enabled = readAudioPreferences().enabled;
+    lobbyGain.gain.setTargetAtTime(enabled ? volume * 0.22 : 0, context.currentTime, 0.35);
   }
 }
 
@@ -255,17 +274,22 @@ function stopLobbyMusic() {
 }
 
 export function stopKardenLobbyMusic() {
+  if (lobbyStopTimer) clearTimeout(lobbyStopTimer);
+  lobbyStopTimer = null;
   if (!context || !lobbyGain) return;
   const gain = lobbyGain;
   gain.gain.cancelScheduledValues(context.currentTime);
   gain.gain.setTargetAtTime(0, context.currentTime, 0.12);
-  window.setTimeout(() => {
+  lobbyStopTimer = window.setTimeout(() => {
     if (lobbyGain === gain) stopLobbyMusic();
+    lobbyStopTimer = null;
   }, 700);
 }
 
 export function startKardenLobbyMusic() {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || !readAudioPreferences().enabled) return;
+  if (lobbyStopTimer) clearTimeout(lobbyStopTimer);
+  lobbyStopTimer = null;
   const audio = getAudioContext();
   if (!audio) return;
   if (audio.state === "suspended") void audio.resume().catch(() => {});
