@@ -115,7 +115,7 @@ try {
             };
           }
           createGain() {
-            return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} };
+            return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {} }, connect() {} };
           }
           createBiquadFilter() {
             return { type: "lowpass", frequency: { value: 0 }, connect() {} };
@@ -523,8 +523,10 @@ try {
     );
 
     await audioPage.getByRole("button", { name: "Audio settings" }).click();
-    await audioPage.getByRole("button", { name: "Enable ambient music" }).click({ force: true });
-    await audioPage.waitForFunction(() => window.__audioProbe.started === 3);
+    const ambientToggle = audioPage.getByRole("button", { name: "Enable ambient music" });
+    await ambientToggle.waitFor({ state: "visible" });
+    await ambientToggle.evaluate(button => button.click());
+    await audioPage.waitForFunction(() => window.__audioProbe.started === 3, null, { timeout: 5000 });
     assert.equal(
       await audioPage.evaluate(() => JSON.parse(localStorage.getItem("karden-audio-preferences")).ambientMusic),
       true,
@@ -541,8 +543,10 @@ try {
       JSON.parse(localStorage.getItem("karden-audio-preferences")).musicVolume === 0.35
     );
 
-    await audioPage.getByRole("button", { name: "Disable ambient music" }).click({ force: true });
-    await audioPage.waitForFunction(() => window.__audioProbe.stopped === 3, { timeout: 3000 });
+    const ambientDisable = audioPage.getByRole("button", { name: "Disable ambient music" });
+    await ambientDisable.waitFor({ state: "visible" });
+    await ambientDisable.evaluate(button => button.click());
+    await audioPage.waitForFunction(() => window.__audioProbe.stopped === 3, null, { timeout: 5000 });
     await audioPage.getByRole("button", { name: "Mute all game audio" }).click();
     assert.equal(
       await audioPage.evaluate(() => JSON.parse(localStorage.getItem("karden-audio-preferences")).enabled),
