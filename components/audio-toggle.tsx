@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Music2, SlidersHorizontal, Volume2, VolumeX } from "lucide-react";
-import { playKardenSound, readAudioPreferences, saveAudioPreferences, type AudioPreferences } from "@/lib/audio";
+import { playKardenSound, readAudioPreferences, saveAudioPreferences, readLobbyMusicVolume, setLobbyMusicVolume, type AudioPreferences } from "@/lib/audio";
 
 export function AudioToggle() {
   const [prefs, setPrefs] = useState<AudioPreferences>({
@@ -11,10 +11,10 @@ export function AudioToggle() {
     musicVolume: 0.3,
     ambientMusic: true,
   });
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false);\n  const [lobbyVolume, setLobbyVolume] = useState(0.3);
 
   useEffect(() => {
-    setPrefs(readAudioPreferences());
+    setPrefs(readAudioPreferences());\n    setLobbyVolume(readLobbyMusicVolume());
   }, []);
 
   function update(next: AudioPreferences) {
@@ -80,8 +80,8 @@ export function AudioToggle() {
           onChange={event => update({ ...prefs, musicVolume: Number(event.target.value) })}
         />
       </label>
-      <button type="button" onClick={() => playKardenSound("tap")} className="mt-3 w-full rounded-lg border border-[#c9a96e]/30 py-2 text-xs text-[#e7cf9d]">Test click sound</button>
-      <p className="mt-3 text-[10px] leading-4 text-white/45">Master mute, effects volume and music volume are saved on this device and shared across games.</p>
+      <label className="mt-3 block text-xs text-[#d8ddd5]">\n        Lobby soundtrack · {Math.round(lobbyVolume * 100)}%\n        <input aria-label="Lobby soundtrack volume" className="mt-2 block w-full accent-[#c9a96e]" type="range" min="0" max="1" step="0.05" value={lobbyVolume} onChange={event => { const value = Number(event.target.value); setLobbyVolume(value); setLobbyMusicVolume(value); }} />\n      </label>\n      <button type="button" onClick={() => playKardenSound("tap")} className="mt-3 w-full rounded-lg border border-[#c9a96e]/30 py-2 text-xs text-[#e7cf9d]">Test click sound</button>
+      <p className="mt-3 text-[10px] leading-4 text-white/45">Sound effects and gameplay ambient music remain separate from the lobby soundtrack. All volumes are saved on this device.</p>
     </section>}
   </div>;
 }
