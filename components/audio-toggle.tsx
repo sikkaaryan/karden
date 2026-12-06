@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { Music2, SlidersHorizontal, Volume2, VolumeX } from "lucide-react";
-import { readAudioPreferences, saveAudioPreferences, type AudioPreferences } from "@/lib/audio";
+import { playKardenSound, readAudioPreferences, saveAudioPreferences, type AudioPreferences } from "@/lib/audio";
 
 export function AudioToggle() {
   const [prefs, setPrefs] = useState<AudioPreferences>({
     enabled: true,
     effectsVolume: 0.35,
-    musicVolume: 0.18,
-    ambientMusic: false,
+    musicVolume: 0.3,
+    ambientMusic: true,
   });
   const [open, setOpen] = useState(false);
 
@@ -68,7 +68,7 @@ export function AudioToggle() {
           <span className="flex items-center gap-2 text-[#d8ddd5]"><Music2 size={15}/> Ambient music</span>
           <span className={prefs.ambientMusic ? "text-[#e7cf9d]" : "text-white/50"}>{prefs.ambientMusic ? "ON" : "OFF"}</span>
         </button>
-        <p className="mt-2 text-[10px] leading-4 text-white/45">Optional original ambient tones. Starts only after you switch it on and a browser interaction unlocks audio.</p>
+        <p className="mt-2 text-[10px] leading-4 text-white/45">Original ambient theme, generated in real time. Starts after a browser interaction unlocks audio.</p>
       </div>
       <label className="block text-xs text-[#d8ddd5]">
         Music · {Math.round(prefs.musicVolume * 100)}%
@@ -80,6 +80,7 @@ export function AudioToggle() {
           onChange={event => update({ ...prefs, musicVolume: Number(event.target.value) })}
         />
       </label>
+      <button type="button" onClick={() => playKardenSound("tap")} className="mt-3 w-full rounded-lg border border-[#c9a96e]/30 py-2 text-xs text-[#e7cf9d]">Test click sound</button>
       <p className="mt-3 text-[10px] leading-4 text-white/45">Master mute, effects volume and music volume are saved on this device and shared across games.</p>
     </section>}
   </div>;
