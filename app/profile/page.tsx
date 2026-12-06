@@ -165,7 +165,7 @@ export default function ProfilePage() {
             <button onClick={() => void saveProfile()} disabled={busy || !name.trim() || name.trim().length > 24} className="primary w-full mt-4 flex items-center justify-center gap-2 disabled:opacity-40">{busy ? "Please wait…" : saved ? "Saved" : "Save profile"}<Save size={15}/></button>
           </section>
 
-          <section className="panel p-5 mb-4">
+          <section className="panel relative z-30 p-5 mb-4">
             <div className="flex items-center justify-between gap-3">
               <div><p className="eyebrow">Preferences</p><p className="text-sm mt-1">Game audio</p><p className="muted text-xs mt-1">Manage sound effects and music across games.</p></div>
               <AudioToggle />
