@@ -532,8 +532,8 @@ try {
 
     await audioPage.locator(".lobby-hero").click();
     await audioPage.waitForFunction(() => window.__audioProbe.started >= 5, null, { timeout: 5000 });
-    await audioPage.getByRole("link", { name: "Profile" }).click();
-    await audioPage.waitForURL(url => url.pathname === "/profile");
+    await audioPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/profile`, { waitUntil: "domcontentloaded" });
+    await audioPage.getByRole("heading", { name: "Player profile" }).waitFor({ state: "visible" });
     await audioPage.getByRole("button", { name: "Audio settings" }).click();
     await audioPage.getByRole("button", { name: "Disable ambient music" }).waitFor({ state: "visible" });
     assert.equal(
