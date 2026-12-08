@@ -98,27 +98,37 @@ try {
 
       await page.addInitScript(() => {
         window.__kardenAudioFrequencies = [];
+        const audioParam = (value = 1) => ({
+          value,
+          setValueAtTime(value) { if (typeof value === "number") window.__kardenAudioFrequencies.push(value); },
+          setTargetAtTime(value) { if (typeof value === "number") this.value = value; },
+          cancelScheduledValues() {},
+          exponentialRampToValueAtTime(value) { if (typeof value === "number") window.__kardenAudioFrequencies.push(value); },
+          linearRampToValueAtTime(value) { if (typeof value === "number") this.value = value; },
+        });
+        const audioNode = {
+          connect() {},
+          disconnect() {},
+        };
         class TestAudioContext {
           state = "running";
           currentTime = 0;
           destination = {};
           createOscillator() {
             return {
+              ...audioNode,
               type: "sine",
-              frequency: {
-                setValueAtTime: value => window.__kardenAudioFrequencies.push(value),
-                exponentialRampToValueAtTime: value => window.__kardenAudioFrequencies.push(value),
-              },
-              connect() {},
+              frequency: audioParam(440),
               start() {},
               stop() {},
+              onended: null,
             };
           }
           createGain() {
-            return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {} }, connect() {} };
+            return { ...audioNode, gain: audioParam(1) };
           }
           createBiquadFilter() {
-            return { type: "lowpass", frequency: { value: 0 }, connect() {} };
+            return { ...audioNode, type: "lowpass", frequency: audioParam(0) };
           }
           resume() { return Promise.resolve(); }
         }
@@ -512,10 +522,8 @@ try {
 
   try {
     await audioPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/`, { waitUntil: "domcontentloaded" });
-    assert.equal(await audioPage.getByRole("button", { name: "Audio settings" }).count(), 0,
-      "audio controls must not appear in the main lobby");
-    await audioPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/profile`, { waitUntil: "domcontentloaded" });
-    await audioPage.getByRole("button", { name: "Audio settings" }).waitFor({ state: "visible" });
+    assert.equal(await audioPage.getByRole("button", { name: "Audio settings" }).count(), 1,
+      "audio settings must be available from the main lobby");
     assert.deepEqual(
       await audioPage.evaluate(() => window.__audioProbe),
       { contexts: 0, resumed: 0, started: 0, stopped: 0 },
@@ -523,14 +531,12 @@ try {
     );
 
     await audioPage.getByRole("button", { name: "Audio settings" }).click();
-    const ambientToggle = audioPage.getByRole("button", { name: "Enable ambient music" });
-    await ambientToggle.waitFor({ state: "visible" });
-    await ambientToggle.evaluate(button => button.click());
-    await audioPage.waitForFunction(() => window.__audioProbe.started === 3, null, { timeout: 5000 });
+    await audioPage.getByRole("button", { name: "Disable ambient music" }).waitFor({ state: "visible" });
+    await audioPage.waitForFunction(() => window.__audioProbe.started >= 5, null, { timeout: 5000 });
     assert.equal(
-      await audioPage.evaluate(() => JSON.parse(localStorage.getItem("karden-audio-preferences")).ambientMusic),
-      true,
-      "ambient music opt-in must persist",
+      await audioPage.locator('input[aria-label="Lobby soundtrack volume"]').inputValue(),
+      "0.3",
+      "the lobby soundtrack must default to 30% volume",
     );
 
     await audioPage.locator('input[aria-label="Music volume"]').evaluate(element => {
@@ -540,16 +546,22 @@ try {
       element.dispatchEvent(new Event("change", { bubbles: true }));
     });
     await audioPage.waitForFunction(() =>
-      JSON.parse(localStorage.getItem("karden-audio-preferences")).musicVolume === 0.35
+      JSON.parse(localStorage.getItem("karden-audio-preferences-v2")).musicVolume === 0.35
     );
 
-    const ambientDisable = audioPage.getByRole("button", { name: "Disable ambient music" });
-    await ambientDisable.waitFor({ state: "visible" });
-    await ambientDisable.evaluate(button => button.click());
-    await audioPage.waitForFunction(() => window.__audioProbe.stopped === 3, null, { timeout: 5000 });
+    await audioPage.locator(".karden-feature").click();
+    await audioPage.waitForURL(/\/games\/karden/);
+    await audioPage.waitForFunction(() => window.__audioProbe.started >= 8, null, { timeout: 5000 });
+    await audioPage.waitForFunction(() => window.__audioProbe.stopped >= 5, null, { timeout: 5000 });
+    await audioPage.goBack();
+    await audioPage.waitForURL(url => url.pathname === "/");
+    await audioPage.waitForFunction(() => window.__audioProbe.started >= 13, null, { timeout: 5000 });
+    await audioPage.waitForFunction(() => window.__audioProbe.stopped >= 8, null, { timeout: 5000 });
+
+    await audioPage.getByRole("button", { name: "Audio settings" }).click();
     await audioPage.getByRole("button", { name: "Mute all game audio" }).click();
     assert.equal(
-      await audioPage.evaluate(() => JSON.parse(localStorage.getItem("karden-audio-preferences")).enabled),
+      await audioPage.evaluate(() => JSON.parse(localStorage.getItem("karden-audio-preferences-v2")).enabled),
       false,
       "master mute must persist independently of the ambient music toggle",
     );
@@ -721,28 +733,31 @@ try {
     }, { storageKey, user: gameUser });
     await page.addInitScript(() => {
       window.__kardenAudioFrequencies = [];
+      const audioParam = (value = 0) => ({
+        value,
+        setValueAtTime(next) { if (typeof next === "number") window.__kardenAudioFrequencies.push(next); },
+        setTargetAtTime(next) { this.value = next; },
+        cancelScheduledValues() {},
+        exponentialRampToValueAtTime(next) { if (typeof next === "number") window.__kardenAudioFrequencies.push(next); },
+        linearRampToValueAtTime(next) { this.value = next; },
+      });
+      const audioNode = { connect() {}, disconnect() {} };
       class TestAudioContext {
         state = "running";
         currentTime = 0;
         destination = {};
         createOscillator() {
-        return {
-          type: "sine",
-          frequency: {
-            setValueAtTime: value => window.__kardenAudioFrequencies.push(value),
-            exponentialRampToValueAtTime: value => window.__kardenAudioFrequencies.push(value),
-          },
-          connect() {},
-          start() {},
-          stop() {},
-        };
+          return {
+            ...audioNode,
+            type: "sine",
+            frequency: audioParam(440),
+            start() {},
+            stop() {},
+            onended: null,
+          };
         }
-        createGain() {
-        return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} };
-        }
-        createBiquadFilter() {
-        return { type: "lowpass", frequency: { value: 0 }, connect() {} };
-        }
+        createGain() { return { ...audioNode, gain: audioParam(1) }; }
+        createBiquadFilter() { return { ...audioNode, type: "lowpass", frequency: audioParam(0) }; }
         resume() { return Promise.resolve(); }
       }
       Object.defineProperty(window, "AudioContext", { configurable: true, value: TestAudioContext });
