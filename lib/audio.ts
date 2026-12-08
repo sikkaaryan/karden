@@ -55,7 +55,7 @@ export function readAudioPreferences(): AudioPreferences {
 let sceneMusic: HTMLAudioElement | null = null;
 let sceneTrack = "";
 let musicFadeTimer: ReturnType<typeof setInterval> | null = null;
-let victoryTimer: ReturnType<typeof setTimeout> | null = null;
+let victoryTimer: number | null = null;
 
 function fadeStopSceneMusic() {
   if (!sceneMusic) return;
