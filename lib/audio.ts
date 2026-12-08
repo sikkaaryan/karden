@@ -186,7 +186,8 @@ export function playKardenSound(kind: "card" | "success" | "win" | "tap" = "tap"
     if (!audio) return;
     if (audio.state === "suspended") void audio.resume().catch(() => {});
     const now = audio.currentTime;
-    if (kind === "win") {\n      playKardenVictoryMusic();
+    if (kind === "win") {
+      playKardenVictoryMusic();
       // Original four-note victory fanfare, synthesized locally (no external asset).
       const notes = [
         { frequency: 523.25, at: 0, duration: 0.24 },
