@@ -70,7 +70,7 @@ export function AudioToggle() {
           <span className="flex items-center gap-2 text-[#d8ddd5]"><Music2 size={15}/> Ambient music</span>
           <span className={prefs.ambientMusic ? "text-[#e7cf9d]" : "text-white/50"}>{prefs.ambientMusic ? "ON" : "OFF"}</span>
         </button>
-        <p className="mt-2 text-[10px] leading-4 text-white/45">Original ambient theme, generated in real time. Starts after a browser interaction unlocks audio.</p>
+        <p className="mt-2 text-[10px] leading-4 text-white/45">Gameplay soundtrack: Neon Abyss. Mini-games use Gravity Pulse. Starts after your first interaction unlocks audio.</p>
       </div>
       <label className="block text-xs text-[#d8ddd5]">
         Music · {Math.round(prefs.musicVolume * 100)}%
