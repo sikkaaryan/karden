@@ -4,6 +4,7 @@ on:
     branches: [main, V2]
   pull_request:
     branches: [main, V2]
+  # Allows a maintainer to start verification from the Actions tab.
   workflow_dispatch:
 permissions:
   contents: read
