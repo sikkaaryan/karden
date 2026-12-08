@@ -522,17 +522,20 @@ try {
 
   try {
     await audioPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/`, { waitUntil: "domcontentloaded" });
-    assert.equal(await audioPage.getByRole("button", { name: "Audio settings" }).count(), 1,
-      "audio settings must be available from the main lobby");
+    assert.equal(await audioPage.getByRole("button", { name: "Audio settings" }).count(), 0,
+      "the main lobby must not display an audio or sound control");
     assert.deepEqual(
       await audioPage.evaluate(() => window.__audioProbe),
       { contexts: 0, resumed: 0, started: 0, stopped: 0 },
       "audio must not create or play before the first user gesture",
     );
 
+    await audioPage.locator(".lobby-hero").click();
+    await audioPage.waitForFunction(() => window.__audioProbe.started >= 5, null, { timeout: 5000 });
+    await audioPage.getByRole("link", { name: "Profile" }).click();
+    await audioPage.waitForURL(url => url.pathname === "/profile");
     await audioPage.getByRole("button", { name: "Audio settings" }).click();
     await audioPage.getByRole("button", { name: "Disable ambient music" }).waitFor({ state: "visible" });
-    await audioPage.waitForFunction(() => window.__audioProbe.started >= 5, null, { timeout: 5000 });
     assert.equal(
       await audioPage.locator('input[aria-label="Lobby soundtrack volume"]').inputValue(),
       "0.3",
@@ -549,6 +552,7 @@ try {
       JSON.parse(localStorage.getItem("karden-audio-preferences-v2")).musicVolume === 0.35
     );
 
+    await audioPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/`, { waitUntil: "domcontentloaded" });
     await audioPage.locator(".karden-feature").click();
     await audioPage.waitForURL(/\/games\/karden/);
     await audioPage.waitForFunction(() => window.__audioProbe.started >= 8, null, { timeout: 5000 });
@@ -558,6 +562,7 @@ try {
     await audioPage.waitForFunction(() => window.__audioProbe.started >= 13, null, { timeout: 5000 });
     await audioPage.waitForFunction(() => window.__audioProbe.stopped >= 8, null, { timeout: 5000 });
 
+    await audioPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/profile`, { waitUntil: "domcontentloaded" });
     await audioPage.getByRole("button", { name: "Audio settings" }).click();
     await audioPage.getByRole("button", { name: "Mute all game audio" }).click();
     assert.equal(
