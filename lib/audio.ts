@@ -253,7 +253,8 @@ export function setLobbyMusicVolume(value: number) {
   const volume = Math.min(1, Math.max(0, Number(value) || 0));
   if (typeof window !== "undefined") window.localStorage.setItem(LOBBY_MUSIC_KEY, String(volume));
   if (typeof window !== "undefined" && window.location.pathname === "/" && audioUnlocked && readAudioPreferences().enabled) {
-    playSceneMusic("/audio/lobby-l1.mp3", volume);
+    if (volume <= 0) fadeStopSceneMusic();
+    else playSceneMusic("/audio/lobby-l1.mp3", volume);
   }
 }
 
