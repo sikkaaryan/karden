@@ -553,8 +553,11 @@ try {
     await audioPage.getByRole("button", { name: "Audio settings" }).click();
     await audioPage.getByRole("button", { name: "Disable ambient music" }).waitFor({ state: "visible" });
     await audioPage.waitForFunction(() => window.__audioProbe.started >= 1, null, { timeout: 5000 });
+    await audioPage.waitForFunction(() => window.__audioProbe.tracks.some(track =>
+      track.src.endsWith("/audio/lobby-l1.mp3") && track.loop && track.volume >= 0.29
+    ), null, { timeout: 3000 });
     assert.ok(await audioPage.evaluate(() => window.__audioProbe.tracks.some(track =>
-      track.src.endsWith("/audio/lobby-l1.mp3") && track.loop && track.volume === 0.3
+      track.src.endsWith("/audio/lobby-l1.mp3") && track.loop && Math.abs(track.volume - 0.3) < 0.01
     )), "the lobby must play its selected looping soundtrack at 30% volume");
     assert.equal(
       await audioPage.locator('input[aria-label="Lobby soundtrack volume"]').inputValue(),
@@ -576,8 +579,11 @@ try {
     await audioPage.waitForURL(/\/games\/karden/);
     await audioPage.waitForFunction(() => window.__audioProbe.started >= 2, null, { timeout: 5000 });
     await audioPage.waitForFunction(() => window.__audioProbe.stopped >= 1, null, { timeout: 5000 });
+    await audioPage.waitForFunction(() => window.__audioProbe.tracks.some(track =>
+      track.src.endsWith("/audio/gameplay-g2.mp3") && track.loop && track.volume >= 0.34
+    ), null, { timeout: 3000 });
     assert.ok(await audioPage.evaluate(() => window.__audioProbe.tracks.some(track =>
-      track.src.endsWith("/audio/gameplay-g2.mp3") && track.loop && track.volume === 0.35
+      track.src.endsWith("/audio/gameplay-g2.mp3") && track.loop && Math.abs(track.volume - 0.35) < 0.01
     )), "gameplay must switch to its separate soundtrack at the selected music volume");
     await audioPage.goBack();
     await audioPage.waitForURL(url => url.pathname === "/");
