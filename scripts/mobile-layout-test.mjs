@@ -535,7 +535,11 @@ try {
     await audioPage.getByRole("button", { name: "Audio settings" }).click();
     const ambientToggle = audioPage.getByRole("button", { name: "Disable ambient music" });
     await ambientToggle.waitFor({ state: "visible" });
-    await audioPage.waitForFunction(() => window.__audioProbe.started === 3, null, { timeout: 5000 });
+    assert.deepEqual(
+      await audioPage.evaluate(() => window.__audioProbe),
+      { contexts: 1, resumed: 1, started: 0, stopped: 0 },
+      "opening settings unlocks audio but must not play gameplay music on the profile route",
+    );
     assert.equal(
       await audioPage.evaluate(() => JSON.parse(localStorage.getItem("karden-audio-preferences-v2")).ambientMusic),
       true,
@@ -552,9 +556,9 @@ try {
       JSON.parse(localStorage.getItem("karden-audio-preferences-v2")).musicVolume === 0.35
     );
 
-    const ambientDisable = audioPage.getByRole("button", { name: "Disable ambient music" });
-    await ambientDisable.waitFor({ state: "visible" });
-    await ambientDisable.evaluate(button => button.click());
+    await audioPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/games/karden`, { waitUntil: "domcontentloaded" });
+    await audioPage.waitForFunction(() => window.__audioProbe.started === 3, null, { timeout: 5000 });
+    await audioPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/profile`, { waitUntil: "domcontentloaded" });
     await audioPage.waitForFunction(() => window.__audioProbe.stopped === 3, null, { timeout: 5000 });
     await audioPage.getByRole("button", { name: "Mute all game audio" }).click();
     assert.equal(
