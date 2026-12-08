@@ -17,13 +17,7 @@ const DEFAULTS: AudioPreferences = {
 };
 
 let context: AudioContext | null = null;
-let ambientNodes: OscillatorNode[] = [];
-let ambientGain: GainNode | null = null;
-let ambientStopTimer: ReturnType<typeof setTimeout> | null = null;
-let ambientSequenceTimer: ReturnType<typeof setInterval> | null = null;
-let ambientSequenceStep = 0;
 let audioUnlocked = false;
-let lobbyStopTimer: ReturnType<typeof setTimeout> | null = null;
 
 function clampVolume(value: unknown, fallback: number) {
   const parsed = Number(value);
@@ -117,8 +111,6 @@ function playSceneMusic(src: string, volume: number, loop = true) {
     // Browser autoplay policies may defer playback until the next user gesture.
   });
 }
-
-function stopAmbientMusic() { fadeStopSceneMusic(); }
 
 function syncAmbientMusic(prefs: AudioPreferences) {
   if (!prefs.enabled || !prefs.ambientMusic || prefs.musicVolume <= 0) {
