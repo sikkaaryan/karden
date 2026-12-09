@@ -610,7 +610,8 @@ try {
     assert.ok(await audioPage.evaluate(() => window.__audioProbe.tracks.at(-1)?.src.endsWith("/audio/lobby-l1.mp3")),
       "returning to the lobby must restore the lobby soundtrack");
 
-    await audioPage.getByRole("button", { name: "Audio settings" }).click();
+    // Audio controls intentionally live on the profile screen, not in the lobby.
+    audioStage = "open profile to persist master mute";
     await audioPage.goto((process.env.BASE_URL ?? "http://127.0.0.1:3000") + "/profile", { waitUntil: "domcontentloaded" });
     await audioPage.getByRole("button", { name: "Audio settings" }).click();
     audioStage = "persist master mute";
