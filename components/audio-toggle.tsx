@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Music2, SlidersHorizontal, Volume2, VolumeX } from "lucide-react";
-import { playKardenSound, readAudioPreferences, saveAudioPreferences, readLobbyMusicVolume, setLobbyMusicVolume, type AudioPreferences } from "@/lib/audio";
+import { unlockKardenAudio, playKardenSound, readAudioPreferences, saveAudioPreferences, readLobbyMusicVolume, setLobbyMusicVolume, type AudioPreferences } from "@/lib/audio";
 
 export function AudioToggle() {
   const [prefs, setPrefs] = useState<AudioPreferences>({
@@ -37,7 +37,7 @@ export function AudioToggle() {
     </button>
     <button
       type="button"
-      onClick={() => setOpen(value => !value)}
+      onClick={() => { unlockKardenAudio(); setOpen(value => !value); }}
       aria-label="Audio settings"
       aria-expanded={open}
       className="karden-icon ml-1"
