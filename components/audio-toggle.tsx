@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Music2, SlidersHorizontal, Volume2, VolumeX } from "lucide-react";
-import { playKardenSound, readAudioPreferences, saveAudioPreferences, readLobbyMusicVolume, setLobbyMusicVolume, type AudioPreferences } from "@/lib/audio";
+import { unlockKardenAudio, playKardenSound, readAudioPreferences, saveAudioPreferences, readLobbyMusicVolume, setLobbyMusicVolume, type AudioPreferences } from "@/lib/audio";
 
 export function AudioToggle() {
   const [prefs, setPrefs] = useState<AudioPreferences>({
@@ -37,7 +37,7 @@ export function AudioToggle() {
     </button>
     <button
       type="button"
-      onClick={() => setOpen(value => !value)}
+      onClick={() => { unlockKardenAudio(); setOpen(value => !value); }}
       aria-label="Audio settings"
       aria-expanded={open}
       className="karden-icon ml-1"
@@ -70,7 +70,7 @@ export function AudioToggle() {
           <span className="flex items-center gap-2 text-[#d8ddd5]"><Music2 size={15}/> Ambient music</span>
           <span className={prefs.ambientMusic ? "text-[#e7cf9d]" : "text-white/50"}>{prefs.ambientMusic ? "ON" : "OFF"}</span>
         </button>
-        <p className="mt-2 text-[10px] leading-4 text-white/45">Original ambient theme, generated in real time. Starts after a browser interaction unlocks audio.</p>
+        <p className="mt-2 text-[10px] leading-4 text-white/45">Gameplay soundtrack: Neon Abyss. Mini-games use Gravity Pulse. Starts after your first interaction unlocks audio.</p>
       </div>
       <label className="block text-xs text-[#d8ddd5]">
         Music · {Math.round(prefs.musicVolume * 100)}%

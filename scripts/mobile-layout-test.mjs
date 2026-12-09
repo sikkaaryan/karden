@@ -454,7 +454,27 @@ try {
       },
     }));
 
-    window.__audioProbe = { contexts: 0, resumed: 0, started: 0, stopped: 0 };
+    window.__audioProbe = { contexts: 0, resumed: 0, started: 0, stopped: 0, tracks: [] };
+    class FakeHTMLAudio {
+      constructor(src) {
+        this.src = src;
+        this.volume = 1;
+        this.loop = false;
+        this.paused = true;
+        window.__audioProbe.tracks.push(this);
+      }
+      addEventListener() {}
+      play() {
+        this.paused = false;
+        window.__audioProbe.started += 1;
+        return Promise.resolve();
+      }
+      pause() {
+        if (!this.paused) window.__audioProbe.stopped += 1;
+        this.paused = true;
+      }
+    }
+    Object.defineProperty(window, "Audio", { configurable: true, value: FakeHTMLAudio });
     class FakeAudioParam {
       value = 0;
       setValueAtTime(value) { this.value = value; }
@@ -526,16 +546,22 @@ try {
       "the main lobby must not display an audio or sound control");
     assert.deepEqual(
       await audioPage.evaluate(() => window.__audioProbe),
-      { contexts: 0, resumed: 0, started: 0, stopped: 0 },
+      { contexts: 0, resumed: 0, started: 0, stopped: 0, tracks: [] },
       "audio must not create or play before the first user gesture",
     );
 
     await audioPage.locator(".lobby-hero").click();
-    await audioPage.waitForFunction(() => window.__audioProbe.started >= 5, null, { timeout: 5000 });
-    await audioPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/profile`, { waitUntil: "domcontentloaded" });
+    await audioPage.waitForFunction(() => window.__audioProbe.started >= 1, null, { timeout: 5000 });
+    await audioPage.goto((process.env.BASE_URL ?? "http://127.0.0.1:3000") + "/profile", { waitUntil: "domcontentloaded" });
     await audioPage.getByRole("heading", { name: "Player profile" }).waitFor({ state: "visible" });
     await audioPage.getByRole("button", { name: "Audio settings" }).click();
     await audioPage.getByRole("button", { name: "Disable ambient music" }).waitFor({ state: "visible" });
+    await audioPage.waitForFunction(() => window.__audioProbe.tracks.some(track =>
+      track.src.endsWith("/audio/lobby-l1.mp3") && track.loop && track.volume >= 0.29
+    ), null, { timeout: 3000 });
+    assert.ok(await audioPage.evaluate(() => window.__audioProbe.tracks.some(track =>
+      track.src.endsWith("/audio/lobby-l1.mp3") && track.loop && Math.abs(track.volume - 0.3) < 0.01
+    )), "the lobby must play its selected looping soundtrack at 30% volume");
     assert.equal(
       await audioPage.locator('input[aria-label="Lobby soundtrack volume"]').inputValue(),
       "0.3",
@@ -552,17 +578,26 @@ try {
       JSON.parse(localStorage.getItem("karden-audio-preferences-v2")).musicVolume === 0.35
     );
 
-    await audioPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/`, { waitUntil: "domcontentloaded" });
+    await audioPage.goto((process.env.BASE_URL ?? "http://127.0.0.1:3000") + "/", { waitUntil: "domcontentloaded" });
     await audioPage.locator(".karden-feature").click();
     await audioPage.waitForURL(/\/games\/karden/);
-    await audioPage.waitForFunction(() => window.__audioProbe.started >= 8, null, { timeout: 5000 });
-    await audioPage.waitForFunction(() => window.__audioProbe.stopped >= 5, null, { timeout: 5000 });
+    await audioPage.waitForFunction(() => window.__audioProbe.started >= 2, null, { timeout: 5000 });
+    await audioPage.waitForFunction(() => window.__audioProbe.stopped >= 1, null, { timeout: 5000 });
+    await audioPage.waitForFunction(() => window.__audioProbe.tracks.some(track =>
+      track.src.endsWith("/audio/gameplay-g2.mp3") && track.loop && track.volume >= 0.34
+    ), null, { timeout: 3000 });
+    assert.ok(await audioPage.evaluate(() => window.__audioProbe.tracks.some(track =>
+      track.src.endsWith("/audio/gameplay-g2.mp3") && track.loop && Math.abs(track.volume - 0.35) < 0.01
+    )), "gameplay must switch to its separate soundtrack at the selected music volume");
     await audioPage.goBack();
     await audioPage.waitForURL(url => url.pathname === "/");
-    await audioPage.waitForFunction(() => window.__audioProbe.started >= 13, null, { timeout: 5000 });
-    await audioPage.waitForFunction(() => window.__audioProbe.stopped >= 8, null, { timeout: 5000 });
+    await audioPage.waitForFunction(() => window.__audioProbe.started >= 3, null, { timeout: 5000 });
+    await audioPage.waitForFunction(() => window.__audioProbe.stopped >= 2, null, { timeout: 5000 });
+    assert.ok(await audioPage.evaluate(() => window.__audioProbe.tracks.at(-1)?.src.endsWith("/audio/lobby-l1.mp3")),
+      "returning to the lobby must restore the lobby soundtrack");
 
-    await audioPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/profile`, { waitUntil: "domcontentloaded" });
+    await audioPage.getByRole("button", { name: "Audio settings" }).click();
+    await audioPage.goto((process.env.BASE_URL ?? "http://127.0.0.1:3000") + "/profile", { waitUntil: "domcontentloaded" });
     await audioPage.getByRole("button", { name: "Audio settings" }).click();
     await audioPage.getByRole("button", { name: "Mute all game audio" }).click();
     assert.equal(
