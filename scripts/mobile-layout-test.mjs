@@ -544,6 +544,10 @@ try {
   let audioStage = "initial lobby load";
   try {
     await audioPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/`, { waitUntil: "domcontentloaded" });
+    // Wait for client hydration: the first-gesture audio unlock is registered in
+    // an effect, so clicking before hydration would make this test lose the gesture.
+    await audioPage.waitForLoadState("networkidle");
+    await audioPage.waitForTimeout(150);
     assert.equal(await audioPage.getByRole("button", { name: "Audio settings" }).count(), 0,
       "the main lobby must not display an audio or sound control");
     assert.deepEqual(
