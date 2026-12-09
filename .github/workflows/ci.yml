@@ -1,7 +1,7 @@
 name: KARDEN CI
 on:
   push:
-    branches: [main, V2]
+    branches: [main, V2, feat/selected-audio-tracks]
   pull_request:
     branches: [main, V2]
   # Allows a maintainer to start verification from the Actions tab.
