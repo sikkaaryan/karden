@@ -28,6 +28,7 @@ const browser = await chromium.launch({ headless: true });
 let failures = 0;
 let passed = 0;
 let audioPassed = 0;
+let friendLinkPassed = 0;
 let avatarPassed = 0;
 let celebrationPassed = 0;
 let blackjackCelebrationPassed = 0;
@@ -806,6 +807,90 @@ try {
       Object.defineProperty(window, "AudioContext", { configurable: true, value: TestAudioContext });
     });
     return page;
+  }
+
+  // Friend invitation deep links must submit the inviter's code automatically
+  // for signed-in users, and must require a permanent account for anonymous users.
+  {
+    const referralPage = await createFinishTestPage();
+    const friendRpcCalls = [];
+    try {
+      await referralPage.route(`${gameOrigin}/**`, async route => {
+        const url = route.request().url();
+        if (url.includes("/auth/v1/user")) {
+          return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameUser) });
+        }
+        if (!url.includes("/rest/v1/rpc/")) return route.abort();
+        const name = url.split("/").pop();
+        if (name === "karden_add_friend") {
+          friendRpcCalls.push(route.request().postDataJSON?.() ?? {});
+          return route.fulfill({
+            status: 200, contentType: "application/json",
+            body: JSON.stringify({ status: "pending", message: "Friend request sent" }),
+          });
+        }
+        if (name === "karden_my_profile") {
+          return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(gameProfile) });
+        }
+        if (name === "karden_friend_list" || name === "karden_room_invites") {
+          return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+        }
+        return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+      });
+      await referralPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/?friend=abc123`, { waitUntil: "domcontentloaded" });
+      await referralPage.getByRole("status").filter({ hasText: "Friend request sent" }).waitFor({ state: "visible" });
+      assert.deepEqual(friendRpcCalls, [{ p_friend_code: "ABC123" }],
+        "a signed-in friend-link recipient must automatically submit the normalized inviter code exactly once");
+      assert.equal(new URL(referralPage.url()).searchParams.has("friend"), false,
+        "the referral code should be removed from the address after the request is submitted");
+      friendLinkPassed++;
+      console.log("PASS friend invitation link · signed-in recipient automatically sends normalized friend request");
+    } catch (error) {
+      failures++;
+      console.error(`FAIL friend invitation link (signed in): ${error.message}`);
+      await referralPage.screenshot({ path: "/tmp/karden-friend-link-signed-in-failure.png", fullPage: true }).catch(() => {});
+    } finally {
+      await referralPage.close();
+    }
+  }
+
+  {
+    const anonymousPage = await browser.newPage({ viewport: viewports[0], deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+    const anonymousUser = { ...gameUser, is_anonymous: true, app_metadata: { provider: "anonymous", providers: ["anonymous"] } };
+    await anonymousPage.addInitScript(({ storageKey, user }) => {
+      localStorage.setItem(storageKey, JSON.stringify({
+        access_token: "playwright-access-token", token_type: "bearer", expires_in: 3600,
+        expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: "playwright-refresh-token", user,
+      }));
+    }, { storageKey, user: anonymousUser });
+    try {
+      await anonymousPage.route(`${gameOrigin}/**`, async route => {
+        const url = route.request().url();
+        if (url.includes("/auth/v1/user")) {
+          return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(anonymousUser) });
+        }
+        if (url.includes("/rest/v1/rpc/")) {
+          return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+        }
+        return route.abort();
+      });
+      await anonymousPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/?friend=abc123`, { waitUntil: "domcontentloaded" });
+      await anonymousPage.waitForURL(/\/welcome\?friend=ABC123/);
+      await anonymousPage.getByText("You’ve been invited to become friends on KARDEN", { exact: false }).waitFor({ state: "visible" });
+      assert.equal(await anonymousPage.getByRole("button", { name: "Continue as Guest" }).count(), 0,
+        "anonymous recipients must not be allowed to bypass account creation for a friend invitation");
+      await anonymousPage.getByRole("button", { name: "Sign in with email" }).click();
+      assert.equal(new URL(anonymousPage.url()).searchParams.get("friend"), "ABC123",
+        "the invitation code must remain attached when the recipient chooses sign-in");
+      friendLinkPassed++;
+      console.log("PASS friend invitation link · anonymous recipient is routed to account access and cannot continue as guest");
+    } catch (error) {
+      failures++;
+      console.error(`FAIL friend invitation link (anonymous): ${error.message}`);
+      await anonymousPage.screenshot({ path: "/tmp/karden-friend-link-anonymous-failure.png", fullPage: true }).catch(() => {});
+    } finally {
+      await anonymousPage.close();
+    }
   }
 
   async function assertSharedCelebration(page, gameName, expectedText, underlyingControl) {
@@ -2209,5 +2294,5 @@ try {
   await browser.close();
 }
 
-console.log(`Mobile layout checks: ${passed} passed across ${playerCounts.length} player counts and ${viewports.length} phone viewports. Shared audio regression checks: ${audioPassed} passed. Avatar upload validation checks: ${avatarPassed} passed. KARDEN room celebration checks: ${celebrationPassed} passed. Celebration success-sound checks: ${celebrationSoundPassed} passed. Blackjack celebration checks: ${blackjackCelebrationPassed} passed. Teen Patti celebration checks: ${teenPattiCelebrationPassed} passed. UNO finish celebration checks: ${unoCelebrationPassed} passed. Tic Tac Toe celebration checks: ${ticTacToeCelebrationPassed} passed. Rock Paper Scissors celebration checks: ${rpsCelebrationPassed} passed. Wordle celebration checks: ${wordleCelebrationPassed} passed. Slots celebration checks: ${slotsCelebrationPassed} passed. Lucky Spin modal checks: ${luckySpinModalPassed} passed. Room invite prefill checks: ${invitePrefillPassed} passed. Invite sharing checks: ${inviteSharePassed} passed. Invite join acceptance/rejection checks: ${inviteJoinPassed} passed. Room resume reconnect checks: ${reconnectResumePassed} passed. Manual invite-code normalization checks: ${manualInviteCodePassed} passed. Lobby tile motion checks: ${lobbyMotionPassed} passed.`);
+console.log(`Mobile layout checks: ${passed} passed across ${playerCounts.length} player counts and ${viewports.length} phone viewports. Shared audio regression checks: ${audioPassed} passed. Friend invitation link checks: ${friendLinkPassed} passed. Avatar upload validation checks: ${avatarPassed} passed. KARDEN room celebration checks: ${celebrationPassed} passed. Celebration success-sound checks: ${celebrationSoundPassed} passed. Blackjack celebration checks: ${blackjackCelebrationPassed} passed. Teen Patti celebration checks: ${teenPattiCelebrationPassed} passed. UNO finish celebration checks: ${unoCelebrationPassed} passed. Tic Tac Toe celebration checks: ${ticTacToeCelebrationPassed} passed. Rock Paper Scissors celebration checks: ${rpsCelebrationPassed} passed. Wordle celebration checks: ${wordleCelebrationPassed} passed. Slots celebration checks: ${slotsCelebrationPassed} passed. Lucky Spin modal checks: ${luckySpinModalPassed} passed. Room invite prefill checks: ${invitePrefillPassed} passed. Invite sharing checks: ${inviteSharePassed} passed. Invite join acceptance/rejection checks: ${inviteJoinPassed} passed. Room resume reconnect checks: ${reconnectResumePassed} passed. Manual invite-code normalization checks: ${manualInviteCodePassed} passed. Lobby tile motion checks: ${lobbyMotionPassed} passed.`);
 if (failures) process.exit(1);
