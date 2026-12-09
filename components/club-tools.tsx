@@ -71,12 +71,12 @@ export function ClubTools({ displayName, avatar }: { displayName: string; avatar
   }
 
   async function invite() {
-    const inviteText = `Join me on KARDEN — The Private Card Club. Add me with friend code ${myCode}: ${window.location.origin}`;
+    const inviteUrl = `${window.location.origin}/?friend=${encodeURIComponent(myCode)}`;\n    const inviteText = "Join me on KARDEN — The Private Card Club. Become my friend and let’s play together!";
     try {
       if (navigator.share) {
-        await navigator.share({ title: "Join me on KARDEN", text: inviteText });
+        await navigator.share({ title: "Join me on KARDEN", text: inviteText, url: inviteUrl });
       } else if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(inviteText);
+        await navigator.clipboard.writeText(`${inviteText} ${inviteUrl}`);
         setMessage("Invite copied. Send it to your friends.");
       } else {
         throw new Error("Sharing is not available in this browser.");
