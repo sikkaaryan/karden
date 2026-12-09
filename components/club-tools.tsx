@@ -71,7 +71,8 @@ export function ClubTools({ displayName, avatar }: { displayName: string; avatar
   }
 
   async function invite() {
-    const inviteUrl = `${window.location.origin}/?friend=${encodeURIComponent(myCode)}`;\n    const inviteText = "Join me on KARDEN — The Private Card Club. Become my friend and let’s play together!";
+    const inviteUrl = `${window.location.origin}/?friend=${encodeURIComponent(myCode)}`;
+    const inviteText = "Join me on KARDEN — The Private Card Club. Become my friend and let’s play together!";
     try {
       if (navigator.share) {
         await navigator.share({ title: "Join me on KARDEN", text: inviteText, url: inviteUrl });
