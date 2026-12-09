@@ -541,6 +541,7 @@ try {
     return route.abort();
   });
 
+  let audioStage = "initial lobby load";
   try {
     await audioPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/`, { waitUntil: "domcontentloaded" });
     assert.equal(await audioPage.getByRole("button", { name: "Audio settings" }).count(), 0,
@@ -551,8 +552,10 @@ try {
       "audio must not create or play before the first user gesture",
     );
 
+    audioStage = "unlock from lobby gesture";
     await audioPage.locator(".lobby-hero").click();
     await audioPage.waitForFunction(() => window.__audioProbe.started >= 1, null, { timeout: 5000 });
+    audioStage = "verify lobby soundtrack";
     // Verify the lobby soundtrack while the lobby is still active. Navigating to
     // /profile intentionally fades scene music out, so checking its live volume
     // after that navigation would test the wrong route lifecycle.
@@ -562,6 +565,7 @@ try {
     assert.ok(await audioPage.evaluate(() => window.__audioProbe.tracks.some(track =>
       track.src.endsWith("/audio/lobby-l1.mp3") && track.loop && Math.abs(track.volume - 0.3) < 0.01
     )), "the lobby must play its selected looping soundtrack at 30% volume");
+    audioStage = "open profile audio settings";
     await audioPage.goto((process.env.BASE_URL ?? "http://127.0.0.1:3000") + "/profile", { waitUntil: "domcontentloaded" });
     await audioPage.getByRole("heading", { name: "Player profile" }).waitFor({ state: "visible" });
     await audioPage.getByRole("button", { name: "Audio settings" }).click();
@@ -572,6 +576,7 @@ try {
       "the lobby soundtrack must default to 30% volume",
     );
 
+    audioStage = "change music volume";
     await audioPage.locator('input[aria-label="Music volume"]').evaluate(element => {
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
       setter.call(element, "0.35");
@@ -593,6 +598,7 @@ try {
     assert.ok(await audioPage.evaluate(() => window.__audioProbe.tracks.some(track =>
       track.src.endsWith("/audio/gameplay-g2.mp3") && track.loop && Math.abs(track.volume - 0.35) < 0.01
     )), "gameplay must switch to its separate soundtrack at the selected music volume");
+    audioStage = "restore lobby soundtrack";
     await audioPage.goBack();
     await audioPage.waitForURL(url => url.pathname === "/");
     await audioPage.waitForFunction(() => window.__audioProbe.started >= 3, null, { timeout: 5000 });
@@ -603,6 +609,7 @@ try {
     await audioPage.getByRole("button", { name: "Audio settings" }).click();
     await audioPage.goto((process.env.BASE_URL ?? "http://127.0.0.1:3000") + "/profile", { waitUntil: "domcontentloaded" });
     await audioPage.getByRole("button", { name: "Audio settings" }).click();
+    audioStage = "persist master mute";
     await audioPage.getByRole("button", { name: "Mute all game audio" }).click();
     assert.equal(
       await audioPage.evaluate(() => JSON.parse(localStorage.getItem("karden-audio-preferences-v2")).enabled),
@@ -613,7 +620,7 @@ try {
     console.log("PASS shared audio · gesture unlock, opt-in ambient, volume, stop and persisted mute");
   } catch (error) {
     failures++;
-    console.error(`FAIL shared audio: ${error.message}`);
+    console.error(`FAIL shared audio [${audioStage}]: ${error.stack ?? error.message}`);
     await audioPage.screenshot({ path: "/tmp/karden-audio-failure.png", fullPage: true }).catch(() => {});
   } finally {
     await audioPage.close();
