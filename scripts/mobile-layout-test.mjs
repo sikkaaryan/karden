@@ -552,16 +552,19 @@ try {
 
     await audioPage.locator(".lobby-hero").click();
     await audioPage.waitForFunction(() => window.__audioProbe.started >= 1, null, { timeout: 5000 });
+    // Verify the lobby soundtrack while the lobby is still active. Navigating to
+    // /profile intentionally fades scene music out, so checking its live volume
+    // after that navigation would test the wrong route lifecycle.
+    await audioPage.waitForFunction(() => window.__audioProbe.tracks.some(track =>
+      track.src.endsWith("/audio/lobby-l1.mp3") && track.loop && track.volume >= 0.29
+    ), null, { timeout: 5000 });
+    assert.ok(await audioPage.evaluate(() => window.__audioProbe.tracks.some(track =>
+      track.src.endsWith("/audio/lobby-l1.mp3") && track.loop && Math.abs(track.volume - 0.3) < 0.01
+    )), "the lobby must play its selected looping soundtrack at 30% volume");
     await audioPage.goto((process.env.BASE_URL ?? "http://127.0.0.1:3000") + "/profile", { waitUntil: "domcontentloaded" });
     await audioPage.getByRole("heading", { name: "Player profile" }).waitFor({ state: "visible" });
     await audioPage.getByRole("button", { name: "Audio settings" }).click();
     await audioPage.getByRole("button", { name: "Disable ambient music" }).waitFor({ state: "visible" });
-    await audioPage.waitForFunction(() => window.__audioProbe.tracks.some(track =>
-      track.src.endsWith("/audio/lobby-l1.mp3") && track.loop && track.volume >= 0.29
-    ), null, { timeout: 3000 });
-    assert.ok(await audioPage.evaluate(() => window.__audioProbe.tracks.some(track =>
-      track.src.endsWith("/audio/lobby-l1.mp3") && track.loop && Math.abs(track.volume - 0.3) < 0.01
-    )), "the lobby must play its selected looping soundtrack at 30% volume");
     assert.equal(
       await audioPage.locator('input[aria-label="Lobby soundtrack volume"]').inputValue(),
       "0.3",
