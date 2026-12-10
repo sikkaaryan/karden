@@ -1,39 +1,57 @@
 "use client";
 
-import { ArrowRight, Crown } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { ArrowRight } from "lucide-react";
 
+/**
+ * The hero uses production raster artwork rather than SVG or CSS-drawn cards.
+ * Layered image planes are animated independently, and pointer movement adds
+ * subtle perspective on devices with a fine pointer.
+ */
 export function LobbyHero3D({ onPlay }: { onPlay: () => void }) {
+  const scene = useRef<HTMLDivElement>(null);
+  const [reduced, setReduced] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReduced(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+
+  function move(e: React.PointerEvent<HTMLDivElement>) {
+    if (reduced || e.pointerType !== "mouse" || !scene.current) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+    scene.current.style.setProperty("--hero-x", String(x));
+    scene.current.style.setProperty("--hero-y", String(y));
+  }
+
+  function reset() {
+    scene.current?.style.setProperty("--hero-x", "0");
+    scene.current?.style.setProperty("--hero-y", "0");
+  }
+
   return (
-    <section id="lobby" className="lobby3d-hero" aria-labelledby="lobby3d-title">
-      <div className="lobby3d-scene" aria-hidden="true">
-        <div className="lobby3d-halo lobby3d-halo-one" />
-        <div className="lobby3d-halo lobby3d-halo-two" />
-        <div className="lobby3d-orbit lobby3d-orbit-one" />
-        <div className="lobby3d-orbit lobby3d-orbit-two" />
-        <div className="lobby3d-pedestal"><span className="lobby3d-pedestal-mark">♠</span></div>
-        <div className="lobby3d-chip lobby3d-chip-one"><span>♠</span></div>
-        <div className="lobby3d-chip lobby3d-chip-two"><span>♦</span></div>
-        <div className="lobby3d-card lobby3d-card-left">
-          <div className="lobby3d-card-face"><b>A</b><span>♠</span><small>A</small></div>
-        </div>
-        <div className="lobby3d-card lobby3d-card-center">
-          <div className="lobby3d-card-face"><b>K</b><span>♥</span><small>K</small></div>
-        </div>
-        <div className="lobby3d-card lobby3d-card-right">
-          <div className="lobby3d-card-face"><b>Q</b><span>♣</span><small>Q</small></div>
-        </div>
-        <div className="lobby3d-crown"><Crown size={34} strokeWidth={1.35} /></div>
-        <div className="lobby3d-light-sweep" />
+    <section id="lobby" className="karden-cinematic-hero" aria-labelledby="cinematic-hero-title" onPointerMove={move} onPointerLeave={reset}>
+      <div ref={scene} className="karden-cinematic-stage" aria-hidden="true">
+        <Image src="/lobby/karden.WEBP" alt="" fill sizes="(max-width: 672px) 100vw, 672px" priority className="karden-cinematic-art" />
+        <div className="karden-cinematic-depth" />
+        <div className="karden-cinematic-light" />
+        <div className="karden-cinematic-shimmer" />
+        <div className="karden-cinematic-vignette" />
       </div>
-      <div className="lobby3d-copy">
-        <span className="lobby3d-kicker"><i /> THE PRIVATE CARD CLUB <i /></span>
-        <h1 id="lobby3d-title">KARDEN</h1>
-        <p>PLAY YOUR GAME. OWN THE TABLE.</p>
-        <button type="button" className="lobby3d-play" onClick={onPlay}>
-          PLAY KARDEN <ArrowRight size={17} />
+      <div className="karden-cinematic-content">
+        <p className="karden-cinematic-overline">THE PRIVATE CARD CLUB</p>
+        <h1 id="cinematic-hero-title">KARDEN</h1>
+        <p className="karden-cinematic-tagline">PLAY YOUR GAME. OWN THE TABLE.</p>
+        <button type="button" onClick={onPlay} className="karden-cinematic-cta">
+          PLAY NOW <ArrowRight size={18} aria-hidden="true" />
         </button>
       </div>
-      <div className="lobby3d-bottom-glow" aria-hidden="true" />
     </section>
   );
 }
