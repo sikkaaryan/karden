@@ -15,11 +15,14 @@ type SceneProps = { onPlay: () => void };
 export function LobbyHero3D({ onPlay }: SceneProps) {
   const host = useRef<HTMLDivElement>(null);
   const [threeReady, setThreeReady] = useState(false);
+  const [scriptSource, setScriptSource] = useState("https://cdnjs.cloudflare.com/ajax/libs/three.js/r150/three.min.js");
+  const [sceneError, setSceneError] = useState(false);
 
   useEffect(() => {
     const THREE = window.THREE;
     const root = host.current;
     if (!threeReady || !THREE || !root) return;
+    setSceneError(false);
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#06130e");
@@ -165,7 +168,7 @@ export function LobbyHero3D({ onPlay }: SceneProps) {
     const resize = () => {
       if (!root || !alive) return;
       width = Math.max(1, root.clientWidth); height = Math.max(1, root.clientHeight);
-      camera.aspect = width / height; camera.fov = width < 500 ? 42 : 36; camera.updateProjectionMatrix();
+      camera.aspect = width / height; camera.fov = width < 500 ? 48 : 42; camera.updateProjectionMatrix();
       renderer.setSize(width, height, false);
     };
     const observer = new ResizeObserver(resize); observer.observe(root); resize();
@@ -184,7 +187,7 @@ export function LobbyHero3D({ onPlay }: SceneProps) {
         warm.intensity = 112 + Math.sin(t * 1.4) * 16;
         rim.intensity = 84 + Math.sin(t * 1.1 + 2) * 18;
         camera.position.x = Math.sin(t * .18) * .25;
-        camera.lookAt(0, 1.25, 0);
+        camera.lookAt(0, 2.3, -0.2);
       }
       renderer.render(scene, camera);
     };
@@ -199,9 +202,9 @@ export function LobbyHero3D({ onPlay }: SceneProps) {
 
   return (
     <section id="lobby" className="karden-cinematic-hero" aria-labelledby="cinematic-hero-title">
-      <Script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r150/three.min.js" strategy="afterInteractive" onReady={() => setThreeReady(true)} />
+      <Script src={scriptSource} strategy="afterInteractive" onReady={() => { if (window.THREE) setThreeReady(true); else setSceneError(true); }} onError={() => { if (scriptSource.includes("cdnjs")) setScriptSource("https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js"); else setSceneError(true); }} />
       <div className="karden-casino-scene" ref={host} aria-hidden="true">
-        {!threeReady && <div className="karden-scene-loading"><span>KARDEN</span><i /></div>}
+        {!threeReady && <div className="karden-scene-loading"><span>{sceneError ? "3D SCENE UNAVAILABLE" : "LOADING THE PRIVATE CLUB"}</span><i /></div>}
       </div>
       <div className="karden-cinematic-vignette" />
       <div className="karden-cinematic-content">
