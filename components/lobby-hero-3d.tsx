@@ -1,28 +1,17 @@
 "use client";
 
-/* eslint-disable @typescript-eslint/no-explicit-any -- Three.js is loaded from its browser UMD bundle at runtime. */
-
 import { useEffect, useRef, useState } from "react";
-import Script from "next/script";
+import * as THREE from "three";
 import { ArrowRight } from "lucide-react";
 
-declare global {
-  interface Window { THREE?: any }
-}
+type SceneProps = { onPlay: () => void; onReady?: () => void; onError?: () => void };
 
-type SceneProps = { onPlay: () => void };
-
-export function LobbyHero3D({ onPlay }: SceneProps) {
+export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
   const host = useRef<HTMLDivElement>(null);
-  const [threeReady, setThreeReady] = useState(false);
-  const [scriptSource, setScriptSource] = useState("https://cdnjs.cloudflare.com/ajax/libs/three.js/r150/three.min.js");
-  const [sceneError, setSceneError] = useState(false);
 
   useEffect(() => {
-    const THREE = window.THREE;
     const root = host.current;
-    if (!threeReady || !THREE || !root) return;
-    setSceneError(false);
+    if (!root) return;
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#06130e");
@@ -32,7 +21,17 @@ export function LobbyHero3D({ onPlay }: SceneProps) {
     camera.position.set(0, 7.6, 15.8);
     camera.lookAt(0, 1.1, 0);
 
-    const renderer = new THREE.WebGLRenderer({ alpha: false, antialias: true, powerPreference: "high-performance" });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      const canvas = document.createElement("canvas");
+      const gl = canvas.getContext("webgl2") || canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
+      if (!gl) throw new Error("WebGL is unavailable");
+      renderer = new THREE.WebGLRenderer({ canvas, context: gl as WebGLRenderingContext, alpha: false, antialias: true, powerPreference: "high-performance" });
+    } catch (error) {
+      console.error("KARDEN 3D initialisation failed:", error);
+      onError?.();
+      return;
+    }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -191,6 +190,8 @@ export function LobbyHero3D({ onPlay }: SceneProps) {
       }
       renderer.render(scene, camera);
     };
+    renderer.render(scene, camera);
+    onReady?.();
     animate();
 
     return () => {
@@ -198,13 +199,12 @@ export function LobbyHero3D({ onPlay }: SceneProps) {
       scene.traverse((obj: any) => { if (obj.geometry) obj.geometry.dispose(); if (obj.material) { const ms = Array.isArray(obj.material) ? obj.material : [obj.material]; ms.forEach((m: any) => { if (m.map) m.map.dispose(); m.dispose(); }); } });
       renderer.dispose(); renderer.domElement.remove();
     };
-  }, [threeReady]);
+  }, [onReady, onError]);
 
   return (
     <section id="lobby" className="karden-cinematic-hero" aria-labelledby="cinematic-hero-title">
-      <Script src={scriptSource} strategy="afterInteractive" onReady={() => { if (window.THREE) setThreeReady(true); else setSceneError(true); }} onError={() => { if (scriptSource.includes("cdnjs")) setScriptSource("https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js"); else setSceneError(true); }} />
       <div className="karden-casino-scene" ref={host} aria-hidden="true">
-        {!threeReady && <div className="karden-scene-loading"><span>{sceneError ? "3D SCENE UNAVAILABLE" : "LOADING THE PRIVATE CLUB"}</span><i /></div>}
+
       </div>
       <div className="karden-cinematic-vignette" />
       <div className="karden-cinematic-content">
