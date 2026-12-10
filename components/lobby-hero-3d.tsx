@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Crown, Spade } from "lucide-react";
+import { ArrowRight, Crown } from "lucide-react";
 
 export function LobbyHero3D({ onPlay }: { onPlay: () => void }) {
   return (
