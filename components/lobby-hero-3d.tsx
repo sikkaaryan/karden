@@ -1,5 +1,7 @@
 "use client";
 
+/* eslint-disable @typescript-eslint/no-explicit-any -- Three.js is loaded from its browser UMD bundle at runtime. */
+
 import { useEffect, useRef, useState } from "react";
 import Script from "next/script";
 import { ArrowRight } from "lucide-react";
@@ -46,8 +48,6 @@ export function LobbyHero3D({ onPlay }: SceneProps) {
     const felt = mat("#075039", .04, .92);
     const black = mat("#07110d", .4, .34);
     const ivory = mat("#f3e7c9", .04, .38);
-    const red = mat("#9d1d2b", .08, .36);
-    const white = mat("#fff7e6", .02, .45);
 
     scene.add(new THREE.HemisphereLight("#d7e8d9", "#10120d", 1.65));
     const key = new THREE.DirectionalLight("#ffe3a2", 4.3);
