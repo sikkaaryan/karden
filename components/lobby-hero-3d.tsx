@@ -8,6 +8,10 @@ type SceneProps = { onPlay: () => void; onReady?: () => void; onError?: () => vo
 
 export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
   const host = useRef<HTMLDivElement>(null);
+  const readyCallback = useRef(onReady);
+  const errorCallback = useRef(onError);
+  readyCallback.current = onReady;
+  errorCallback.current = onError;
 
   useEffect(() => {
     const root = host.current;
@@ -29,7 +33,7 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
       renderer = new THREE.WebGLRenderer({ canvas, context: gl as WebGLRenderingContext, alpha: false, antialias: true, powerPreference: "high-performance" });
     } catch (error) {
       console.error("KARDEN 3D initialisation failed:", error);
-      onError?.();
+      errorCallback.current?.();
       return;
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
@@ -191,7 +195,7 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
       renderer.render(scene, camera);
     };
     renderer.render(scene, camera);
-    onReady?.();
+    readyCallback.current?.();
     animate();
 
     return () => {
@@ -199,7 +203,7 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
       scene.traverse((obj: any) => { if (obj.geometry) obj.geometry.dispose(); if (obj.material) { const ms = Array.isArray(obj.material) ? obj.material : [obj.material]; ms.forEach((m: any) => { if (m.map) m.map.dispose(); m.dispose(); }); } });
       renderer.dispose(); renderer.domElement.remove();
     };
-  }, [onReady, onError]);
+  }, []);
 
   return (
     <section id="lobby" className="karden-cinematic-hero" aria-labelledby="cinematic-hero-title">
