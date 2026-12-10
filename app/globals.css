@@ -1235,3 +1235,13 @@ button:not(:disabled):active{transform:scale(.975)}
 @media(max-width:430px){.karden-cinematic-hero{min-height:570px}.karden-cinematic-content{bottom:20px}.karden-cinematic-content h1{font-size:46px}}
 @media(min-width:540px){.karden-cinematic-hero{min-height:690px}}
 @media(prefers-reduced-motion:reduce){.karden-scene-loading i{animation:none}}
+
+
+/* KARDEN startup gate — keep the lobby covered until identity, tile art and the first WebGL frame are ready. */
+.karden-boot-screen{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px;background:radial-gradient(ellipse at 50% 38%,#153c2b 0%,#08180f 48%,#030806 100%);color:#f2d99c;}
+.karden-boot-mark{font:700 clamp(42px,12vw,64px)/1 Georgia,serif;letter-spacing:.24em;padding-left:.24em;text-shadow:0 0 35px #d5ad6155,0 5px 18px #000;}
+.karden-boot-kicker{margin-top:14px;color:#c6a66a;font-size:9px;letter-spacing:.42em;padding-left:.42em;}
+.karden-boot-track{width:min(260px,72vw);height:2px;margin-top:42px;overflow:hidden;background:#d6b56a35;border-radius:4px;}
+.karden-boot-track i{display:block;height:100%;background:linear-gradient(90deg,#98703a,#f7dfa0);box-shadow:0 0 12px #e7c77c;transition:width .28s ease;}
+.karden-boot-status{margin-top:15px;color:#d8c69e;font-size:9px;letter-spacing:.2em;text-align:center;}
+@media(prefers-reduced-motion:reduce){.karden-boot-track i{transition:none}}
