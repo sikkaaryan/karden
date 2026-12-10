@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check, Copy, UserPlus, Users, Share2, Trash2, X } from "lucide-react";
 import { ensureGuest, supabase } from "@/lib/supabase";
-import { toStoredAvatar } from "@/components/character-avatar";
 
 type Friend = { userId: string; name: string; avatar: string; friendCode: string };
 type FriendList = { friends: Friend[]; incoming: Friend[]; outgoing: Friend[] };
@@ -23,13 +22,8 @@ export function ClubTools({ displayName, avatar }: { displayName: string; avatar
     try {
       await ensureGuest();
       const db = supabase();
-      if (displayName.trim()) {
-        const { error: profileError } = await db.rpc("karden_update_profile", {
-          p_display_name: displayName.trim(),
-          p_avatar: toStoredAvatar(avatar),
-        });
-        if (profileError) throw profileError;
-      }
+      // Loading friends is read-only. Never write the lobby's possibly stale
+      // displayName/avatar back into the persistent profile from this panel.
       const [profile, list] = await Promise.all([
         db.rpc("karden_my_profile"),
         db.rpc("karden_friend_list"),
