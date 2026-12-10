@@ -1,62 +1,209 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import Script from "next/script";
 import { ArrowRight } from "lucide-react";
 
-const CARD_MODEL = "https://cdn.mint.gg/owned-artifacts/2e133db3cfdab6b43ccb1a2727a77183a7b41bbeda142d55738194daa1874540";
+declare global {
+  interface Window { THREE?: any }
+}
 
-export function LobbyHero3D({ onPlay }: { onPlay: () => void }) {
-  const stage = useRef<HTMLDivElement>(null);
-  const [reduced, setReduced] = useState(false);
+type SceneProps = { onPlay: () => void };
+
+export function LobbyHero3D({ onPlay }: SceneProps) {
+  const host = useRef<HTMLDivElement>(null);
+  const [threeReady, setThreeReady] = useState(false);
 
   useEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => setReduced(media.matches);
-    sync();
-    media.addEventListener("change", sync);
-    return () => media.removeEventListener("change", sync);
-  }, []);
+    const THREE = window.THREE;
+    const root = host.current;
+    if (!threeReady || !THREE || !root) return;
 
-  function move(e: React.PointerEvent<HTMLDivElement>) {
-    if (reduced || e.pointerType !== "mouse" || !stage.current) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    stage.current.style.setProperty("--hero-x", String((e.clientX-r.left)/r.width-.5));
-    stage.current.style.setProperty("--hero-y", String((e.clientY-r.top)/r.height-.5));
-  }
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#06130e");
+    scene.fog = new THREE.FogExp2("#06130e", 0.035);
 
-  function reset() {
-    stage.current?.style.setProperty("--hero-x", "0");
-    stage.current?.style.setProperty("--hero-y", "0");
-  }
+    const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 90);
+    camera.position.set(0, 7.6, 15.8);
+    camera.lookAt(0, 1.1, 0);
+
+    const renderer = new THREE.WebGLRenderer({ alpha: false, antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.25;
+    renderer.setSize(root.clientWidth, root.clientHeight);
+    renderer.domElement.className = "karden-casino-canvas";
+    renderer.domElement.setAttribute("aria-hidden", "true");
+    root.appendChild(renderer.domElement);
+
+    const mat = (color: string, metalness = 0, roughness = .5) => new THREE.MeshStandardMaterial({ color, metalness, roughness });
+    const gold = mat("#d8ad59", .82, .24);
+    const darkGold = mat("#725025", .78, .3);
+    const emerald = mat("#073b2a", .18, .42);
+    const felt = mat("#075039", .04, .92);
+    const black = mat("#07110d", .4, .34);
+    const ivory = mat("#f3e7c9", .04, .38);
+    const red = mat("#9d1d2b", .08, .36);
+    const white = mat("#fff7e6", .02, .45);
+
+    scene.add(new THREE.HemisphereLight("#d7e8d9", "#10120d", 1.65));
+    const key = new THREE.DirectionalLight("#ffe3a2", 4.3);
+    key.position.set(-5, 11, 7); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); scene.add(key);
+    const rim = new THREE.PointLight("#00d6a0", 95, 18, 2);
+    rim.position.set(5, 4, -5); scene.add(rim);
+    const warm = new THREE.PointLight("#ffb94f", 125, 20, 2);
+    warm.position.set(-5, 5, 2); scene.add(warm);
+    const overhead = new THREE.PointLight("#fff0c9", 80, 16, 2);
+    overhead.position.set(0, 8, 0); scene.add(overhead);
+
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), black);
+    floor.rotation.x = -Math.PI / 2; floor.position.y = -.18; floor.receiveShadow = true; scene.add(floor);
+
+    // Sculpted oval casino table: dark timber plinth, brass rails and emerald felt.
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(4.8, 4.35, .8, 96), black);
+    base.scale.z = .72; base.position.y = .35; base.castShadow = true; base.receiveShadow = true; scene.add(base);
+    const brassBand = new THREE.Mesh(new THREE.CylinderGeometry(4.96, 4.72, .16, 96), gold);
+    brassBand.scale.z = .72; brassBand.position.y = .78; brassBand.castShadow = true; scene.add(brassBand);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(4.78, 4.78, .25, 96), emerald);
+    top.scale.z = .72; top.position.y = .94; top.castShadow = true; top.receiveShadow = true; scene.add(top);
+    const feltTop = new THREE.Mesh(new THREE.CylinderGeometry(4.55, 4.55, .06, 96), felt);
+    feltTop.scale.z = .72; feltTop.position.y = 1.095; feltTop.receiveShadow = true; scene.add(feltTop);
+    const rail = new THREE.Mesh(new THREE.TorusGeometry(4.7, .095, 12, 96), gold);
+    rail.rotation.x = Math.PI / 2; rail.scale.set(1, .72, 1); rail.position.y = 1.13; rail.castShadow = true; scene.add(rail);
+    const innerRail = new THREE.Mesh(new THREE.TorusGeometry(4.42, .025, 8, 96), darkGold);
+    innerRail.rotation.x = Math.PI / 2; innerRail.scale.set(1, .72, 1); innerRail.position.y = 1.14; scene.add(innerRail);
+
+    // Back wall and glowing architectural arches establish a private-club room.
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(28, 15), mat("#091a13", .18, .55));
+    wall.position.set(0, 5.3, -7.5); wall.receiveShadow = true; scene.add(wall);
+    for (let i = 0; i < 3; i++) {
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(3.2 + i * .55, .045, 10, 80, Math.PI), i === 1 ? gold : darkGold);
+      arch.position.set(0, 3.2, -7.25 + i * .04); arch.rotation.z = Math.PI; arch.scale.y = 1.35; scene.add(arch);
+    }
+    // Suspended brass chandelier rings and warm bulbs.
+    const chandelier = new THREE.Group(); chandelier.position.set(0, 7.2, -1.8); scene.add(chandelier);
+    for (let i = 0; i < 3; i++) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.15 + i * .34, .035, 10, 64), gold);
+      ring.rotation.x = Math.PI / 2; ring.position.y = -i * .16; chandelier.add(ring);
+    }
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * Math.PI * 2;
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(.09, 16, 12), new THREE.MeshStandardMaterial({ color: "#fff1bf", emissive: "#ffb43e", emissiveIntensity: 2.6 }));
+      bulb.position.set(Math.cos(a) * 1.42, -.32, Math.sin(a) * 1.42); chandelier.add(bulb);
+    }
+
+    // High-detail procedural playing cards with rounded-looking layered edges and printed faces.
+    function cardTexture(rank: string, suit: string, color: string, back = false) {
+      const canvas = document.createElement("canvas"); canvas.width = 512; canvas.height = 768;
+      const ctx = canvas.getContext("2d")!;
+      ctx.fillStyle = back ? "#082a20" : "#f6ecd4"; ctx.fillRect(0, 0, 512, 768);
+      if (back) {
+        ctx.strokeStyle = "#d5ad61"; ctx.lineWidth = 15; ctx.strokeRect(28, 28, 456, 712);
+        ctx.strokeStyle = "#f0d69a"; ctx.lineWidth = 3; ctx.strokeRect(49, 49, 414, 670);
+        for (let y = 75; y < 700; y += 38) for (let x = 75; x < 460; x += 38) {
+          ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 4); ctx.strokeStyle = "#c79a4d88"; ctx.lineWidth = 3; ctx.strokeRect(-10, -10, 20, 20); ctx.restore();
+        }
+        ctx.fillStyle = "#e5c57c"; ctx.font = "bold 100px Georgia"; ctx.textAlign = "center"; ctx.fillText("K", 256, 415);
+      } else {
+        ctx.fillStyle = color; ctx.font = "bold 104px Georgia"; ctx.textAlign = "left"; ctx.fillText(rank, 40, 112);
+        ctx.font = "90px Georgia"; ctx.fillText(suit, 38, 205);
+        ctx.font = "270px Georgia"; ctx.textAlign = "center"; ctx.fillText(suit, 256, 505);
+        ctx.save(); ctx.translate(512, 768); ctx.rotate(Math.PI); ctx.fillStyle = color; ctx.font = "bold 104px Georgia"; ctx.textAlign = "left"; ctx.fillText(rank, 40, 112); ctx.font = "90px Georgia"; ctx.fillText(suit, 38, 205); ctx.restore();
+      }
+      const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; return tex;
+    }
+    const cards = new THREE.Group(); cards.position.set(0, 1.23, -.2); scene.add(cards);
+    const cardSpecs = [{r:"A",s:"♠",c:"#102a25"},{r:"K",s:"♥",c:"#a51d2a"},{r:"Q",s:"♣",c:"#102a25"}];
+    const cardMeshes: any[] = [];
+    cardSpecs.forEach((spec, i) => {
+      const group = new THREE.Group();
+      const edge = new THREE.Mesh(new THREE.BoxGeometry(1.18, .035, 1.7), darkGold);
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(1.12, 1.62), new THREE.MeshStandardMaterial({ map: cardTexture(spec.r, spec.s, spec.c), roughness: .7 }));
+      face.position.z = .022;
+      const back = new THREE.Mesh(new THREE.PlaneGeometry(1.12, 1.62), new THREE.MeshStandardMaterial({ map: cardTexture("", "", "", true), roughness: .65 }));
+      back.position.z = -.022; back.rotation.y = Math.PI;
+      group.add(edge, face, back);
+      group.position.set((i - 1) * 1.05, .32 + (i === 1 ? .18 : 0), 0);
+      group.rotation.set(-.12, (i - 1) * -.16, (i - 1) * -.22);
+      group.scale.setScalar(i === 1 ? 1.06 : .94);
+      group.traverse((o: any) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      cards.add(group); cardMeshes.push(group);
+    });
+
+    // Poker chips: individually stacked, striped, metallic and softly reflective.
+    const chipGroups: any[] = [];
+    const chipColors = ["#b32635", "#f0eee4", "#146b50", "#162c65"];
+    for (let stack = 0; stack < 7; stack++) {
+      const group = new THREE.Group();
+      const x = (stack - 3) * 1.22, z = stack % 2 ? -1.25 : 1.55;
+      for (let level = 0; level < 4 + (stack % 3); level++) {
+        const color = chipColors[stack % chipColors.length];
+        const chip = new THREE.Mesh(new THREE.CylinderGeometry(.38, .38, .105, 40), mat(color, .42, .27));
+        chip.position.y = level * .11; chip.castShadow = true; group.add(chip);
+        const stripe = new THREE.Mesh(new THREE.TorusGeometry(.29, .025, 8, 40), ivory);
+        stripe.rotation.x = Math.PI / 2; stripe.position.y = level * .11 + .055; group.add(stripe);
+      }
+      group.position.set(x, 1.18, z); scene.add(group); chipGroups.push(group);
+    }
+
+    // Floating gold dust / bokeh points.
+    const particleCount = 180;
+    const positions = new Float32Array(particleCount * 3);
+    for (let i = 0; i < particleCount; i++) {
+      positions[i*3] = (Math.random() - .5) * 15;
+      positions[i*3+1] = Math.random() * 8 + .8;
+      positions[i*3+2] = (Math.random() - .5) * 12 - 2;
+    }
+    const dustGeometry = new THREE.BufferGeometry(); dustGeometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    const dust = new THREE.Points(dustGeometry, new THREE.PointsMaterial({ color: "#e7bf71", size: .035, transparent: true, opacity: .72, sizeAttenuation: true }));
+    scene.add(dust);
+
+    let raf = 0; let alive = true; let width = 0; let height = 0;
+    const resize = () => {
+      if (!root || !alive) return;
+      width = Math.max(1, root.clientWidth); height = Math.max(1, root.clientHeight);
+      camera.aspect = width / height; camera.fov = width < 500 ? 42 : 36; camera.updateProjectionMatrix();
+      renderer.setSize(width, height, false);
+    };
+    const observer = new ResizeObserver(resize); observer.observe(root); resize();
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const clock = new THREE.Clock();
+    const animate = () => {
+      if (!alive) return;
+      raf = requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+      if (!reduced) {
+        cards.rotation.y = Math.sin(t * .32) * .12;
+        cardMeshes.forEach((card, i) => { card.position.y = .32 + (i === 1 ? .18 : 0) + Math.sin(t * 1.15 + i) * .045; card.rotation.z = (i - 1) * -.22 + Math.sin(t * .45 + i) * .025; });
+        chipGroups.forEach((g, i) => { g.rotation.y = Math.sin(t * .42 + i) * .055; });
+        chandelier.rotation.y = Math.sin(t * .2) * .06;
+        dust.rotation.y = t * .012;
+        warm.intensity = 112 + Math.sin(t * 1.4) * 16;
+        rim.intensity = 84 + Math.sin(t * 1.1 + 2) * 18;
+        camera.position.x = Math.sin(t * .18) * .25;
+        camera.lookAt(0, 1.25, 0);
+      }
+      renderer.render(scene, camera);
+    };
+    animate();
+
+    return () => {
+      alive = false; cancelAnimationFrame(raf); observer.disconnect();
+      scene.traverse((obj: any) => { if (obj.geometry) obj.geometry.dispose(); if (obj.material) { const ms = Array.isArray(obj.material) ? obj.material : [obj.material]; ms.forEach((m: any) => { if (m.map) m.map.dispose(); m.dispose(); }); } });
+      renderer.dispose(); renderer.domElement.remove();
+    };
+  }, [threeReady]);
 
   return (
-    <section id="lobby" className="karden-cinematic-hero" aria-labelledby="cinematic-hero-title" onPointerMove={move} onPointerLeave={reset}>
-      <Script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js" strategy="afterInteractive" />
-      <div ref={stage} className="karden-cinematic-stage" aria-hidden="true">
-        <Image src="/lobby/karden.WEBP" alt="" fill sizes="(max-width: 672px) 100vw, 672px" priority className="karden-cinematic-art" />
-        <div className="karden-cinematic-depth" />
-        <div className="karden-cinematic-light" />
-        <div className="karden-cinematic-shimmer" />
-        <model-viewer
-          className="karden-hero-3d-model"
-          src={CARD_MODEL}
-          alt="Rotating three-dimensional playing card deck"
-          auto-rotate
-          auto-rotate-delay="0"
-          rotation-per-second="14deg"
-          camera-controls
-          disable-zoom
-          interaction-prompt="none"
-          shadow-intensity="1.1"
-          exposure="1.15"
-          environment-image="neutral"
-          camera-orbit="18deg 70deg 2.5m"
-          field-of-view="30deg"
-        />
-        <div className="karden-cinematic-vignette" />
+    <section id="lobby" className="karden-cinematic-hero" aria-labelledby="cinematic-hero-title">
+      <Script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r150/three.min.js" strategy="afterInteractive" onReady={() => setThreeReady(true)} />
+      <div className="karden-casino-scene" ref={host} aria-hidden="true">
+        {!threeReady && <div className="karden-scene-loading"><span>KARDEN</span><i /></div>}
       </div>
+      <div className="karden-cinematic-vignette" />
       <div className="karden-cinematic-content">
         <p className="karden-cinematic-overline">THE PRIVATE CARD CLUB</p>
         <h1 id="cinematic-hero-title">KARDEN</h1>
