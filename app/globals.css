@@ -1126,3 +1126,34 @@ button:not(:disabled):active{transform:scale(.975)}
 .game-friends-invite--tic-tac-toe{border-color:rgba(110,180,220,.3);background:linear-gradient(135deg,rgba(13,29,40,.94),rgba(9,15,24,.94))}
 .game-friends-invite--rock-paper-scissors{border-color:rgba(160,120,255,.3);background:linear-gradient(135deg,rgba(29,19,47,.94),rgba(11,12,24,.94))}
 @media(max-width:420px){.game-friends-invite{padding:.8rem}.game-friends-invite__sharing{gap:.35rem}.game-friends-invite__sharing button{font-size:.66rem;padding:.5rem}}
+
+
+/* Lobby refresh — member identity, richer surfaces, and responsive rhythm */
+.karden-lobby .lobby-shell{max-width:672px}
+.karden-lobby .lobby-header{align-items:center;padding-bottom:15px;border-bottom-color:#d7b97845}
+.karden-lobby .lobby-brand-icon{display:grid;place-items:center;width:40px;height:40px;border:1px solid #d7b97875;border-radius:14px;background:linear-gradient(145deg,#1c4b35,#09170f);box-shadow:0 7px 20px #0007,0 0 22px #d7b97812,inset 0 1px #fff3}
+.karden-lobby .lobby-member-strip{position:relative;overflow:hidden;min-height:66px;box-shadow:inset 0 1px #fff2,0 10px 24px #0004}
+.karden-lobby .lobby-member-strip:after{content:"";position:absolute;top:-42px;right:8%;width:110px;height:110px;border-radius:50%;background:#d7b9780d;filter:blur(18px);pointer-events:none}
+.karden-lobby .lobby-member-strip>div,.karden-lobby .lobby-member-strip>span{position:relative;z-index:1}
+.karden-lobby .karden-nav{box-shadow:inset 0 1px #fff1,0 10px 24px #0005}
+.karden-lobby .lobby-hero{padding-top:27px;padding-bottom:21px}
+.karden-lobby .lobby-hero h1{background:linear-gradient(180deg,#fff0c7 5%,#d8b66b 62%,#9c7139 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 8px 34px #d8b66b24}
+.karden-lobby .hero-cards span{transition:transform .35s cubic-bezier(.18,.89,.32,1.22),filter .35s}
+.karden-lobby .hero-cards span.back{box-shadow:0 0 28px #c9a96e55,0 14px 26px #0009,inset 0 0 0 3px #0a1b12,inset 0 0 0 4px #c9a96e88}
+.karden-lobby .lobby-section-heading{margin-top:23px;margin-bottom:12px}
+.karden-lobby .lobby-section-heading>span{font-size:11px;letter-spacing:.2em}
+.karden-lobby .lobby-section-heading small{padding:5px 9px;border:1px solid #c9a96e35;border-radius:999px;background:#c9a96e0b}
+.karden-lobby .lobby-main-grid .lobby-image-tile,
+.karden-lobby .lobby-mini-grid .lobby-image-tile{border-radius:16px;filter:drop-shadow(0 8px 15px #0006)}
+.karden-lobby .lobby-main-grid .lobby-image-tile:hover,
+.karden-lobby .lobby-mini-grid .lobby-image-tile:hover{filter:brightness(1.07) drop-shadow(0 12px 18px #0008)}
+.karden-lobby #friends .karden-tools{border-radius:22px;overflow:hidden}
+@media(max-width:390px){
+ .karden-lobby .lobby-shell{padding-left:12px;padding-right:12px}
+ .karden-lobby .lobby-header{padding-bottom:12px}
+ .karden-lobby .lobby-brand-icon{width:36px;height:36px;border-radius:12px}
+ .karden-lobby .lobby-hero{padding-top:22px;padding-bottom:17px}
+ .karden-lobby .hero-cards{margin-top:17px;height:105px}
+ .karden-lobby .hero-cards span{width:58px;height:84px}
+ .karden-lobby .hero-cards span.back{width:72px;height:98px}
+}
