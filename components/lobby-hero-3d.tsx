@@ -28,7 +28,7 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
     let renderer: THREE.WebGLRenderer;
     try {
       const canvas = document.createElement("canvas");
-      const gl = canvas.getContext("webgl2") || canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
+      const gl = canvas.getContext("webgl2");
       if (!gl) throw new Error("WebGL is unavailable");
       renderer = new THREE.WebGLRenderer({ canvas, context: gl as WebGLRenderingContext, alpha: false, antialias: true, powerPreference: "high-performance" });
     } catch (error) {
