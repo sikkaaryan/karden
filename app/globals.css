@@ -1196,3 +1196,23 @@ button:not(:disabled):active{transform:scale(.975)}
 @media(min-width:540px){.karden-cinematic-hero{min-height:490px}.karden-cinematic-content{bottom:27px}}
 @media(max-width:380px){.karden-cinematic-hero{min-height:380px}.karden-cinematic-content h1{font-size:36px}.karden-cinematic-cta{padding:10px 18px;margin-top:12px}.lobby-identity-avatar{width:52px;height:52px}}
 @media(prefers-reduced-motion:reduce){.karden-cinematic-art,.karden-cinematic-light,.karden-cinematic-shimmer{animation:none!important}.karden-cinematic-stage,.karden-lobby .lobby-image-tile,.karden-lobby .lobby-image-tile img{transition:none!important}}
+
+
+/* Follow-up fixes from mobile lobby review */
+.karden-lobby .lobby-header-refined{display:flex;align-items:center}
+.lobby-friends-trigger{width:auto;min-width:48px;padding:0 13px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.08em}
+.karden-lobby .lobby-nav-refined button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;color:inherit;background:transparent;border:0;font:inherit}
+.karden-friends-overlay{position:fixed;inset:0;z-index:200;display:flex;justify-content:flex-end;background:#0009;backdrop-filter:blur(7px)}
+.karden-friends-backdrop{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent}
+.karden-friends-drawer{position:relative;z-index:1;width:min(92vw,420px);height:100%;overflow:auto;background:linear-gradient(160deg,#123a29,#07140d 65%);border-left:1px solid #d4b36b88;box-shadow:-20px 0 55px #000b;padding-bottom:env(safe-area-inset-bottom)}
+.karden-friends-drawer .panel{max-width:none}
+.karden-friends-drawer .karden-tools{margin-top:10px}
+.karden-cinematic-hero{min-height:560px}
+.karden-cinematic-stage{inset:0}
+.karden-cinematic-art{object-fit:contain;object-position:center center;transform:scale(1);filter:saturate(1.14) contrast(1.08) brightness(.88);animation:karden-cinematic-breathe 13s ease-in-out infinite alternate}
+.karden-hero-3d-model{position:absolute;z-index:2;left:50%;top:24%;width:min(82%,370px);height:42%;transform:translateX(-50%);background:transparent;--poster-color:transparent;filter:drop-shadow(0 15px 22px #000b);pointer-events:auto}
+.karden-cinematic-depth{background:linear-gradient(to bottom,#020a0740 0%,transparent 38%,#04120b44 60%,#030905e8 100%)}
+.karden-cinematic-content{bottom:20px}
+@media(max-width:430px){.karden-cinematic-hero{min-height:550px}.karden-hero-3d-model{top:26%;height:39%;width:88%}.karden-cinematic-art{object-position:center center}}
+@media(min-width:540px){.karden-cinematic-hero{min-height:660px}.karden-hero-3d-model{top:23%;height:45%;width:min(80%,440px)}}
+@media(prefers-reduced-motion:reduce){.karden-cinematic-art{animation:none!important}.karden-hero-3d-model{pointer-events:auto}}
