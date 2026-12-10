@@ -168,7 +168,7 @@ export function LobbyHero3D({ onPlay }: SceneProps) {
     const resize = () => {
       if (!root || !alive) return;
       width = Math.max(1, root.clientWidth); height = Math.max(1, root.clientHeight);
-      camera.aspect = width / height; camera.fov = width < 500 ? 48 : 42; camera.updateProjectionMatrix();
+      camera.aspect = width / height; camera.fov = width < 500 ? 43 : 38; camera.updateProjectionMatrix();
       renderer.setSize(width, height, false);
     };
     const observer = new ResizeObserver(resize); observer.observe(root); resize();
