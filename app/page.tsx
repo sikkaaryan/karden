@@ -2,10 +2,9 @@
 import {useEffect,useState} from "react";
 import {useRouter} from "next/navigation";
 import Link from "next/link";
-import {Crown,Gamepad2,UserRound,LockKeyhole,ArrowRight,Spade,Heart,Club,Diamond,Target,Dice5,Puzzle,CircleDot,Rocket,Users} from "lucide-react";
+import {Crown,Gamepad2,UserRound,LockKeyhole,ArrowRight,Heart,Club,Diamond,Target,Dice5,Puzzle,CircleDot,Rocket,Users} from "lucide-react";
 import {supabase} from "@/lib/supabase";
 import {ClubTools} from "@/components/club-tools";
-import { playKardenSound } from "@/lib/audio";
 import {CharacterAvatar,DEFAULT_AVATAR,toCharacterAvatar} from "@/components/character-avatar";
 import {LobbyHero3D} from "@/components/lobby-hero-3d";
 type Profile={displayName?:string;avatar?:string};
