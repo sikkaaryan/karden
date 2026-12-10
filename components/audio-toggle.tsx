@@ -24,23 +24,24 @@ export function AudioToggle() {
     saveAudioPreferences(next);
   }
 
-  return <div className="relative z-[1000]">
+  return <div className="relative z-[1000] flex items-center gap-2">
     <button
       type="button"
       onClick={() => update({ ...prefs, enabled: !prefs.enabled })}
       aria-label={prefs.enabled ? "Mute all game audio" : "Enable all game audio"}
       aria-pressed={prefs.enabled}
       title={prefs.enabled ? "Audio on" : "Audio off"}
-      className="karden-icon"
+      className="lobby-audio-pill inline-flex h-10 items-center justify-center gap-2 rounded-full border border-[#c9a96e]/65 bg-[#0b1b13] px-3 text-[10px] font-semibold tracking-[.14em] text-[#e7cf9d] shadow-[0_4px_16px_#0006] transition hover:border-[#f1d28a] hover:shadow-[0_0_18px_#c9a96e55]"
     >
-      {prefs.enabled ? <Volume2 size={18}/> : <VolumeX size={18}/>}
+      {prefs.enabled ? <Volume2 size={17}/> : <VolumeX size={17}/>}
+      <span>{prefs.enabled ? "SOUND ON" : "SOUND OFF"}</span>
     </button>
     <button
       type="button"
       onClick={() => { unlockKardenAudio(); setOpen(value => !value); }}
       aria-label="Audio settings"
       aria-expanded={open}
-      className="karden-icon ml-1"
+      className="karden-icon"
     >
       <SlidersHorizontal size={16}/>
     </button>
