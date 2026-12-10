@@ -2,15 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import Script from "next/script";
 import { ArrowRight } from "lucide-react";
 
-/**
- * The hero uses production raster artwork rather than SVG or CSS-drawn cards.
- * Layered image planes are animated independently, and pointer movement adds
- * subtle perspective on devices with a fine pointer.
- */
+const CARD_MODEL = "https://cdn.mint.gg/owned-artifacts/2e133db3cfdab6b43ccb1a2727a77183a7b41bbeda142d55738194daa1874540";
+
 export function LobbyHero3D({ onPlay }: { onPlay: () => void }) {
-  const scene = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const [reduced, setReduced] = useState(false);
 
   useEffect(() => {
@@ -22,35 +20,48 @@ export function LobbyHero3D({ onPlay }: { onPlay: () => void }) {
   }, []);
 
   function move(e: React.PointerEvent<HTMLDivElement>) {
-    if (reduced || e.pointerType !== "mouse" || !scene.current) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width - 0.5;
-    const y = (e.clientY - rect.top) / rect.height - 0.5;
-    scene.current.style.setProperty("--hero-x", String(x));
-    scene.current.style.setProperty("--hero-y", String(y));
+    if (reduced || e.pointerType !== "mouse" || !stage.current) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    stage.current.style.setProperty("--hero-x", String((e.clientX-r.left)/r.width-.5));
+    stage.current.style.setProperty("--hero-y", String((e.clientY-r.top)/r.height-.5));
   }
 
   function reset() {
-    scene.current?.style.setProperty("--hero-x", "0");
-    scene.current?.style.setProperty("--hero-y", "0");
+    stage.current?.style.setProperty("--hero-x", "0");
+    stage.current?.style.setProperty("--hero-y", "0");
   }
 
   return (
     <section id="lobby" className="karden-cinematic-hero" aria-labelledby="cinematic-hero-title" onPointerMove={move} onPointerLeave={reset}>
-      <div ref={scene} className="karden-cinematic-stage" aria-hidden="true">
+      <Script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js" strategy="afterInteractive" />
+      <div ref={stage} className="karden-cinematic-stage" aria-hidden="true">
         <Image src="/lobby/karden.WEBP" alt="" fill sizes="(max-width: 672px) 100vw, 672px" priority className="karden-cinematic-art" />
         <div className="karden-cinematic-depth" />
         <div className="karden-cinematic-light" />
         <div className="karden-cinematic-shimmer" />
+        <model-viewer
+          className="karden-hero-3d-model"
+          src={CARD_MODEL}
+          alt="Rotating three-dimensional playing card deck"
+          auto-rotate
+          auto-rotate-delay="0"
+          rotation-per-second="14deg"
+          camera-controls
+          disable-zoom
+          interaction-prompt="none"
+          shadow-intensity="1.1"
+          exposure="1.15"
+          environment-image="neutral"
+          camera-orbit="18deg 70deg 2.5m"
+          field-of-view="30deg"
+        />
         <div className="karden-cinematic-vignette" />
       </div>
       <div className="karden-cinematic-content">
         <p className="karden-cinematic-overline">THE PRIVATE CARD CLUB</p>
         <h1 id="cinematic-hero-title">KARDEN</h1>
         <p className="karden-cinematic-tagline">PLAY YOUR GAME. OWN THE TABLE.</p>
-        <button type="button" onClick={onPlay} className="karden-cinematic-cta">
-          PLAY NOW <ArrowRight size={18} aria-hidden="true" />
-        </button>
+        <button type="button" onClick={onPlay} className="karden-cinematic-cta">PLAY NOW <ArrowRight size={18} aria-hidden="true" /></button>
       </div>
     </section>
   );
