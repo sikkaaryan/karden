@@ -1159,62 +1159,40 @@ button:not(:disabled):active{transform:scale(.975)}
 }
 
 
-/* Hybrid KARDEN lobby — mobile-first CSS 3D card-club centerpiece */
-.lobby3d-hero{
-  position:relative;isolation:isolate;overflow:hidden;min-height:360px;margin:17px 0 8px;
-  border:1px solid rgba(218,181,105,.72);border-radius:27px;
-  background:radial-gradient(ellipse at 50% 38%,#15543b 0%,#0b281c 34%,#07130d 70%,#050907 100%);
-  box-shadow:0 18px 44px #0009,0 0 0 1px #d7b97818,inset 0 1px #fff3;
-}
-.lobby3d-hero:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.22;background:linear-gradient(115deg,transparent 15%,#d6b56d18 48%,transparent 76%),repeating-linear-gradient(90deg,transparent 0 32px,#d9b66e08 33px,#d9b66e08 34px)}
-.lobby3d-scene{position:absolute;inset:0 0 76px;perspective:850px;transform-style:preserve-3d;overflow:hidden}
-.lobby3d-halo{position:absolute;left:50%;top:37%;width:260px;height:190px;transform:translate(-50%,-50%);border-radius:50%;filter:blur(28px);pointer-events:none}
-.lobby3d-halo-one{background:#14a36b30;animation:lobby3d-halo 5s ease-in-out infinite}
-.lobby3d-halo-two{width:180px;height:140px;background:#e4ad4b22;filter:blur(32px);animation:lobby3d-halo 6s ease-in-out -2s infinite reverse}
-.lobby3d-orbit{position:absolute;left:50%;top:43%;width:270px;height:112px;border:1px solid #e8c4779c;border-radius:50%;transform-style:preserve-3d;pointer-events:none;box-shadow:0 0 15px #d6ad5b22,inset 0 0 14px #d6ad5b16}
-.lobby3d-orbit-one{transform:translate(-50%,-50%) rotateX(67deg) rotateZ(-15deg);animation:lobby3d-orbit 16s linear infinite}
-.lobby3d-orbit-two{width:225px;height:92px;border-color:#39c99577;transform:translate(-50%,-50%) rotateX(68deg) rotateZ(62deg);animation:lobby3d-orbit 21s linear infinite reverse}
-.lobby3d-pedestal{position:absolute;left:50%;top:61%;width:244px;height:58px;transform:translate(-50%,-50%) rotateX(66deg);border:2px solid #e2bd70;border-radius:50%;background:radial-gradient(ellipse,#226446 0%,#0a2016 63%,#060d09 100%);box-shadow:0 0 0 6px #b98c3c24,0 0 24px #d9b45d55,inset 0 0 18px #d8b66a40}
-.lobby3d-pedestal:before{content:"";position:absolute;inset:7px;border:1px solid #d8b66a77;border-radius:50%}
-.lobby3d-pedestal-mark{position:absolute;inset:0;display:grid;place-items:center;color:#e8c77b;font:30px Georgia;transform:rotateX(-66deg) translateY(-2px);text-shadow:0 0 12px #f3d58c}
-.lobby3d-card{position:absolute;left:50%;top:37%;width:67px;height:102px;transform-style:preserve-3d;transform-origin:50% 85%;border-radius:9px;background:linear-gradient(145deg,#fff9e9,#e8dcc0 65%,#bca984);box-shadow:0 17px 25px #0009,0 0 18px #e4c47724;backface-visibility:visible}
-.lobby3d-card:before{content:"";position:absolute;inset:0;border-radius:9px;background:linear-gradient(90deg,#8e754c,#d8c59e 14%,#fff2dc 30%,#bda77d 100%);transform:translateZ(-4px) translateY(4px);box-shadow:0 3px 0 #80643b}
-.lobby3d-card:after{content:"";position:absolute;inset:3px;border:1px solid #b9a47c;border-radius:6px;pointer-events:none}
-.lobby3d-card-face{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:7px;color:#13251b;font:700 17px Georgia,serif;transform:translateZ(2px)}
-.lobby3d-card-face span{align-self:center;font-size:39px;line-height:1}
-.lobby3d-card-face small{align-self:flex-end;font-size:16px;transform:rotate(180deg)}
-.lobby3d-card-center{z-index:4;top:29%;width:76px;height:116px;transform:translateX(-50%) rotateY(-9deg) rotateZ(1deg) translateZ(24px);animation:lobby3d-card-center 5.5s ease-in-out infinite}
-.lobby3d-card-left{z-index:3;transform:translateX(-115%) rotateY(24deg) rotateZ(-18deg) translateZ(-12px);animation:lobby3d-card-left 6s ease-in-out infinite}
-.lobby3d-card-right{z-index:2;transform:translateX(15%) rotateY(-23deg) rotateZ(17deg) translateZ(-22px);animation:lobby3d-card-right 6.5s ease-in-out infinite}
-.lobby3d-card-center .lobby3d-card-face{color:#a42d32}.lobby3d-card-right .lobby3d-card-face{color:#173e2a}
-.lobby3d-chip{position:absolute;left:calc(50% - 126px);top:53%;width:34px;height:34px;border:4px dashed #f0d18a;border-radius:50%;background:radial-gradient(circle at 35% 25%,#d7b56d,#8c5b25 65%,#3a2615);box-shadow:0 5px 0 #51351d,0 10px 15px #0009,0 0 14px #d8b66a55;transform:rotateX(62deg) rotateZ(-18deg);animation:lobby3d-chip-float 4.2s ease-in-out infinite}
-.lobby3d-chip span{display:grid;place-items:center;width:100%;height:100%;color:#fff0bd;font-size:15px;transform:rotateX(-62deg)}
-.lobby3d-chip-two{left:auto;right:calc(50% - 133px);top:45%;width:28px;height:28px;animation-delay:-2s;animation-duration:5s}
-.lobby3d-chip-two span{color:#f5d9d9}
-.lobby3d-crown{position:absolute;left:50%;top:14%;z-index:5;color:#e9c779;filter:drop-shadow(0 4px 10px #d6a84b77);animation:lobby3d-crown 4.5s ease-in-out infinite}
-.lobby3d-crown svg{transform:translateX(-50%) rotateY(-10deg)}
-.lobby3d-light-sweep{position:absolute;inset:0;pointer-events:none;background:linear-gradient(112deg,transparent 32%,#fff2 48%,transparent 62%);transform:translateX(-120%);animation:lobby3d-sweep 8s ease-in-out 1.2s infinite}
-.lobby3d-copy{position:absolute;left:12px;right:12px;bottom:17px;z-index:6;text-align:center}
-.lobby3d-kicker{display:flex;align-items:center;justify-content:center;gap:9px;color:#d9bd83;font-size:8px;letter-spacing:.26em}
-.lobby3d-kicker i{width:25px;height:1px;background:linear-gradient(90deg,transparent,#d9bd83)}
-.lobby3d-kicker i:last-child{transform:rotate(180deg)}
-.lobby3d-copy h1{margin:4px 0 0;font:700 clamp(38px,11vw,55px)/1 Georgia,serif;letter-spacing:.16em;background:linear-gradient(180deg,#fff0c7,#d8b66b 60%,#98703b);background-clip:text;-webkit-background-clip:text;color:transparent;text-shadow:0 8px 30px #d8b66b28}
-.lobby3d-copy p{margin:6px 0 0;color:#d5c7a7;font-size:8px;letter-spacing:.3em}
-.lobby3d-play{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-width:166px;margin-top:12px;padding:10px 19px;border:1px solid #f0d38b;border-radius:999px;background:linear-gradient(180deg,#f2d994,#c18c43 70%,#98652b);color:#1a150c;font-size:11px;font-weight:800;letter-spacing:.13em;box-shadow:0 4px 0 #65431e,0 9px 22px #0009,inset 0 1px #fff9;transition:transform .2s,filter .2s,box-shadow .2s}
-.lobby3d-play:active{transform:translateY(2px) scale(.98);box-shadow:0 2px 0 #65431e,0 5px 12px #0008}
-.lobby3d-bottom-glow{position:absolute;left:10%;right:10%;bottom:-26px;height:60px;border-radius:50%;background:#12a56a30;filter:blur(24px);pointer-events:none}
-@keyframes lobby3d-card-center{0%,100%{translate:0 0;rotate:0deg}50%{translate:0 -9px;rotate:1deg}}
-@keyframes lobby3d-card-left{0%,100%{translate:0 0}50%{translate:-3px -7px}}
-@keyframes lobby3d-card-right{0%,100%{translate:0 0}50%{translate:4px -8px}}
-@keyframes lobby3d-chip-float{0%,100%{translate:0 0}50%{translate:0 -8px}}
-@keyframes lobby3d-crown{0%,100%{translate:0 0}50%{translate:0 -7px}}
-@keyframes lobby3d-orbit{from{rotate:0deg}to{rotate:360deg}}
-@keyframes lobby3d-halo{0%,100%{opacity:.65;scale:1}50%{opacity:1;scale:1.15}}
-@keyframes lobby3d-sweep{0%,62%{transform:translateX(-120%)}78%,100%{transform:translateX(120%)}}
-@media(min-width:540px){.lobby3d-hero{min-height:410px}.lobby3d-scene{inset:0 0 86px}.lobby3d-card{width:78px;height:118px}.lobby3d-card-center{width:88px;height:132px}.lobby3d-orbit-one{width:340px;height:135px}.lobby3d-orbit-two{width:285px;height:110px}.lobby3d-pedestal{width:310px;height:70px}.lobby3d-copy h1{font-size:60px}}
-@media(max-width:380px){.lobby3d-hero{min-height:338px}.lobby3d-card{width:58px;height:89px}.lobby3d-card-center{width:68px;height:104px}.lobby3d-orbit-one{width:238px;height:100px}.lobby3d-orbit-two{width:205px;height:82px}.lobby3d-pedestal{width:218px;height:50px}.lobby3d-copy{bottom:14px}.lobby3d-copy h1{font-size:37px}.lobby3d-copy p{font-size:7px}.lobby3d-play{margin-top:9px;padding:9px 16px}}
-.karden-lobby .lobby-image-tile{position:relative;overflow:hidden;transform:perspective(800px) translateZ(0);transform-style:preserve-3d;transition:transform .28s cubic-bezier(.2,.75,.25,1),filter .28s,box-shadow .28s}
-.karden-lobby .lobby-image-tile img{display:block;transition:transform .55s cubic-bezier(.2,.75,.25,1),filter .3s}
-.karden-lobby .lobby-image-tile:active{transform:perspective(800px) translateY(2px) scale(.975)}
-@media(hover:hover){.karden-lobby .lobby-image-tile:hover{transform:perspective(800px) rotateX(3deg) rotateY(-3deg) translateY(-4px);box-shadow:0 16px 28px #0009}.karden-lobby .lobby-image-tile:hover img{transform:scale(1.045);filter:saturate(1.12)}}
-@media(prefers-reduced-motion:reduce){.lobby3d-hero *,.lobby3d-hero:before{animation:none!important;transition:none!important}.lobby3d-light-sweep{display:none}.karden-lobby .lobby-image-tile,.karden-lobby .lobby-image-tile img{transition:none!important}}
+
+/* Cinematic raster-art lobby: real artwork, layered compositing, GPU transforms */
+.karden-lobby .lobby-shell{max-width:672px}
+.karden-lobby .lobby-header-refined{border-bottom:1px solid #d7b97830;padding-top:5px;padding-bottom:13px}
+.lobby-identity{max-width:calc(100% - 56px);border:0;background:none;color:#f8e7c5}
+.lobby-identity-avatar{flex:none;display:grid;place-items:center;width:58px;height:58px;border:2px solid #dbb86a;border-radius:50%;background:#092419;box-shadow:0 0 0 4px #d2aa5530,0 4px 20px #000a;overflow:hidden}
+.lobby-identity-name{font:600 clamp(20px,5vw,26px)/1.2 Georgia,serif;color:#f2dfb5;letter-spacing:.02em}
+.lobby-identity-subtitle{margin-top:5px;color:#c7a76c;font-size:9px;letter-spacing:.2em}
+.lobby-profile-link{width:43px;height:43px;display:grid;place-items:center;border:1px solid #cba66a88;border-radius:15px;background:linear-gradient(145deg,#1c4934,#08150e);color:#e9c98b;box-shadow:0 5px 16px #0007}
+.karden-lobby .lobby-nav-refined{margin-top:14px;box-shadow:0 8px 25px #0008}
+.karden-cinematic-hero{position:relative;isolation:isolate;overflow:hidden;min-height:420px;margin:17px 0 12px;border:1px solid #c9a35c;border-radius:23px;background:#07150e;box-shadow:0 18px 45px #000b,0 0 0 1px #d8b76b25,inset 0 1px #fff3}
+.karden-cinematic-stage{position:absolute;inset:-2%;overflow:hidden;--hero-x:0;--hero-y:0;transform:perspective(1100px) rotateY(calc(var(--hero-x)*-2deg)) rotateX(calc(var(--hero-y)*2deg));transition:transform .3s ease-out;will-change:transform}
+.karden-cinematic-art{object-fit:cover;object-position:center 40%;transform:scale(1.1);filter:saturate(1.18) contrast(1.1) brightness(.9);animation:karden-cinematic-breathe 11s ease-in-out infinite alternate}
+.karden-cinematic-depth{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 36%,transparent 5%,#04100b22 56%,#030a07a8 100%);pointer-events:none}
+.karden-cinematic-light{position:absolute;inset:0;background:radial-gradient(ellipse at 45% 34%,#f3c47724,transparent 52%),linear-gradient(110deg,transparent 38%,#fff2 50%,transparent 61%);background-size:100% 100%,250% 100%;animation:karden-cinematic-light 13s ease-in-out infinite alternate;mix-blend-mode:screen;pointer-events:none}
+.karden-cinematic-shimmer{position:absolute;inset:0;background:radial-gradient(circle at 25% 35%,#fff7d8bd 0 1px,transparent 3px),radial-gradient(circle at 75% 20%,#f8cd7e9e 0 1px,transparent 3px),radial-gradient(circle at 63% 64%,#ffe6a1a1 0 1px,transparent 3px);background-size:180px 210px,240px 260px,190px 190px;opacity:.5;animation:karden-cinematic-sparks 12s linear infinite;pointer-events:none}
+.karden-cinematic-vignette{position:absolute;inset:0;background:linear-gradient(to bottom,#04110b0a 0%,transparent 35%,#04120b88 65%,#030905f7 96%);pointer-events:none}
+.karden-cinematic-content{position:absolute;z-index:2;bottom:21px;left:15px;right:15px;text-align:center;pointer-events:none}
+.karden-cinematic-overline{font-size:9px;letter-spacing:.25em;color:#f0d69e;text-shadow:0 2px 7px #000}
+.karden-cinematic-content h1{font:700 clamp(39px,10vw,62px)/1.15 Georgia,serif;letter-spacing:.15em;margin:5px 0 2px;background:linear-gradient(#fff0c6,#dfba69 60%,#9c6e33);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 10px #000b)}
+.karden-cinematic-tagline{font-size:8px;letter-spacing:.22em;color:#e4d3ae}
+.karden-cinematic-cta{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:16px;margin-top:15px;min-width:174px;padding:12px 22px;border:1px solid #f5d898;border-radius:999px;background:linear-gradient(180deg,#f5d997,#c08a3c);color:#1b140a;font-size:12px;font-weight:800;letter-spacing:.13em;box-shadow:0 5px 0 #745023,0 10px 23px #0009;transition:transform .2s,box-shadow .2s}
+.karden-cinematic-cta:active{transform:translateY(3px);box-shadow:0 2px 0 #745023,0 5px 12px #0009}
+.karden-lobby .lobby-image-tile{position:relative;overflow:hidden;transform:perspective(900px) translateZ(0);transition:transform .3s ease,filter .3s ease,box-shadow .3s ease;border:1px solid #c99e59a8;border-radius:14px;box-shadow:0 7px 18px #0008}
+.karden-lobby .lobby-image-tile img{display:block;transition:transform .5s ease,filter .3s ease}
+.karden-lobby .lobby-image-tile:active{transform:perspective(900px) translateY(2px) scale(.97)}
+.karden-lobby .lobby-main-grid{gap:10px}
+.karden-lobby .lobby-mini-grid{gap:7px}
+.karden-lobby .lobby-section-heading{margin-top:21px;margin-bottom:12px}
+.karden-lobby #friends .karden-tools{overflow:hidden;border-radius:18px}
+@keyframes karden-cinematic-breathe{from{transform:scale(1.1) translateY(0)}to{transform:scale(1.17) translateY(-1.2%)}}
+@keyframes karden-cinematic-light{from{background-position:0 0,-60% 0;opacity:.6}to{background-position:0 0,110% 0;opacity:1}}
+@keyframes karden-cinematic-sparks{from{background-position:0 0,0 0,0 0}to{background-position:0 -180px,60px -150px,-70px -190px}}
+@media(hover:hover){.karden-lobby .lobby-image-tile:hover{transform:perspective(900px) rotateX(3deg) rotateY(-3deg) translateY(-4px);box-shadow:0 15px 25px #0009}.karden-lobby .lobby-image-tile:hover img{transform:scale(1.05);filter:saturate(1.1)}}
+@media(min-width:540px){.karden-cinematic-hero{min-height:490px}.karden-cinematic-content{bottom:27px}}
+@media(max-width:380px){.karden-cinematic-hero{min-height:380px}.karden-cinematic-content h1{font-size:36px}.karden-cinematic-cta{padding:10px 18px;margin-top:12px}.lobby-identity-avatar{width:52px;height:52px}}
+@media(prefers-reduced-motion:reduce){.karden-cinematic-art,.karden-cinematic-light,.karden-cinematic-shimmer{animation:none!important}.karden-cinematic-stage,.karden-lobby .lobby-image-tile,.karden-lobby .lobby-image-tile img{transition:none!important}}
