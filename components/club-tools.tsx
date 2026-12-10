@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Check, Copy, UserPlus, Users, Share2 } from "lucide-react";
+import { Check, Copy, UserPlus, Users, Share2, Trash2, X } from "lucide-react";
 import { ensureGuest, supabase } from "@/lib/supabase";
 import { toStoredAvatar } from "@/components/character-avatar";
 
@@ -17,6 +17,7 @@ export function ClubTools({ displayName, avatar }: { displayName: string; avatar
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [removeConfirm, setRemoveConfirm] = useState<Friend | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -67,6 +68,19 @@ export function ClubTools({ displayName, avatar }: { displayName: string; avatar
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not update friend request.");
+    } finally { setBusy(false); }
+  }
+
+  async function removeFriend(friend: Friend) {
+    setBusy(true); setError(""); setMessage("");
+    try {
+      const { error } = await supabase().rpc("karden_remove_friend", { p_friend_id: friend.userId });
+      if (error) throw error;
+      setRemoveConfirm(null);
+      setMessage(`${friend.name} was removed from your friends.`);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not remove this friend.");
     } finally { setBusy(false); }
   }
 
@@ -132,7 +146,13 @@ export function ClubTools({ displayName, avatar }: { displayName: string; avatar
 
         <div>
           <p className="eyebrow mb-2">Your friends · {friends.friends.length}</p>
-          {friends.friends.length ? <div className="space-y-2">{friends.friends.map((f) => <div key={f.userId} className="flex items-center justify-between rounded-lg bg-white/[.035] p-2 text-sm"><span>{f.name}</span><span className="text-[10px] muted">FRIEND</span></div>)}</div> : <p className="muted text-xs">Your club is waiting for its first friend.</p>}
+          {friends.friends.length ? <div className="space-y-2">{friends.friends.map((f) => <div key={f.userId} className="rounded-lg bg-white/[.035] p-2 text-sm">
+            <div className="flex items-center justify-between gap-2"><span className="min-w-0 truncate">{f.name}</span><button type="button" disabled={busy} onClick={() => setRemoveConfirm(f)} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-red-300 hover:bg-red-400/10 disabled:opacity-40" aria-label={`Remove ${f.name} from friends`}><Trash2 size={13}/> Remove</button></div>
+            {removeConfirm?.userId === f.userId && <div className="mt-2 rounded-lg border border-red-400/20 bg-red-400/[.06] p-2">
+              <p className="text-xs text-red-100">Remove {f.name} from your friends? You can send a new friend request later.</p>
+              <div className="mt-2 flex justify-end gap-2"><button type="button" disabled={busy} onClick={() => setRemoveConfirm(null)} className="flex items-center gap-1 px-2 py-1 text-xs muted"><X size={13}/> Cancel</button><button type="button" disabled={busy} onClick={() => void removeFriend(f)} className="rounded-lg bg-red-500/20 px-3 py-1 text-xs text-red-200 disabled:opacity-40">{busy ? "Removing…" : "Confirm remove"}</button></div>
+            </div>}
+          </div>)}</div> : <p className="muted text-xs">Your club is waiting for its first friend.</p>}
           {friends.outgoing.length > 0 && <p className="muted text-xs mt-2">Waiting for {friends.outgoing.map((f) => f.name).join(", ")}</p>}
         </div>
 
