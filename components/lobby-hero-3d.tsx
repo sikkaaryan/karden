@@ -23,8 +23,8 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
 
     // Portrait-first framing keeps the full table, cards, banquette and palms in view.
     const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 110);
-    camera.position.set(0, 8.8, 17.2);
-    camera.lookAt(0, 1.35, -0.6);
+    camera.position.set(0, 8.1, 16.2);
+    camera.lookAt(0, 2.05, -1.25);
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -37,7 +37,7 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
       return;
     }
     try {
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
@@ -102,7 +102,7 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
     rim.position.set(5, 4, -5); scene.add(rim);
     const warm = new THREE.PointLight("#d9953e", 4.2, 20, 2);
     warm.position.set(-5, 5, 2); scene.add(warm);
-    const overhead = new THREE.PointLight("#f4d69a", 2.4, 16, 2);
+    const overhead = new THREE.PointLight("#f4d69a", 3.2, 18, 2);
     overhead.position.set(0, 8, 0); scene.add(overhead);
 
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: "#10110d", map: surfaceTexture("#10110d", "#9b713b", "wood"), roughness: .28, metalness: .22 }));
@@ -194,6 +194,30 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
     const crest = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 2.8), new THREE.MeshBasicMaterial({ map: crestTexture, transparent: true, depthWrite: false }));
     crest.position.set(0, 5.2, -7.02); scene.add(crest);
 
+    // Sculpted gold laurel branches around the crowned spade crest.
+    const laurel = new THREE.Group(); laurel.position.set(0, 4.95, -6.94); scene.add(laurel);
+    const laurelMat = new THREE.MeshStandardMaterial({ color: "#c99a4b", metalness: .82, roughness: .24, emissive: "#5b3510", emissiveIntensity: .12, side: THREE.DoubleSide });
+    for (const side of [-1, 1]) {
+      const branchPoints: THREE.Vector3[] = [];
+      for (let i = 0; i <= 18; i++) {
+        const u = i / 18;
+        branchPoints.push(new THREE.Vector3(side * (.58 + .95 * Math.sin(u * Math.PI * .72)), -1.05 + u * 2.25, 0));
+      }
+      const branch = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(branchPoints), 36, .025, 8, false), laurelMat);
+      laurel.add(branch);
+      for (let i = 0; i < 9; i++) {
+        const u = i / 9;
+        const point = branchPoints[Math.round(u * 18)];
+        const leafShape = new THREE.Shape();
+        leafShape.moveTo(0, 0); leafShape.quadraticCurveTo(side * .22, .14, side * .4, .02); leafShape.quadraticCurveTo(side * .2, -.1, 0, 0);
+        const leaf = new THREE.Mesh(new THREE.ShapeGeometry(leafShape, 8), laurelMat);
+        leaf.position.set(point.x, point.y, .015);
+        leaf.rotation.z = side * (i % 2 ? -.62 : .62);
+        leaf.scale.set(.72, .72, .72);
+        laurel.add(leaf);
+      }
+    }
+
     // Art-Deco arch and pilasters frame the club crest like a real members' lounge.
     const outerArch = new THREE.Mesh(new THREE.TorusGeometry(3.05, .085, 14, 72, Math.PI), gold);
     outerArch.position.set(0, 3.65, -7.06); scene.add(outerArch);
@@ -210,21 +234,24 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
       }
     }
 
-    // A tufted leather banquette gives the room scale and a recognisable private-club silhouette.
-    const sofa = new THREE.Group(); sofa.position.set(0, 1.55, -4.25); scene.add(sofa);
-    const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(4.6, .34, .82), leather); sofaBase.position.y = .18; sofaBase.castShadow = true; sofa.add(sofaBase);
-    // Keep the banquette low-profile so it frames, rather than blocks, the club crest.
-    const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(3.9, .22, .18), leather); sofaBack.position.set(0, .57, -.30); sofaBack.castShadow = true; sofa.add(sofaBack);
-    const sofaSeat = new THREE.Mesh(new THREE.BoxGeometry(4.15, .16, .68), leather); sofaSeat.position.set(0, .43, .02); sofa.add(sofaSeat);
-    for (const x of [-2.25, 2.25]) {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(.34, .56, .78), leather); arm.position.set(x, .36, -.02); arm.castShadow = true; sofa.add(arm);
-      const armCap = new THREE.Mesh(new THREE.BoxGeometry(.38, .055, .72), gold); armCap.position.set(x, .66, -.02); sofa.add(armCap);
+    // Keep the central crest unobstructed: low side lounge chairs frame the room instead of a blocking sofa.
+    for (const side of [-1, 1]) {
+      const chair = new THREE.Group(); chair.position.set(side * 4.15, .9, -4.05); chair.rotation.y = side * -.12; scene.add(chair);
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(1.55, .28, 1.12), leather); seat.position.y = .58; seat.castShadow = true; chair.add(seat);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(1.55, .82, .24), leather); back.position.set(0, 1.08, -.43); back.castShadow = true; chair.add(back);
+      const seatTrim = new THREE.Mesh(new THREE.BoxGeometry(1.58, .035, 1.14), gold); seatTrim.position.y = .42; chair.add(seatTrim);
+      for (const x of [-.72, .72]) {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(.2, .62, .9), leather); arm.position.set(x, .82, -.02); chair.add(arm);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(.23, .045, .92), gold); cap.position.set(x, 1.14, -.02); chair.add(cap);
+        for (const z of [-.38, .38]) {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(.045, .055, .48, 10), darkGold); leg.position.set(x, .24, z); chair.add(leg);
+        }
+      }
+      for (let tuft = 0; tuft < 3; tuft++) {
+        const stud = new THREE.Mesh(new THREE.SphereGeometry(.035, 10, 8), gold);
+        stud.position.set((tuft - 1) * .42, 1.08, -.29); chair.add(stud);
+      }
     }
-    for (let col = 0; col < 7; col++) {
-      const tuft = new THREE.Mesh(new THREE.SphereGeometry(.04, 12, 10), darkGold);
-      tuft.position.set((col - 3) * .59, .72, -.135); sofa.add(tuft);
-    }
-    const sofaPiping = new THREE.Mesh(new THREE.BoxGeometry(4.35, .025, .025), gold); sofaPiping.position.set(0, 1.0, -.12); sofa.add(sofaPiping);
 
     // Tall palms in hammered brass planters soften the architecture at both edges.
     const leafMat = new THREE.MeshStandardMaterial({ color: "#1b6546", roughness: .72, side: THREE.DoubleSide });
@@ -249,9 +276,18 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
 
     // A cut-crystal chandelier replaces the plain floating rings.
     const chandelier = new THREE.Group(); chandelier.position.set(0, 7.2, -1.8); scene.add(chandelier);
-    for (let i = 0; i < 3; i++) {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.15 + i * .34, .035, 10, 64), gold);
-      ring.rotation.x = Math.PI / 2; ring.position.y = -i * .16; chandelier.add(ring);
+    for (let i = 0; i < 4; i++) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.02 + i * .28, i === 0 ? .055 : .032, 12, 72), gold);
+      ring.rotation.x = Math.PI / 2; ring.position.y = -i * .145; chandelier.add(ring);
+    }
+    // Fine radial arms and crystal drops make the fixture read as a grand chandelier.
+    for (let i = 0; i < 12; i++) {
+      const angle = i / 12 * Math.PI * 2;
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(.018, .026, .9, 8), gold);
+      arm.position.set(Math.cos(angle) * .88, -.08, Math.sin(angle) * .88);
+      arm.rotation.z = Math.cos(angle) * .8; arm.rotation.x = Math.sin(angle) * .8; chandelier.add(arm);
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(.12, .075, .09, 16), darkGold);
+      cup.position.set(Math.cos(angle) * 1.42, -.23, Math.sin(angle) * 1.42); chandelier.add(cup);
     }
     for (let i = 0; i < 8; i++) {
       const a = i / 8 * Math.PI * 2;
@@ -403,7 +439,7 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
       if (!root || !alive) return;
       width = Math.max(1, root.clientWidth); height = Math.max(1, root.clientHeight);
       camera.aspect = width / height;
-      camera.fov = width < 500 ? 50 : 42;
+      camera.fov = width < 500 ? 46 : 40;
       camera.updateProjectionMatrix();
       renderer.setSize(width, height, false);
     };
@@ -443,8 +479,8 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
         warm.intensity = 4.0 + Math.sin(t * 1.4) * .55;
         rim.intensity = 3.0 + Math.sin(t * 1.1 + 2) * .45;
         camera.position.x = Math.sin(t * .28) * .38;
-        camera.position.y = 8.8 + Math.sin(t * .22) * .12;
-        camera.lookAt(0, 1.35, -0.6);
+        camera.position.y = 8.1 + Math.sin(t * .22) * .1;
+        camera.lookAt(0, 2.05, -1.25);
       } else {
         // Honour Reduce Motion with restrained ambient movement instead of a frozen scene.
         cards.rotation.y = Math.sin(t * .18) * .045;
