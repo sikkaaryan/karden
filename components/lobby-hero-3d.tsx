@@ -268,6 +268,7 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
       }
       const tex = new THREE.CanvasTexture(canvas); tex.encoding = THREE.sRGBEncoding; return tex;
     }
+    const chipColors = ["#b32635", "#f0eee4", "#146b50", "#162c65"];
     function chipFaceTexture(color: string, value: string) {
       const canvas = document.createElement("canvas"); canvas.width = 256; canvas.height = 256;
       const ctx = canvas.getContext("2d")!;
@@ -299,7 +300,6 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
 
     // Poker chips: individually stacked, striped, metallic and softly reflective.
     const chipGroups: THREE.Group[] = [];
-    const chipColors = ["#b32635", "#f0eee4", "#146b50", "#162c65"];
     for (let stack = 0; stack < 7; stack++) {
       const group = new THREE.Group();
       const x = (stack - 3) * 1.22, z = stack % 2 ? -1.25 : 1.55;
