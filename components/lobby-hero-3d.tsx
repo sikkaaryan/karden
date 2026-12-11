@@ -212,18 +212,19 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
 
     // A tufted leather banquette gives the room scale and a recognisable private-club silhouette.
     const sofa = new THREE.Group(); sofa.position.set(0, 1.55, -4.25); scene.add(sofa);
-    const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(5.8, .55, 1.05), leather); sofaBase.position.y = .25; sofaBase.castShadow = true; sofa.add(sofaBase);
-    const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(5.8, 1.55, .42), leather); sofaBack.position.set(0, 1.15, -.34); sofaBack.castShadow = true; sofa.add(sofaBack);
-    const sofaSeat = new THREE.Mesh(new THREE.BoxGeometry(5.25, .22, .82), leather); sofaSeat.position.set(0, .62, .02); sofa.add(sofaSeat);
-    for (const x of [-2.85, 2.85]) {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(.55, .95, 1.0), leather); arm.position.set(x, .58, -.02); arm.castShadow = true; sofa.add(arm);
-      const armCap = new THREE.Mesh(new THREE.BoxGeometry(.58, .08, .95), gold); armCap.position.set(x, 1.08, -.02); sofa.add(armCap);
+    const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(4.6, .34, .82), leather); sofaBase.position.y = .18; sofaBase.castShadow = true; sofa.add(sofaBase);
+    // Keep the banquette low-profile so it frames, rather than blocks, the club crest.
+    const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(4.45, .62, .28), leather); sofaBack.position.set(0, .68, -.30); sofaBack.castShadow = true; sofa.add(sofaBack);
+    const sofaSeat = new THREE.Mesh(new THREE.BoxGeometry(4.15, .16, .68), leather); sofaSeat.position.set(0, .43, .02); sofa.add(sofaSeat);
+    for (const x of [-2.25, 2.25]) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(.34, .56, .78), leather); arm.position.set(x, .36, -.02); arm.castShadow = true; sofa.add(arm);
+      const armCap = new THREE.Mesh(new THREE.BoxGeometry(.38, .055, .72), gold); armCap.position.set(x, .66, -.02); sofa.add(armCap);
     }
-    for (let row = 0; row < 2; row++) for (let col = 0; col < 9; col++) {
-      const tuft = new THREE.Mesh(new THREE.SphereGeometry(.055, 12, 10), darkGold);
-      tuft.position.set((col - 4) * .62, .83 + row * .48, -.105); sofa.add(tuft);
+    for (let col = 0; col < 7; col++) {
+      const tuft = new THREE.Mesh(new THREE.SphereGeometry(.04, 12, 10), darkGold);
+      tuft.position.set((col - 3) * .59, .72, -.135); sofa.add(tuft);
     }
-    const sofaPiping = new THREE.Mesh(new THREE.BoxGeometry(5.65, .035, .035), gold); sofaPiping.position.set(0, 1.9, -.09); sofa.add(sofaPiping);
+    const sofaPiping = new THREE.Mesh(new THREE.BoxGeometry(4.35, .025, .025), gold); sofaPiping.position.set(0, 1.0, -.12); sofa.add(sofaPiping);
 
     // Tall palms in hammered brass planters soften the architecture at both edges.
     const leafMat = new THREE.MeshStandardMaterial({ color: "#1b6546", roughness: .72, side: THREE.DoubleSide });
@@ -411,14 +412,17 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
       raf = requestAnimationFrame(animate);
       const t = clock.getElapsedTime();
       if (!reduced) {
-        cards.rotation.y = Math.sin(t * .32) * .12;
-        cardMeshes.forEach((card, i) => { card.position.y = .32 + (i === 1 ? .18 : 0) + Math.sin(t * 1.15 + i) * .045; card.rotation.z = (i - 1) * -.22 + Math.sin(t * .45 + i) * .025; });
-        chipGroups.forEach((g, i) => { g.rotation.y = Math.sin(t * .42 + i) * .055; });
-        chandelier.rotation.y = Math.sin(t * .2) * .06;
-        dust.rotation.y = t * .012;
+        cards.rotation.y = Math.sin(t * .62) * .2;
+        cardMeshes.forEach((card, i) => { card.position.y = .32 + (i === 1 ? .18 : 0) + Math.sin(t * 1.65 + i) * .095; card.rotation.z = (i - 1) * -.22 + Math.sin(t * .72 + i) * .055; });
+        chipGroups.forEach((g, i) => { g.rotation.y = Math.sin(t * .75 + i) * .09; });
+        chandelier.rotation.z = Math.sin(t * .48) * .035;
+        chandelier.rotation.y = Math.sin(t * .32) * .1;
+        dust.rotation.y = t * .035;
+        dust.position.y = Math.sin(t * .35) * .12;
         warm.intensity = 4.0 + Math.sin(t * 1.4) * 0.35;
         rim.intensity = 3.0 + Math.sin(t * 1.1 + 2) * 0.3;
-        camera.position.x = Math.sin(t * .18) * .25;
+        camera.position.x = Math.sin(t * .28) * .38;
+        camera.position.y = 8.8 + Math.sin(t * .22) * .12;
         camera.lookAt(0, 1.35, -0.6);
       }
       renderer.render(scene, camera);
