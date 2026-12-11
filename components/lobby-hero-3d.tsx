@@ -19,11 +19,11 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#06130e");
-    scene.fog = new THREE.FogExp2("#06130e", 0.035);
+    scene.fog = new THREE.FogExp2("#06130e", 0.014);
 
     const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 90);
-    camera.position.set(0, 7.6, 15.8);
-    camera.lookAt(0, 1.1, 0);
+    camera.position.set(0, 6.4, 15.8);
+    camera.lookAt(0, 2.0, -0.2);
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -41,7 +41,7 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.88;
+    renderer.toneMappingExposure = 0.76;
     renderer.setSize(root.clientWidth, root.clientHeight);
     renderer.domElement.className = "karden-casino-canvas";
     renderer.domElement.setAttribute("aria-hidden", "true");
@@ -55,14 +55,14 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
     const black = mat("#07110d", .4, .34);
     const ivory = mat("#f3e7c9", .04, .38);
 
-    scene.add(new THREE.HemisphereLight("#b9d8c6", "#07100b", 0.72));
-    const key = new THREE.DirectionalLight("#ffe0a0", 2.15);
+    scene.add(new THREE.HemisphereLight("#b9d8c6", "#07100b", 0.38));
+    const key = new THREE.DirectionalLight("#ffe0a0", 0.95);
     key.position.set(-5, 11, 7); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); scene.add(key);
-    const rim = new THREE.PointLight("#00b982", 18, 18, 2);
+    const rim = new THREE.PointLight("#00b982", 3.2, 18, 2);
     rim.position.set(5, 4, -5); scene.add(rim);
-    const warm = new THREE.PointLight("#d9953e", 22, 20, 2);
+    const warm = new THREE.PointLight("#d9953e", 4.2, 20, 2);
     warm.position.set(-5, 5, 2); scene.add(warm);
-    const overhead = new THREE.PointLight("#f4d69a", 14, 16, 2);
+    const overhead = new THREE.PointLight("#f4d69a", 2.4, 16, 2);
     overhead.position.set(0, 8, 0); scene.add(overhead);
 
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), black);
@@ -97,7 +97,7 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
     }
     for (let i = 0; i < 8; i++) {
       const a = i / 8 * Math.PI * 2;
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(.09, 16, 12), new THREE.MeshStandardMaterial({ color: "#fff1bf", emissive: "#ffb43e", emissiveIntensity: 2.6 }));
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(.09, 16, 12), new THREE.MeshStandardMaterial({ color: "#fff1bf", emissive: "#ffb43e", emissiveIntensity: 0.85 }));
       bulb.position.set(Math.cos(a) * 1.42, -.32, Math.sin(a) * 1.42); chandelier.add(bulb);
     }
 
@@ -195,10 +195,10 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
         chipGroups.forEach((g, i) => { g.rotation.y = Math.sin(t * .42 + i) * .055; });
         chandelier.rotation.y = Math.sin(t * .2) * .06;
         dust.rotation.y = t * .012;
-        warm.intensity = 20 + Math.sin(t * 1.4) * 2;
-        rim.intensity = 16 + Math.sin(t * 1.1 + 2) * 2;
+        warm.intensity = 4.0 + Math.sin(t * 1.4) * 0.35;
+        rim.intensity = 3.0 + Math.sin(t * 1.1 + 2) * 0.3;
         camera.position.x = Math.sin(t * .18) * .25;
-        camera.lookAt(0, 2.3, -0.2);
+        camera.lookAt(0, 2.0, -0.2);
       }
       renderer.render(scene, camera);
     };
