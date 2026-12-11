@@ -214,7 +214,7 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
     const sofa = new THREE.Group(); sofa.position.set(0, 1.55, -4.25); scene.add(sofa);
     const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(4.6, .34, .82), leather); sofaBase.position.y = .18; sofaBase.castShadow = true; sofa.add(sofaBase);
     // Keep the banquette low-profile so it frames, rather than blocks, the club crest.
-    const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(4.45, .62, .28), leather); sofaBack.position.set(0, .68, -.30); sofaBack.castShadow = true; sofa.add(sofaBack);
+    const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(3.9, .22, .18), leather); sofaBack.position.set(0, .57, -.30); sofaBack.castShadow = true; sofa.add(sofaBack);
     const sofaSeat = new THREE.Mesh(new THREE.BoxGeometry(4.15, .16, .68), leather); sofaSeat.position.set(0, .43, .02); sofa.add(sofaSeat);
     for (const x of [-2.25, 2.25]) {
       const arm = new THREE.Mesh(new THREE.BoxGeometry(.34, .56, .78), leather); arm.position.set(x, .36, -.02); arm.castShadow = true; sofa.add(arm);
@@ -228,6 +228,7 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
 
     // Tall palms in hammered brass planters soften the architecture at both edges.
     const leafMat = new THREE.MeshStandardMaterial({ color: "#1b6546", roughness: .72, side: THREE.DoubleSide });
+    const palmFronds: Array<{ mesh: THREE.Mesh; base: number; phase: number }> = [];
     for (const side of [-1, 1]) {
       const plant = new THREE.Group(); plant.position.set(side * 6.2, 0, -3.35); scene.add(plant);
       const pot = new THREE.Mesh(new THREE.CylinderGeometry(.52, .38, .72, 32), gold); pot.position.y = .36; pot.castShadow = true; plant.add(pot);
@@ -242,6 +243,7 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
         frond.position.set(0, 3.65 + Math.sin(leaf * .7) * .18, 0);
         frond.rotation.set(-.2 + (leaf % 2) * .3, angle, Math.cos(angle) * .55);
         frond.scale.set(1, .82, 1); plant.add(frond);
+        palmFronds.push({ mesh: frond, base: frond.rotation.z, phase: leaf * .72 + (side > 0 ? 1.4 : 0) });
       }
     }
 
@@ -257,11 +259,12 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
       bulb.position.set(Math.cos(a) * 1.42, -.32, Math.sin(a) * 1.42); chandelier.add(bulb);
     }
     const crystalMat = new THREE.MeshPhysicalMaterial({ color: "#fff0cf", metalness: .15, roughness: .12, transmission: .35, transparent: true, opacity: .72, clearcoat: 1 });
+    const chandelierCrystals: THREE.Mesh[] = [];
     for (let i = 0; i < 32; i++) {
       const a = i / 32 * Math.PI * 2;
       const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(.105, 0), crystalMat);
       crystal.position.set(Math.cos(a) * 1.62, -.42 - (i % 3) * .09, Math.sin(a) * 1.62);
-      crystal.scale.y = 1.8; chandelier.add(crystal);
+      crystal.scale.y = 1.8; chandelier.add(crystal); chandelierCrystals.push(crystal);
       const filament = new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, .28, 6), gold);
       filament.position.set(Math.cos(a) * 1.62, -.24, Math.sin(a) * 1.62); chandelier.add(filament);
     }
@@ -412,15 +415,33 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
       raf = requestAnimationFrame(animate);
       const t = clock.getElapsedTime();
       if (!reduced) {
+        // Cards visibly hover and fan gently; the deck and chips have independent idle motion.
         cards.rotation.y = Math.sin(t * .62) * .2;
-        cardMeshes.forEach((card, i) => { card.position.y = .32 + (i === 1 ? .18 : 0) + Math.sin(t * 1.65 + i) * .095; card.rotation.z = (i - 1) * -.22 + Math.sin(t * .72 + i) * .055; });
-        chipGroups.forEach((g, i) => { g.rotation.y = Math.sin(t * .75 + i) * .09; });
+        cardMeshes.forEach((card, i) => {
+          card.position.y = .32 + (i === 1 ? .18 : 0) + Math.sin(t * 1.65 + i) * .095;
+          card.rotation.z = (i - 1) * -.22 + Math.sin(t * .72 + i) * .055;
+          card.rotation.x = -.12 + Math.sin(t * .58 + i * .8) * .035;
+        });
+        chipGroups.forEach((g, i) => {
+          g.rotation.y = Math.sin(t * .75 + i) * .09;
+          g.position.y = 1.18 + Math.sin(t * .9 + i * .9) * .035;
+        });
+        // Palms sway in a slow room-wide breeze.
+        palmFronds.forEach(({ mesh, base, phase }) => {
+          mesh.rotation.z = base + Math.sin(t * .72 + phase) * .075;
+          mesh.rotation.x = -.2 + Math.sin(t * .55 + phase) * .035;
+        });
         chandelier.rotation.z = Math.sin(t * .48) * .035;
         chandelier.rotation.y = Math.sin(t * .32) * .1;
+        chandelierCrystals.forEach((crystal, i) => {
+          crystal.rotation.y = t * .42 + i * .2;
+          const shimmer = 1 + Math.sin(t * 2.1 + i * .7) * .1;
+          crystal.scale.set(.105 * shimmer, .189 * shimmer, .105 * shimmer);
+        });
         dust.rotation.y = t * .035;
         dust.position.y = Math.sin(t * .35) * .12;
-        warm.intensity = 4.0 + Math.sin(t * 1.4) * 0.35;
-        rim.intensity = 3.0 + Math.sin(t * 1.1 + 2) * 0.3;
+        warm.intensity = 4.0 + Math.sin(t * 1.4) * .55;
+        rim.intensity = 3.0 + Math.sin(t * 1.1 + 2) * .45;
         camera.position.x = Math.sin(t * .28) * .38;
         camera.position.y = 8.8 + Math.sin(t * .22) * .12;
         camera.lookAt(0, 1.35, -0.6);
@@ -428,7 +449,9 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
         // Honour Reduce Motion with restrained ambient movement instead of a frozen scene.
         cards.rotation.y = Math.sin(t * .18) * .045;
         cardMeshes.forEach((card, i) => { card.position.y = .32 + (i === 1 ? .18 : 0) + Math.sin(t * .32 + i) * .018; });
+        palmFronds.forEach(({ mesh, base, phase }) => { mesh.rotation.z = base + Math.sin(t * .22 + phase) * .018; });
         chandelier.rotation.y = Math.sin(t * .12) * .025;
+        chandelierCrystals.forEach((crystal, i) => { crystal.rotation.y = Math.sin(t * .18 + i) * .025; });
         dust.rotation.y = t * .006;
         warm.intensity = 4.0 + Math.sin(t * .35) * .08;
       }
