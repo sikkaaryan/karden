@@ -557,7 +557,7 @@ try {
     );
 
     audioStage = "unlock from lobby gesture";
-    await audioPage.locator(".lobby-hero").click();
+    await audioPage.locator(".karden-cinematic-hero").click();
     await audioPage.waitForFunction(() => window.__audioProbe.started >= 1, null, { timeout: 5000 });
     audioStage = "verify lobby soundtrack";
     // Verify the lobby soundtrack while the lobby is still active. Navigating to
@@ -2113,6 +2113,7 @@ try {
           assert.ok(requested.some(call => call.name === testCase.startRpc), testCase.name + " should invoke the game-specific host start RPC");
           if (testCase.lobbySelector) await page.locator(testCase.lobbySelector).waitFor({ state: "hidden", timeout: 10000 });
           if (testCase.gameSelector) await page.locator(testCase.gameSelector).waitFor({ state: "visible", timeout: 10000 });
+          await page.locator(".game-friends-invite").waitFor({ state: "hidden", timeout: 10000 });
           assert.equal(await page.locator(".game-friends-invite").count(), 0, testCase.name + " invite panel must disappear after gameplay starts");
           if (testCase.startedText) await page.locator(testCase.startedText.selector).filter({ hasText: testCase.startedText.text }).waitFor({ state: "visible", timeout: 10000 });
         }
