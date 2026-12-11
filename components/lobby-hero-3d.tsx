@@ -21,9 +21,10 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
     scene.background = new THREE.Color("#06130e");
     scene.fog = new THREE.FogExp2("#06130e", 0.014);
 
-    const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 90);
-    camera.position.set(0, 6.4, 15.8);
-    camera.lookAt(0, 2.0, -0.2);
+    // Portrait-first framing keeps the full table, cards, banquette and palms in view.
+    const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 110);
+    camera.position.set(0, 8.8, 17.2);
+    camera.lookAt(0, 1.35, -0.6);
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -397,7 +398,9 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
     const resize = () => {
       if (!root || !alive) return;
       width = Math.max(1, root.clientWidth); height = Math.max(1, root.clientHeight);
-      camera.aspect = width / height; camera.fov = width < 500 ? 43 : 38; camera.updateProjectionMatrix();
+      camera.aspect = width / height;
+      camera.fov = width < 500 ? 50 : 42;
+      camera.updateProjectionMatrix();
       renderer.setSize(width, height, false);
     };
     const observer = new ResizeObserver(resize); observer.observe(root); resize();
@@ -416,7 +419,7 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
         warm.intensity = 4.0 + Math.sin(t * 1.4) * 0.35;
         rim.intensity = 3.0 + Math.sin(t * 1.1 + 2) * 0.3;
         camera.position.x = Math.sin(t * .18) * .25;
-        camera.lookAt(0, 2.0, -0.2);
+        camera.lookAt(0, 1.35, -0.6);
       }
       renderer.render(scene, camera);
     };
