@@ -2275,6 +2275,17 @@ try {
     });
     await lobbyMotionPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/`, { waitUntil: "domcontentloaded" });
     await lobbyMotionPage.locator(".lobby-main-grid .lobby-image-tile").first().waitFor({ state: "visible" });
+    await lobbyMotionPage.locator(".karden-casino-canvas").waitFor({ state: "attached" });
+    await lobbyMotionPage.getByRole("heading", { name: "KARDEN" }).waitFor({ state: "visible" });
+    await lobbyMotionPage.getByRole("button", { name: /PLAY NOW/i }).waitFor({ state: "visible" });
+    const heroRender = await lobbyMotionPage.evaluate(() => {
+      const hero = document.querySelector(".karden-cinematic-hero");
+      const canvas = document.querySelector(".karden-casino-canvas");
+      const bounds = hero?.getBoundingClientRect();
+      return { canvasWidth: canvas?.width ?? 0, canvasHeight: canvas?.height ?? 0, heroHeight: bounds?.height ?? 0 };
+    });
+    assert.ok(heroRender.canvasWidth > 0 && heroRender.canvasHeight > 0, "the luxury 3D hero must render a non-empty WebGL canvas");
+    assert.ok(heroRender.heroHeight >= 600, "the featured hero must retain its tall cinematic mobile composition");
     const touchMotion = await lobbyMotionPage.evaluate(() => ({
       hoverNone: window.matchMedia("(hover: none)").matches,
       animationName: getComputedStyle(document.querySelector(".lobby-main-grid .lobby-image-tile"), "::after").animationName,
