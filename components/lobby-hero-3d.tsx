@@ -277,9 +277,22 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
         }
         ctx.fillStyle = "#e5c57c"; ctx.font = "bold 100px Georgia"; ctx.textAlign = "center"; ctx.fillText("K", 256, 415);
       } else {
+        ctx.strokeStyle = "#c49a55"; ctx.lineWidth = 7; ctx.strokeRect(18, 18, 476, 732);
+        ctx.strokeStyle = "#d9c28f"; ctx.lineWidth = 2; ctx.strokeRect(32, 32, 448, 704);
         ctx.fillStyle = color; ctx.font = "bold 104px Georgia"; ctx.textAlign = "left"; ctx.fillText(rank, 40, 112);
         ctx.font = "90px Georgia"; ctx.fillText(suit, 38, 205);
-        ctx.font = "270px Georgia"; ctx.textAlign = "center"; ctx.fillText(suit, 256, 505);
+        if (rank === "K" || rank === "Q") {
+          ctx.save(); ctx.translate(256, 395);
+          ctx.fillStyle = "#d5aa61"; ctx.strokeStyle = "#9c7138"; ctx.lineWidth = 8;
+          ctx.beginPath(); ctx.moveTo(-112, 158); ctx.lineTo(-85, -42); ctx.lineTo(0, -112); ctx.lineTo(85, -42); ctx.lineTo(112, 158); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#f4e4c3"; ctx.beginPath(); ctx.ellipse(0, -25, 48, 61, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(-56, -94); ctx.lineTo(-38, -160); ctx.lineTo(-8, -115); ctx.lineTo(20, -166); ctx.lineTo(47, -95); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = "#f5dfaa"; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(-72, 20); ctx.lineTo(72, 20); ctx.stroke();
+          ctx.fillStyle = "#f4e4c3"; ctx.font = "bold 38px Georgia"; ctx.textAlign = "center"; ctx.fillText(rank === "K" ? "KING" : "QUEEN", 0, 115);
+          ctx.restore();
+        } else {
+          ctx.font = "270px Georgia"; ctx.textAlign = "center"; ctx.fillText(suit, 256, 505);
+        }
         ctx.save(); ctx.translate(512, 768); ctx.rotate(Math.PI); ctx.fillStyle = color; ctx.font = "bold 104px Georgia"; ctx.textAlign = "left"; ctx.fillText(rank, 40, 112); ctx.font = "90px Georgia"; ctx.fillText(suit, 38, 205); ctx.restore();
       }
       const tex = new THREE.CanvasTexture(canvas); tex.encoding = THREE.sRGBEncoding; return tex;
