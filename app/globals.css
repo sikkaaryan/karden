@@ -1296,3 +1296,40 @@ button:not(:disabled):active{transform:scale(.975)}
 @media(prefers-reduced-motion:reduce){
   .karden-cinematic-content h1:before{animation:none!important}
 }
+
+
+/* Final mobile hero sizing override: the featured 3D tile must fit the phone viewport. */
+.karden-lobby .karden-cinematic-hero{
+  width:100%!important;
+  height:clamp(360px,112vw,460px)!important;
+  min-height:0!important;
+  max-height:460px!important;
+  aspect-ratio:auto!important;
+  margin:14px 0 12px!important;
+  overflow:hidden!important;
+}
+.karden-lobby .karden-cinematic-hero.karden-feature{
+  min-height:0!important;
+  height:clamp(360px,112vw,460px)!important;
+  aspect-ratio:auto!important;
+}
+.karden-lobby .karden-cinematic-hero .karden-casino-scene{
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+}
+.karden-lobby .karden-cinematic-hero .karden-casino-canvas{
+  width:100%!important;
+  height:100%!important;
+}
+.karden-lobby .karden-cinematic-content{
+  bottom:20px!important;
+}
+@media(min-width:700px){
+  .karden-lobby .karden-cinematic-hero,
+  .karden-lobby .karden-cinematic-hero.karden-feature{
+    height:520px!important;
+    max-height:520px!important;
+  }
+}
