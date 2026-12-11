@@ -22,8 +22,7 @@ export default function Home(){
    </button>
    <button type="button" onClick={() => setShowFriends(true)} className="lobby-profile-link lobby-friends-trigger" aria-label="Open friends"><Users size={20}/><span>Friends</span></button>
  </header>
- <nav className="karden-nav lobby-nav-refined grid grid-cols-3" aria-label="Lobby navigation"><a className="active" href="#lobby"><Crown size={15}/>Lobby</a><a href="#games"><Gamepad2 size={15}/>Games</a><button type="button" onClick={() => setShowFriends(true)}><Users size={15}/>Friends</button></nav>
- <LobbyHero3D onPlay={enter} onReady={()=>setSceneReady(true)} onError={()=>setSceneFailed(true)}/>
+  <LobbyHero3D onPlay={enter} onReady={()=>setSceneReady(true)} onError={()=>setSceneFailed(true)}/>
  {sceneFailed&&<p role="status" className="mb-3 rounded-xl bg-amber-400/10 p-3 text-xs text-amber-100">3D graphics could not start on this device. The rest of the club is ready.</p>}{error&&<p className="mb-3 rounded-xl bg-red-400/10 p-3 text-xs text-red-200">{error}</p>}{friendNotice&&<p role="status" className="mb-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-200">{friendNotice}</p>}
  <section id="games" className="space-y-3">
  <div className="lobby-section-heading"><span><Crown size={17}/> MAIN GAMES</span><small>3 GAMES</small></div><div className="lobby-game-grid lobby-main-grid"><Link href="/games/blackjack" aria-label="Play Blackjack" className="lobby-image-tile"><img src="/lobby/blackjack.WEBP" alt="Blackjack game tile" className="lobby-complete-tile-image"/></Link><Link href="/games/teen-patti" aria-label="Play Teen Patti" className="lobby-image-tile"><img src="/lobby/teenpatti.WEBP" alt="Teen Patti game tile" className="lobby-complete-tile-image"/></Link><Link href="/games/uno" aria-label="Play Classic UNO" className="lobby-image-tile"><img src="/lobby/uno.WEBP" alt="Classic UNO game tile" className="lobby-complete-tile-image"/></Link></div></section>
