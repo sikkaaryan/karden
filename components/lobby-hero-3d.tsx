@@ -55,6 +55,46 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
     const black = mat("#07110d", .4, .34);
     const ivory = mat("#f3e7c9", .04, .38);
 
+    // Procedural PBR surface maps: fine grain keeps the room from reading as flat primitives.
+    function surfaceTexture(base: string, grain: string, mode: "felt" | "wood" | "leather") {
+      const canvas = document.createElement("canvas"); canvas.width = 512; canvas.height = 512;
+      const ctx = canvas.getContext("2d")!;
+      ctx.fillStyle = base; ctx.fillRect(0, 0, 512, 512);
+      if (mode === "wood") {
+        for (let y = 0; y < 512; y += 4) {
+          ctx.strokeStyle = y % 12 === 0 ? "#d5a85b22" : "#00000018";
+          ctx.lineWidth = y % 12 === 0 ? 2 : 1;
+          ctx.beginPath(); ctx.moveTo(0, y);
+          for (let x = 0; x <= 512; x += 32) ctx.lineTo(x, y + Math.sin(x * .035 + y) * 2.5);
+          ctx.stroke();
+        }
+      } else {
+        for (let i = 0; i < 18000; i++) {
+          const x = Math.random() * 512, y = Math.random() * 512;
+          ctx.fillStyle = i % 2 ? grain + "20" : "#ffffff0a";
+          ctx.fillRect(x, y, mode === "felt" ? 1.4 : 2, mode === "felt" ? 1.4 : 2);
+        }
+        if (mode === "leather") {
+          for (let y = 12; y < 512; y += 24) for (let x = 12; x < 512; x += 24) {
+            ctx.strokeStyle = "#d9b87918"; ctx.lineWidth = 1; ctx.strokeRect(x, y, 1, 1);
+          }
+        }
+      }
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(mode === "wood" ? 2 : 1, mode === "wood" ? 1 : 1);
+      texture.anisotropy = 4;
+      texture.encoding = THREE.sRGBEncoding;
+      return texture;
+    }
+    const feltMap = surfaceTexture("#075039", "#7bb89a", "felt");
+    const woodMap = surfaceTexture("#24150d", "#c28b43", "wood");
+    const leatherMap = surfaceTexture("#160f0b", "#a8753e", "leather");
+    felt.map = feltMap;
+    const timber = new THREE.MeshStandardMaterial({ color: "#6f4522", map: woodMap, metalness: .32, roughness: .3 });
+    const leather = new THREE.MeshStandardMaterial({ color: "#24150f", map: leatherMap, metalness: .08, roughness: .34 });
+    const velvet = new THREE.MeshStandardMaterial({ color: "#08251b", map: surfaceTexture("#08251b", "#4a755c", "leather"), roughness: .92 });
+
     scene.add(new THREE.HemisphereLight("#b9d8c6", "#07100b", 0.38));
     const key = new THREE.DirectionalLight("#ffe0a0", 0.95);
     key.position.set(-5, 11, 7); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); scene.add(key);
@@ -128,7 +168,54 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
       const arch = new THREE.Mesh(new THREE.TorusGeometry(3.2 + i * .55, .045, 10, 80, Math.PI), i === 1 ? gold : darkGold);
       arch.position.set(0, 3.2, -7.25 + i * .04); arch.rotation.z = Math.PI; arch.scale.y = 1.35; scene.add(arch);
     }
-    // Suspended brass chandelier rings and warm bulbs.
+    // The focal wall carries a custom crowned-spade club crest.
+    const crestCanvas = document.createElement("canvas"); crestCanvas.width = 512; crestCanvas.height = 512;
+    const crestCtx = crestCanvas.getContext("2d")!;
+    crestCtx.clearRect(0, 0, 512, 512);
+    crestCtx.strokeStyle = "#d9ad5e"; crestCtx.lineWidth = 12;
+    crestCtx.beginPath(); crestCtx.moveTo(256, 120); crestCtx.bezierCurveTo(185, 42, 92, 142, 160, 232); crestCtx.bezierCurveTo(191, 272, 229, 264, 256, 236); crestCtx.bezierCurveTo(283, 264, 321, 272, 352, 232); crestCtx.bezierCurveTo(420, 142, 327, 42, 256, 120); crestCtx.stroke();
+    crestCtx.beginPath(); crestCtx.moveTo(256, 235); crestCtx.lineTo(220, 315); crestCtx.lineTo(292, 315); crestCtx.closePath(); crestCtx.fillStyle = "#d9ad5e"; crestCtx.fill();
+    crestCtx.fillStyle = "#f0d28e"; crestCtx.font = "bold 112px Georgia"; crestCtx.textAlign = "center"; crestCtx.fillText("K", 256, 220);
+    crestCtx.font = "bold 64px Georgia"; crestCtx.fillText("♛", 256, 85);
+    const crestTexture = new THREE.CanvasTexture(crestCanvas); crestTexture.encoding = THREE.sRGBEncoding;
+    const crest = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 2.8), new THREE.MeshBasicMaterial({ map: crestTexture, transparent: true, depthWrite: false }));
+    crest.position.set(0, 5.2, -7.02); scene.add(crest);
+
+    // A tufted leather banquette gives the room scale and a recognisable private-club silhouette.
+    const sofa = new THREE.Group(); sofa.position.set(0, 1.55, -4.25); scene.add(sofa);
+    const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(5.8, .55, 1.05), leather); sofaBase.position.y = .25; sofaBase.castShadow = true; sofa.add(sofaBase);
+    const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(5.8, 1.55, .42), leather); sofaBack.position.set(0, 1.15, -.34); sofaBack.castShadow = true; sofa.add(sofaBack);
+    const sofaSeat = new THREE.Mesh(new THREE.BoxGeometry(5.25, .22, .82), leather); sofaSeat.position.set(0, .62, .02); sofa.add(sofaSeat);
+    for (const x of [-2.85, 2.85]) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(.55, .95, 1.0), leather); arm.position.set(x, .58, -.02); arm.castShadow = true; sofa.add(arm);
+      const armCap = new THREE.Mesh(new THREE.BoxGeometry(.58, .08, .95), gold); armCap.position.set(x, 1.08, -.02); sofa.add(armCap);
+    }
+    for (let row = 0; row < 2; row++) for (let col = 0; col < 9; col++) {
+      const tuft = new THREE.Mesh(new THREE.SphereGeometry(.055, 12, 10), darkGold);
+      tuft.position.set((col - 4) * .62, .83 + row * .48, -.105); sofa.add(tuft);
+    }
+    const sofaPiping = new THREE.Mesh(new THREE.BoxGeometry(5.65, .035, .035), gold); sofaPiping.position.set(0, 1.9, -.09); sofa.add(sofaPiping);
+
+    // Tall palms in hammered brass planters soften the architecture at both edges.
+    const leafMat = new THREE.MeshStandardMaterial({ color: "#1b6546", roughness: .72, side: THREE.DoubleSide });
+    for (const side of [-1, 1]) {
+      const plant = new THREE.Group(); plant.position.set(side * 6.2, 0, -3.35); scene.add(plant);
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(.52, .38, .72, 32), gold); pot.position.y = .36; pot.castShadow = true; plant.add(pot);
+      const potBand = new THREE.Mesh(new THREE.TorusGeometry(.49, .035, 8, 32), darkGold); potBand.rotation.x = Math.PI / 2; potBand.position.y = .64; plant.add(potBand);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.11, .18, 3.25, 16), timber); trunk.position.y = 2.25; trunk.castShadow = true; plant.add(trunk);
+      for (let leaf = 0; leaf < 11; leaf++) {
+        const angle = leaf / 11 * Math.PI * 2;
+        const length = 1.65 + (leaf % 3) * .18;
+        const shape = new THREE.Shape(); shape.moveTo(0, 0); shape.quadraticCurveTo(length * .42, .42, length, .02); shape.quadraticCurveTo(length * .45, -.2, 0, 0);
+        const geometry = new THREE.ShapeGeometry(shape, 12);
+        const frond = new THREE.Mesh(geometry, leafMat);
+        frond.position.set(0, 3.65 + Math.sin(leaf * .7) * .18, 0);
+        frond.rotation.set(-.2 + (leaf % 2) * .3, angle, Math.cos(angle) * .55);
+        frond.scale.set(1, .82, 1); plant.add(frond);
+      }
+    }
+
+    // A cut-crystal chandelier replaces the plain floating rings.
     const chandelier = new THREE.Group(); chandelier.position.set(0, 7.2, -1.8); scene.add(chandelier);
     for (let i = 0; i < 3; i++) {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(1.15 + i * .34, .035, 10, 64), gold);
@@ -138,6 +225,15 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
       const a = i / 8 * Math.PI * 2;
       const bulb = new THREE.Mesh(new THREE.SphereGeometry(.09, 16, 12), new THREE.MeshStandardMaterial({ color: "#fff1bf", emissive: "#ffb43e", emissiveIntensity: 0.85 }));
       bulb.position.set(Math.cos(a) * 1.42, -.32, Math.sin(a) * 1.42); chandelier.add(bulb);
+    }
+    const crystalMat = new THREE.MeshPhysicalMaterial({ color: "#fff0cf", metalness: .15, roughness: .12, transmission: .35, transparent: true, opacity: .72, clearcoat: 1 });
+    for (let i = 0; i < 32; i++) {
+      const a = i / 32 * Math.PI * 2;
+      const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(.105, 0), crystalMat);
+      crystal.position.set(Math.cos(a) * 1.62, -.42 - (i % 3) * .09, Math.sin(a) * 1.62);
+      crystal.scale.y = 1.8; chandelier.add(crystal);
+      const filament = new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, .28, 6), gold);
+      filament.position.set(Math.cos(a) * 1.62, -.24, Math.sin(a) * 1.62); chandelier.add(filament);
     }
 
     // High-detail procedural playing cards with rounded-looking layered edges and printed faces.
@@ -190,9 +286,37 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
         chip.position.y = level * .11; chip.castShadow = true; group.add(chip);
         const stripe = new THREE.Mesh(new THREE.TorusGeometry(.29, .025, 8, 40), ivory);
         stripe.rotation.x = Math.PI / 2; stripe.position.y = level * .11 + .055; group.add(stripe);
+        for (let dash = 0; dash < 8; dash++) {
+          const angle = dash / 8 * Math.PI * 2;
+          const mark = new THREE.Mesh(new THREE.BoxGeometry(.12, .025, .035), ivory);
+          mark.position.set(Math.cos(angle) * .345, level * .11 + .054, Math.sin(angle) * .345);
+          mark.rotation.y = -angle; group.add(mark);
+        }
       }
       group.position.set(x, 1.18, z); scene.add(group); chipGroups.push(group);
     }
+
+    // A cut-glass tumbler, amber drink and ice cubes make the table feel inhabited.
+    const glass = new THREE.Group(); glass.position.set(-3.45, 1.17, .45); scene.add(glass);
+    const glassMat = new THREE.MeshPhysicalMaterial({ color: "#e9f0e9", metalness: 0, roughness: .08, transmission: .72, transparent: true, opacity: .3, thickness: .25, clearcoat: 1 });
+    const tumbler = new THREE.Mesh(new THREE.CylinderGeometry(.38, .32, .68, 40, 1, true), glassMat); tumbler.position.y = .34; glass.add(tumbler);
+    const drink = new THREE.Mesh(new THREE.CylinderGeometry(.315, .29, .19, 36), new THREE.MeshPhysicalMaterial({ color: "#a95b16", roughness: .16, metalness: .12, transparent: true, opacity: .85 }));
+    drink.position.y = .18; glass.add(drink);
+    for (const [x, y, z] of [[-.09,.37,.02],[.1,.4,-.06]] as const) {
+      const ice = new THREE.Mesh(new THREE.BoxGeometry(.16,.14,.16), new THREE.MeshPhysicalMaterial({color:"#fff",roughness:.08,transmission:.8,transparent:true,opacity:.5}));
+      ice.position.set(x,y,z); ice.rotation.set(.25,.45,.2); glass.add(ice);
+    }
+    const coaster = new THREE.Mesh(new THREE.CylinderGeometry(.46,.46,.035,40), leather); coaster.position.y = .02; glass.add(coaster);
+    const coasterRing = new THREE.Mesh(new THREE.TorusGeometry(.39,.018,8,40), gold); coasterRing.rotation.x = Math.PI/2; coasterRing.position.y = .045; glass.add(coasterRing);
+
+    // A neatly stacked premium card deck with a gold KARDEN back.
+    const deck = new THREE.Group(); deck.position.set(3.42, 1.2, .25); deck.rotation.y = -.12; scene.add(deck);
+    const deckBody = new THREE.Mesh(new THREE.BoxGeometry(1.62,.22,1.04), ivory); deckBody.castShadow = true; deck.add(deckBody);
+    for (let layer = 0; layer < 4; layer++) {
+      const edgeLine = new THREE.Mesh(new THREE.BoxGeometry(1.64,.012,1.06), gold); edgeLine.position.y = -.09 + layer * .045; deck.add(edgeLine);
+    }
+    const deckTop = new THREE.Mesh(new THREE.PlaneGeometry(1.38,.84), new THREE.MeshStandardMaterial({map:cardTexture("","","",true),roughness:.38,metalness:.12}));
+    deckTop.rotation.x = -Math.PI/2; deckTop.position.y = .116; deck.add(deckTop);
 
     // Floating gold dust / bokeh points.
     const particleCount = 180;
