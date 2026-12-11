@@ -193,6 +193,22 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
     const crest = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 2.8), new THREE.MeshBasicMaterial({ map: crestTexture, transparent: true, depthWrite: false }));
     crest.position.set(0, 5.2, -7.02); scene.add(crest);
 
+    // Art-Deco arch and pilasters frame the club crest like a real members' lounge.
+    const outerArch = new THREE.Mesh(new THREE.TorusGeometry(3.05, .085, 14, 72, Math.PI), gold);
+    outerArch.position.set(0, 3.65, -7.06); scene.add(outerArch);
+    const innerArch = new THREE.Mesh(new THREE.TorusGeometry(2.78, .035, 10, 72, Math.PI), darkGold);
+    innerArch.position.set(0, 3.65, -7.04); scene.add(innerArch);
+    for (const x of [-3.05, 3.05]) {
+      const pilaster = new THREE.Mesh(new THREE.BoxGeometry(.22, 3.5, .24), timber);
+      pilaster.position.set(x, 1.95, -7.02); pilaster.castShadow = true; scene.add(pilaster);
+      const pilasterEdge = new THREE.Mesh(new THREE.BoxGeometry(.035, 3.45, .05), gold);
+      pilasterEdge.position.set(x + (x < 0 ? .12 : -.12), 1.95, -6.88); scene.add(pilasterEdge);
+      for (const y of [.28, 3.65]) {
+        const capital = new THREE.Mesh(new THREE.BoxGeometry(.42, .13, .32), gold);
+        capital.position.set(x, y, -6.98); scene.add(capital);
+      }
+    }
+
     // A tufted leather banquette gives the room scale and a recognisable private-club silhouette.
     const sofa = new THREE.Group(); sofa.position.set(0, 1.55, -4.25); scene.add(sofa);
     const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(5.8, .55, 1.05), leather); sofaBase.position.y = .25; sofaBase.castShadow = true; sofa.add(sofaBase);
