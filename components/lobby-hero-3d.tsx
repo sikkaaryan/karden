@@ -24,7 +24,7 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
     // Portrait-first framing keeps the full table, cards, banquette and palms in view.
     const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 110);
     camera.position.set(0, 8.1, 16.2);
-    camera.lookAt(0, 2.05, -1.25);
+    camera.lookAt(0, 2.35, -1.05);
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -37,12 +37,12 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
       return;
     }
     try {
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.76;
+    renderer.toneMappingExposure = 1.08;
     renderer.setSize(root.clientWidth, root.clientHeight);
     renderer.domElement.className = "karden-casino-canvas";
     renderer.domElement.setAttribute("aria-hidden", "true");
@@ -97,15 +97,15 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
 
     scene.add(new THREE.HemisphereLight("#b9d8c6", "#07100b", 0.38));
     const key = new THREE.DirectionalLight("#ffe0a0", 0.95);
-    key.position.set(-5, 11, 7); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); scene.add(key);
-    const rim = new THREE.PointLight("#00b982", 3.2, 18, 2);
+    key.position.set(-5, 11, 7); key.intensity = 1.35; key.castShadow = true; key.shadow.mapSize.set(1536, 1536); scene.add(key);
+    const rim = new THREE.PointLight("#00d99a", 4.1, 22, 1.7);
     rim.position.set(5, 4, -5); scene.add(rim);
-    const warm = new THREE.PointLight("#d9953e", 4.2, 20, 2);
+    const warm = new THREE.PointLight("#f0ad4e", 5.0, 22, 1.7);
     warm.position.set(-5, 5, 2); scene.add(warm);
-    const overhead = new THREE.PointLight("#f4d69a", 3.2, 18, 2);
+    const overhead = new THREE.PointLight("#ffe4ad", 4.0, 20, 1.7);
     overhead.position.set(0, 8, 0); scene.add(overhead);
 
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: "#10110d", map: surfaceTexture("#10110d", "#9b713b", "wood"), roughness: .28, metalness: .22 }));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshPhysicalMaterial({ color: "#17170f", map: surfaceTexture("#17170f", "#b48b4c", "wood"), roughness: .2, metalness: .34, clearcoat: .8, clearcoatRoughness: .16 }));
     floor.rotation.x = -Math.PI / 2; floor.position.y = -.18; floor.receiveShadow = true; scene.add(floor);
 
     // Sculpted oval casino table: dark timber plinth, brass rails and emerald felt.
@@ -439,7 +439,7 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
       if (!root || !alive) return;
       width = Math.max(1, root.clientWidth); height = Math.max(1, root.clientHeight);
       camera.aspect = width / height;
-      camera.fov = width < 500 ? 46 : 40;
+      camera.fov = width < 500 ? 39 : 38;
       camera.updateProjectionMatrix();
       renderer.setSize(width, height, false);
     };
@@ -480,7 +480,7 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
         rim.intensity = 3.0 + Math.sin(t * 1.1 + 2) * .45;
         camera.position.x = Math.sin(t * .28) * .38;
         camera.position.y = 8.1 + Math.sin(t * .22) * .1;
-        camera.lookAt(0, 2.05, -1.25);
+        camera.lookAt(0, 2.35, -1.05);
       } else {
         // Honour Reduce Motion with restrained ambient movement instead of a frozen scene.
         cards.rotation.y = Math.sin(t * .18) * .045;
