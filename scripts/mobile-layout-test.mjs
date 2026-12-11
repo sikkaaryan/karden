@@ -2287,6 +2287,7 @@ try {
     });
     assert.ok(heroRender.canvasWidth > 0 && heroRender.canvasHeight > 0, "the luxury 3D hero must render a non-empty WebGL canvas");
     assert.ok(heroRender.heroHeight >= 600, "the featured hero must retain its tall cinematic mobile composition");
+    await lobbyMotionPage.screenshot({ path: "/tmp/karden-lobby-preview.png", fullPage: true });
     const touchMotion = await lobbyMotionPage.evaluate(() => ({
       hoverNone: window.matchMedia("(hover: none)").matches,
       animationName: getComputedStyle(document.querySelector(".lobby-main-grid .lobby-image-tile"), "::after").animationName,
