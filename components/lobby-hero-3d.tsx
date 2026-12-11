@@ -387,7 +387,7 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
   }, []);
 
   return (
-    <section id="lobby" className="karden-cinematic-hero" aria-labelledby="cinematic-hero-title">
+    <section id="lobby" className="karden-cinematic-hero karden-feature" aria-labelledby="cinematic-hero-title">
       <div className="karden-casino-scene" ref={host} aria-hidden="true">
 
       </div>
