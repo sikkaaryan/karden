@@ -81,10 +81,49 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
     rail.rotation.x = Math.PI / 2; rail.scale.set(1, .72, 1); rail.position.y = 1.13; rail.castShadow = true; scene.add(rail);
     const innerRail = new THREE.Mesh(new THREE.TorusGeometry(4.42, .025, 8, 96), darkGold);
     innerRail.rotation.x = Math.PI / 2; innerRail.scale.set(1, .72, 1); innerRail.position.y = 1.14; scene.add(innerRail);
+    const feltInlay = new THREE.Mesh(new THREE.TorusGeometry(3.95, .018, 8, 96), gold);
+    feltInlay.rotation.x = Math.PI / 2; feltInlay.scale.set(1, .72, 1); feltInlay.position.y = 1.13; scene.add(feltInlay);
+    const centerMedallion = new THREE.Mesh(new THREE.CylinderGeometry(.46, .46, .018, 48), darkGold);
+    centerMedallion.position.set(0, 1.14, 1.85); centerMedallion.scale.z = .72; scene.add(centerMedallion);
+    const centerMark = new THREE.Mesh(new THREE.TorusGeometry(.32, .018, 8, 48), gold);
+    centerMark.rotation.x = Math.PI / 2; centerMark.scale.set(1, .72, 1); centerMark.position.set(0, 1.155, 1.85); scene.add(centerMark);
 
     // Back wall and glowing architectural arches establish a private-club room.
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(28, 15), mat("#091a13", .18, .55));
     wall.position.set(0, 5.3, -7.5); wall.receiveShadow = true; scene.add(wall);
+
+    // Give the club a real architectural silhouette instead of a flat green backdrop.
+    const panelMat = mat("#10291f", .22, .42);
+    const trimMat = mat("#9a743d", .72, .3);
+    const darkPanelMat = mat("#06130e", .28, .48);
+    for (let side = -1; side <= 1; side++) {
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(3.65, 5.4, .16), panelMat);
+      panel.position.set(side * 4.55, 4.45, -7.28); panel.castShadow = true; scene.add(panel);
+      const inset = new THREE.Mesh(new THREE.BoxGeometry(3.28, 4.95, .045), darkPanelMat);
+      inset.position.set(side * 4.55, 4.45, -7.17); scene.add(inset);
+      const verticalTrim = new THREE.Mesh(new THREE.BoxGeometry(.045, 5.25, .07), trimMat);
+      for (const offset of [-1.78, 1.78]) {
+        verticalTrim.position.set(side * 4.55 + offset, 4.45, -7.08); scene.add(verticalTrim);
+      }
+      const horizontalTrim = new THREE.Mesh(new THREE.BoxGeometry(3.55, .045, .07), trimMat);
+      for (const y of [1.85, 7.05]) {
+        horizontalTrim.position.set(side * 4.55, y, -7.08); scene.add(horizontalTrim);
+      }
+    }
+    // Fluted columns frame the card-club stage and create depth on narrow screens.
+    for (const x of [-7.2, 7.2]) {
+      const column = new THREE.Mesh(new THREE.CylinderGeometry(.28, .34, 7.2, 20), darkGold);
+      column.position.set(x, 3.65, -6.95); column.castShadow = true; scene.add(column);
+      for (const y of [.35, 6.95]) {
+        const capital = new THREE.Mesh(new THREE.CylinderGeometry(.48, .42, .22, 24), gold);
+        capital.position.set(x, y, -6.95); scene.add(capital);
+      }
+      const sconce = new THREE.Group(); sconce.position.set(x * .72, 4.9, -6.85); scene.add(sconce);
+      const backplate = new THREE.Mesh(new THREE.BoxGeometry(.42, .78, .12), darkGold); sconce.add(backplate);
+      const shade = new THREE.Mesh(new THREE.SphereGeometry(.19, 16, 12), new THREE.MeshStandardMaterial({color:"#f4d7a0",emissive:"#d9953e",emissiveIntensity:.45,roughness:.35}));
+      shade.position.z = .12; sconce.add(shade);
+      const sconceLight = new THREE.PointLight("#d9a85e", .65, 4, 2); sconceLight.position.set(0, 0, .3); sconce.add(sconceLight);
+    }
     for (let i = 0; i < 3; i++) {
       const arch = new THREE.Mesh(new THREE.TorusGeometry(3.2 + i * .55, .045, 10, 80, Math.PI), i === 1 ? gold : darkGold);
       arch.position.set(0, 3.2, -7.25 + i * .04); arch.rotation.z = Math.PI; arch.scale.y = 1.35; scene.add(arch);
