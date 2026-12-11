@@ -47,7 +47,7 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
     renderer.domElement.setAttribute("aria-hidden", "true");
     root.appendChild(renderer.domElement);
 
-    const mat = (color: string, metalness = 0, roughness = .5) => new THREE.MeshStandardMaterial({ color: new THREE.Color(color), metalness, roughness });
+    const mat = (color: string, metalness = 0, roughness = .5) => new THREE.MeshStandardMaterial({ color: Number.parseInt(color.replace("#", ""), 16), metalness, roughness });
     const gold = mat("#d8ad59", .82, .24);
     const darkGold = mat("#725025", .78, .3);
     const emerald = mat("#073b2a", .18, .42);
