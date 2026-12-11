@@ -2277,6 +2277,7 @@ try {
     await lobbyMotionPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/`, { waitUntil: "domcontentloaded" });
     await lobbyMotionPage.locator(".lobby-main-grid .lobby-image-tile").first().waitFor({ state: "visible" });
     await lobbyMotionPage.locator(".karden-casino-canvas").waitFor({ state: "attached" });
+    await lobbyMotionPage.waitForFunction(() => Number(document.querySelector(".karden-casino-scene")?.getAttribute("data-scene-frames") ?? 0) >= 8, null, { timeout: 10000 });
     await lobbyMotionPage.getByRole("heading", { name: "KARDEN" }).waitFor({ state: "visible" });
     await lobbyMotionPage.getByRole("button", { name: /PLAY NOW/i }).waitFor({ state: "visible" });
     const heroRender = await lobbyMotionPage.evaluate(() => {
