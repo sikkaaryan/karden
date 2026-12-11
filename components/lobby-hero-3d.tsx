@@ -424,6 +424,13 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
         camera.position.x = Math.sin(t * .28) * .38;
         camera.position.y = 8.8 + Math.sin(t * .22) * .12;
         camera.lookAt(0, 1.35, -0.6);
+      } else {
+        // Honour Reduce Motion with restrained ambient movement instead of a frozen scene.
+        cards.rotation.y = Math.sin(t * .18) * .045;
+        cardMeshes.forEach((card, i) => { card.position.y = .32 + (i === 1 ? .18 : 0) + Math.sin(t * .32 + i) * .018; });
+        chandelier.rotation.y = Math.sin(t * .12) * .025;
+        dust.rotation.y = t * .006;
+        warm.intensity = 4.0 + Math.sin(t * .35) * .08;
       }
       renderer.render(scene, camera);
     };
