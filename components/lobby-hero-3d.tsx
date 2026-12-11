@@ -52,7 +52,6 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
     const darkGold = mat("#725025", .78, .3);
     const emerald = mat("#073b2a", .18, .42);
     const felt = mat("#075039", .04, .92);
-    const black = mat("#07110d", .4, .34);
     const ivory = mat("#f3e7c9", .04, .38);
 
     // Procedural PBR surface maps: fine grain keeps the room from reading as flat primitives.
