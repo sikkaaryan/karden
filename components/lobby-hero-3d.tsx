@@ -39,7 +39,7 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.25;
     renderer.setSize(root.clientWidth, root.clientHeight);
@@ -47,7 +47,7 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
     renderer.domElement.setAttribute("aria-hidden", "true");
     root.appendChild(renderer.domElement);
 
-    const mat = (color: string, metalness = 0, roughness = .5) => new THREE.MeshStandardMaterial({ color, metalness, roughness });
+    const mat = (color: string, metalness = 0, roughness = .5) => new THREE.MeshStandardMaterial({ color: new THREE.Color(color), metalness, roughness });
     const gold = mat("#d8ad59", .82, .24);
     const darkGold = mat("#725025", .78, .3);
     const emerald = mat("#073b2a", .18, .42);
@@ -119,7 +119,7 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
         ctx.font = "270px Georgia"; ctx.textAlign = "center"; ctx.fillText(suit, 256, 505);
         ctx.save(); ctx.translate(512, 768); ctx.rotate(Math.PI); ctx.fillStyle = color; ctx.font = "bold 104px Georgia"; ctx.textAlign = "left"; ctx.fillText(rank, 40, 112); ctx.font = "90px Georgia"; ctx.fillText(suit, 38, 205); ctx.restore();
       }
-      const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; return tex;
+      const tex = new THREE.CanvasTexture(canvas); tex.encoding = THREE.sRGBEncoding; return tex;
     }
     const cards = new THREE.Group(); cards.position.set(0, 1.23, -.2); scene.add(cards);
     const cardSpecs = [{r:"A",s:"♠",c:"#102a25"},{r:"K",s:"♥",c:"#a51d2a"},{r:"Q",s:"♣",c:"#102a25"}];
