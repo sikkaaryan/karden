@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { ArrowRight } from "lucide-react";
 
@@ -123,7 +123,7 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
     }
     const cards = new THREE.Group(); cards.position.set(0, 1.23, -.2); scene.add(cards);
     const cardSpecs = [{r:"A",s:"♠",c:"#102a25"},{r:"K",s:"♥",c:"#a51d2a"},{r:"Q",s:"♣",c:"#102a25"}];
-    const cardMeshes: any[] = [];
+    const cardMeshes: THREE.Group[] = [];
     cardSpecs.forEach((spec, i) => {
       const group = new THREE.Group();
       const edge = new THREE.Mesh(new THREE.BoxGeometry(1.18, .035, 1.7), darkGold);
@@ -135,12 +135,12 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
       group.position.set((i - 1) * 1.05, .32 + (i === 1 ? .18 : 0), 0);
       group.rotation.set(-.12, (i - 1) * -.16, (i - 1) * -.22);
       group.scale.setScalar(i === 1 ? 1.06 : .94);
-      group.traverse((o: any) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      group.traverse((object) => { if (object instanceof THREE.Mesh) { object.castShadow = true; object.receiveShadow = true; } });
       cards.add(group); cardMeshes.push(group);
     });
 
     // Poker chips: individually stacked, striped, metallic and softly reflective.
-    const chipGroups: any[] = [];
+    const chipGroups: THREE.Group[] = [];
     const chipColors = ["#b32635", "#f0eee4", "#146b50", "#162c65"];
     for (let stack = 0; stack < 7; stack++) {
       const group = new THREE.Group();
@@ -209,7 +209,7 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
     return () => {
       alive = false; cancelAnimationFrame(raf); observer.disconnect();
       renderer.domElement.removeEventListener("webglcontextlost", handleContextLost, false);
-      scene.traverse((obj: any) => { if (obj.geometry) obj.geometry.dispose(); if (obj.material) { const ms = Array.isArray(obj.material) ? obj.material : [obj.material]; ms.forEach((m: any) => { if (m.map) m.map.dispose(); m.dispose(); }); } });
+      scene.traverse((object) => { if (object instanceof THREE.Mesh) { object.geometry.dispose(); const materials = Array.isArray(object.material) ? object.material : [object.material]; materials.forEach((material) => { const texturedMaterial = material as THREE.Material & { map?: THREE.Texture }; texturedMaterial.map?.dispose(); material.dispose(); }); } });
       renderer.dispose(); renderer.domElement.remove();
     };
     } catch (error) {
