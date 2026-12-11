@@ -390,7 +390,7 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
     const dust = new THREE.Points(dustGeometry, new THREE.PointsMaterial({ color: "#e7bf71", size: .035, transparent: true, opacity: .72, sizeAttenuation: true }));
     scene.add(dust);
 
-    let raf = 0; let alive = true; let width = 0; let height = 0;
+    let raf = 0; let alive = true; let width = 0; let height = 0; let renderedFrames = 0;
     const handleContextLost = (event: Event) => {
       event.preventDefault();
       if (alive) {
@@ -456,6 +456,7 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
         warm.intensity = 4.0 + Math.sin(t * .35) * .08;
       }
       renderer.render(scene, camera);
+      root.dataset.sceneFrames = String(++renderedFrames);
     };
     renderer.render(scene, camera);
     readyCallback.current?.();
