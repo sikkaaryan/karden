@@ -105,12 +105,16 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
     const overhead = new THREE.PointLight("#f4d69a", 2.4, 16, 2);
     overhead.position.set(0, 8, 0); scene.add(overhead);
 
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), black);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: "#10110d", map: surfaceTexture("#10110d", "#9b713b", "wood"), roughness: .28, metalness: .22 }));
     floor.rotation.x = -Math.PI / 2; floor.position.y = -.18; floor.receiveShadow = true; scene.add(floor);
 
     // Sculpted oval casino table: dark timber plinth, brass rails and emerald felt.
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(4.8, 4.35, .8, 96), black);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(4.8, 4.35, .8, 96), timber);
     base.scale.z = .72; base.position.y = .35; base.castShadow = true; base.receiveShadow = true; scene.add(base);
+    const upholsteredRail = new THREE.Mesh(new THREE.TorusGeometry(4.67, .17, 16, 96), leather);
+    upholsteredRail.rotation.x = Math.PI / 2; upholsteredRail.scale.set(1, .72, 1); upholsteredRail.position.y = 1.01; upholsteredRail.castShadow = true; scene.add(upholsteredRail);
+    const railPiping = new THREE.Mesh(new THREE.TorusGeometry(4.72, .022, 8, 96), gold);
+    railPiping.rotation.x = Math.PI / 2; railPiping.scale.set(1, .72, 1); railPiping.position.y = 1.12; scene.add(railPiping);
     const brassBand = new THREE.Mesh(new THREE.CylinderGeometry(4.96, 4.72, .16, 96), gold);
     brassBand.scale.z = .72; brassBand.position.y = .78; brassBand.castShadow = true; scene.add(brassBand);
     const top = new THREE.Mesh(new THREE.CylinderGeometry(4.78, 4.78, .25, 96), emerald);
@@ -129,7 +133,7 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
     centerMark.rotation.x = Math.PI / 2; centerMark.scale.set(1, .72, 1); centerMark.position.set(0, 1.155, 1.85); scene.add(centerMark);
 
     // Back wall and glowing architectural arches establish a private-club room.
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(28, 15), mat("#091a13", .18, .55));
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(28, 15), velvet);
     wall.position.set(0, 5.3, -7.5); wall.receiveShadow = true; scene.add(wall);
 
     // Give the club a real architectural silhouette instead of a flat green backdrop.
