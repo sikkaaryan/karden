@@ -41,7 +41,7 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.25;
+    renderer.toneMappingExposure = 0.88;
     renderer.setSize(root.clientWidth, root.clientHeight);
     renderer.domElement.className = "karden-casino-canvas";
     renderer.domElement.setAttribute("aria-hidden", "true");
@@ -55,14 +55,14 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
     const black = mat("#07110d", .4, .34);
     const ivory = mat("#f3e7c9", .04, .38);
 
-    scene.add(new THREE.HemisphereLight("#d7e8d9", "#10120d", 1.65));
-    const key = new THREE.DirectionalLight("#ffe3a2", 4.3);
+    scene.add(new THREE.HemisphereLight("#b9d8c6", "#07100b", 0.72));
+    const key = new THREE.DirectionalLight("#ffe0a0", 2.15);
     key.position.set(-5, 11, 7); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); scene.add(key);
-    const rim = new THREE.PointLight("#00d6a0", 95, 18, 2);
+    const rim = new THREE.PointLight("#00b982", 18, 18, 2);
     rim.position.set(5, 4, -5); scene.add(rim);
-    const warm = new THREE.PointLight("#ffb94f", 125, 20, 2);
+    const warm = new THREE.PointLight("#d9953e", 22, 20, 2);
     warm.position.set(-5, 5, 2); scene.add(warm);
-    const overhead = new THREE.PointLight("#fff0c9", 80, 16, 2);
+    const overhead = new THREE.PointLight("#f4d69a", 14, 16, 2);
     overhead.position.set(0, 8, 0); scene.add(overhead);
 
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), black);
@@ -195,8 +195,8 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
         chipGroups.forEach((g, i) => { g.rotation.y = Math.sin(t * .42 + i) * .055; });
         chandelier.rotation.y = Math.sin(t * .2) * .06;
         dust.rotation.y = t * .012;
-        warm.intensity = 112 + Math.sin(t * 1.4) * 16;
-        rim.intensity = 84 + Math.sin(t * 1.1 + 2) * 18;
+        warm.intensity = 20 + Math.sin(t * 1.4) * 2;
+        rim.intensity = 16 + Math.sin(t * 1.1 + 2) * 2;
         camera.position.x = Math.sin(t * .18) * .25;
         camera.lookAt(0, 2.3, -0.2);
       }
