@@ -130,6 +130,15 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
     centerMedallion.position.set(0, 1.14, 1.85); centerMedallion.scale.z = .72; scene.add(centerMedallion);
     const centerMark = new THREE.Mesh(new THREE.TorusGeometry(.32, .018, 8, 48), gold);
     centerMark.rotation.x = Math.PI / 2; centerMark.scale.set(1, .72, 1); centerMark.position.set(0, 1.155, 1.85); scene.add(centerMark);
+    const medallionCanvas = document.createElement("canvas"); medallionCanvas.width = 256; medallionCanvas.height = 256;
+    const medallionCtx = medallionCanvas.getContext("2d")!;
+    medallionCtx.fillStyle = "#1a1209"; medallionCtx.beginPath(); medallionCtx.arc(128,128,120,0,Math.PI*2); medallionCtx.fill();
+    medallionCtx.strokeStyle = "#e0b765"; medallionCtx.lineWidth = 8; medallionCtx.stroke();
+    medallionCtx.fillStyle = "#e8c778"; medallionCtx.font = "bold 94px Georgia"; medallionCtx.textAlign = "center"; medallionCtx.textBaseline = "middle"; medallionCtx.fillText("♠",128,116);
+    medallionCtx.font = "bold 28px Georgia"; medallionCtx.fillText("KARDEN",128,196);
+    const medallionTexture = new THREE.CanvasTexture(medallionCanvas); medallionTexture.encoding = THREE.sRGBEncoding;
+    const medallionFace = new THREE.Mesh(new THREE.CircleGeometry(.43,48),new THREE.MeshStandardMaterial({map:medallionTexture,roughness:.3,metalness:.25}));
+    medallionFace.rotation.x = -Math.PI/2; medallionFace.position.set(0,1.154,1.85); scene.add(medallionFace);
 
     // Back wall and glowing architectural arches establish a private-club room.
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(28, 15), velvet);
@@ -259,6 +268,17 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
       }
       const tex = new THREE.CanvasTexture(canvas); tex.encoding = THREE.sRGBEncoding; return tex;
     }
+    function chipFaceTexture(color: string, value: string) {
+      const canvas = document.createElement("canvas"); canvas.width = 256; canvas.height = 256;
+      const ctx = canvas.getContext("2d")!;
+      ctx.fillStyle = color; ctx.beginPath(); ctx.arc(128, 128, 120, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#f1d79c"; ctx.lineWidth = 8; ctx.stroke();
+      ctx.strokeStyle = "#fff2d2aa"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(128, 128, 96, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "#fff1cf"; ctx.font = "bold 45px Georgia"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(value, 128, 130);
+      ctx.font = "20px Georgia"; ctx.fillText("KARDEN", 128, 178);
+      const texture = new THREE.CanvasTexture(canvas); texture.encoding = THREE.sRGBEncoding; return texture;
+    }
+    const chipFaceTextures = chipColors.map((color, index) => chipFaceTexture(color, ["25","100","500","1K"][index]));
     const cards = new THREE.Group(); cards.position.set(0, 1.23, -.2); scene.add(cards);
     const cardSpecs = [{r:"A",s:"♠",c:"#102a25"},{r:"K",s:"♥",c:"#a51d2a"},{r:"Q",s:"♣",c:"#102a25"}];
     const cardMeshes: THREE.Group[] = [];
@@ -287,6 +307,9 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
         const color = chipColors[stack % chipColors.length];
         const chip = new THREE.Mesh(new THREE.CylinderGeometry(.38, .38, .105, 40), mat(color, .42, .27));
         chip.position.y = level * .11; chip.castShadow = true; group.add(chip);
+        const faceIndex = stack % chipFaceTextures.length;
+        const chipFace = new THREE.Mesh(new THREE.CircleGeometry(.31, 40), new THREE.MeshStandardMaterial({ map: chipFaceTextures[faceIndex], roughness: .38, metalness: .12 }));
+        chipFace.rotation.x = -Math.PI / 2; chipFace.position.y = level * .11 + .053; group.add(chipFace);
         const stripe = new THREE.Mesh(new THREE.TorusGeometry(.29, .025, 8, 40), ivory);
         stripe.rotation.x = Math.PI / 2; stripe.position.y = level * .11 + .055; group.add(stripe);
         for (let dash = 0; dash < 8; dash++) {
