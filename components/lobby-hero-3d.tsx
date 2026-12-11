@@ -27,15 +27,15 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
 
     let renderer: THREE.WebGLRenderer;
     try {
+      // Let Three.js negotiate WebGL2 first and fall back to WebGL1 where supported.
       const canvas = document.createElement("canvas");
-      const gl = canvas.getContext("webgl2");
-      if (!gl) throw new Error("WebGL is unavailable");
-      renderer = new THREE.WebGLRenderer({ canvas, context: gl as WebGLRenderingContext, alpha: false, antialias: true, powerPreference: "high-performance" });
+      renderer = new THREE.WebGLRenderer({ canvas, alpha: false, antialias: true, powerPreference: "high-performance" });
     } catch (error) {
       console.error("KARDEN 3D initialisation failed:", error);
       errorCallback.current?.();
       return;
     }
+    try {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -168,6 +168,14 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
     scene.add(dust);
 
     let raf = 0; let alive = true; let width = 0; let height = 0;
+    const handleContextLost = (event: Event) => {
+      event.preventDefault();
+      if (alive) {
+        console.error("KARDEN 3D WebGL context was lost.");
+        errorCallback.current?.();
+      }
+    };
+    renderer.domElement.addEventListener("webglcontextlost", handleContextLost, false);
     const resize = () => {
       if (!root || !alive) return;
       width = Math.max(1, root.clientWidth); height = Math.max(1, root.clientHeight);
@@ -200,9 +208,16 @@ export function LobbyHero3D({ onPlay, onReady, onError }: SceneProps) {
 
     return () => {
       alive = false; cancelAnimationFrame(raf); observer.disconnect();
+      renderer.domElement.removeEventListener("webglcontextlost", handleContextLost, false);
       scene.traverse((obj: any) => { if (obj.geometry) obj.geometry.dispose(); if (obj.material) { const ms = Array.isArray(obj.material) ? obj.material : [obj.material]; ms.forEach((m: any) => { if (m.map) m.map.dispose(); m.dispose(); }); } });
       renderer.dispose(); renderer.domElement.remove();
     };
+    } catch (error) {
+      console.error("KARDEN 3D scene setup failed:", error);
+      renderer.dispose();
+      renderer.domElement.remove();
+      errorCallback.current?.();
+    }
   }, []);
 
   return (
