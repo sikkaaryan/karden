@@ -1245,3 +1245,54 @@ button:not(:disabled):active{transform:scale(.975)}
 .karden-boot-track i{display:block;height:100%;background:linear-gradient(90deg,#98703a,#f7dfa0);box-shadow:0 0 12px #e7c77c;transition:width .28s ease;}
 .karden-boot-status{margin-top:15px;color:#d8c69e;font-size:9px;letter-spacing:.2em;text-align:center;}
 @media(prefers-reduced-motion:reduce){.karden-boot-track i{transition:none}}
+
+
+/* KARDEN private-club hero finish: framed, cinematic, emerald-and-brass */
+.karden-cinematic-hero{
+  min-height:610px!important;
+  border:1px solid #d6ad63!important;
+  border-radius:26px!important;
+  background:
+    radial-gradient(ellipse at 50% 62%,#174832 0%,#07170f 62%,#030805 100%)!important;
+  box-shadow:0 24px 70px #000c,0 0 0 1px #f0d28b25,inset 0 1px #fff5!important;
+}
+.karden-casino-scene{background:radial-gradient(ellipse at 50% 38%,#163b29 0%,#07150e 65%,#020704 100%)!important}
+.karden-cinematic-vignette{
+  background:
+    linear-gradient(180deg,#02080508 0%,#02080508 40%,#03100a38 58%,#020805e8 82%,#020805fa 100%),
+    radial-gradient(ellipse at 50% 42%,transparent 35%,#02080555 100%)!important;
+}
+.karden-cinematic-content{bottom:27px!important;left:12px!important;right:12px!important}
+.karden-cinematic-overline{
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  font-size:9px!important;letter-spacing:.34em!important;color:#f0d99f!important;
+}
+.karden-cinematic-overline:before,.karden-cinematic-overline:after{
+  content:"";display:block;width:25px;height:1px;background:linear-gradient(90deg,transparent,#cda45c);
+}
+.karden-cinematic-overline:after{transform:scaleX(-1)}
+.karden-cinematic-content h1{
+  font-size:clamp(43px,12vw,68px)!important;letter-spacing:.13em!important;
+  margin:7px 0 3px!important;
+  background:linear-gradient(180deg,#fff1bd 0%,#e5bd6b 52%,#9c6a2d 100%)!important;
+  -webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;
+  filter:drop-shadow(0 5px 14px #000d)!important;
+}
+.karden-cinematic-content h1:before{
+  content:"♛";display:block;font-size:23px;line-height:1.05;letter-spacing:0;
+  color:#e7c276;text-shadow:0 2px 12px #d49c3c66;
+}
+.karden-cinematic-tagline{font-size:8px!important;letter-spacing:.25em!important;color:#e9d8b3!important}
+.karden-cinematic-cta{
+  min-width:190px!important;padding:13px 28px!important;margin-top:16px!important;
+  border:1px solid #ffdfa0!important;
+  background:linear-gradient(180deg,#f7dda0 0%,#d4a34f 54%,#a96e2c 100%)!important;
+  box-shadow:0 5px 0 #68421d,0 12px 28px #000b,inset 0 1px #fff9!important;
+}
+@media(max-width:430px){
+  .karden-cinematic-hero{min-height:610px!important}
+  .karden-cinematic-content{bottom:25px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .karden-cinematic-content h1:before{animation:none!important}
+}
