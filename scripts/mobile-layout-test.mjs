@@ -2286,7 +2286,9 @@ try {
       return { canvasWidth: canvas?.width ?? 0, canvasHeight: canvas?.height ?? 0, heroHeight: bounds?.height ?? 0 };
     });
     assert.ok(heroRender.canvasWidth > 0 && heroRender.canvasHeight > 0, "the luxury 3D hero must render a non-empty WebGL canvas");
-    assert.ok(heroRender.heroHeight >= 600, "the featured hero must retain its tall cinematic mobile composition");
+    assert.ok(heroRender.heroHeight <= 350 && heroRender.heroHeight >= 300, "the featured hero must fit the compact mobile composition");
+    assert.equal(await lobbyMotionPage.locator(".lobby-nav-refined").count(), 0, "the duplicate Lobby/Games/Friends navigation must be removed");
+    assert.equal(await lobbyMotionPage.locator(".lobby-main-grid .lobby-image-tile, .lobby-mini-grid .lobby-image-tile").count(), 8, "all eight game tiles must remain visible in the lobby");
     await lobbyMotionPage.screenshot({ path: "/tmp/karden-lobby-preview.png", fullPage: true });
     const touchMotion = await lobbyMotionPage.evaluate(() => ({
       hoverNone: window.matchMedia("(hover: none)").matches,
