@@ -1359,3 +1359,55 @@ button:not(:disabled):active{transform:scale(.975)}
 @media(min-width:700px){
  .karden-lobby .karden-cinematic-hero,.karden-lobby .karden-cinematic-hero.karden-feature{height:420px!important;max-height:420px!important}
 }
+
+
+/* Visual-composition rebuild: reserve a dedicated image stage above the brand lockup. */
+.karden-lobby .karden-cinematic-hero,
+.karden-lobby .karden-cinematic-hero.karden-feature{
+  height:clamp(330px,88vw,390px)!important;
+  min-height:0!important;
+  max-height:390px!important;
+  background:radial-gradient(ellipse at 50% 42%,#164d35 0%,#07180f 60%,#020805 100%)!important;
+}
+.karden-lobby .karden-cinematic-hero .karden-casino-scene{
+  inset:0 0 31% 0!important;
+  height:69%!important;
+  background:radial-gradient(ellipse at 50% 45%,#1a6041 0%,#0b281b 56%,#030b07 100%)!important;
+}
+.karden-lobby .karden-cinematic-hero .karden-casino-scene canvas{
+  display:block;width:100%!important;height:100%!important;
+}
+.karden-lobby .karden-cinematic-vignette{
+  background:linear-gradient(180deg,#02080508 0%,#02080500 48%,#06170f55 64%,#06170ff2 75%,#020805 100%)!important;
+}
+.karden-lobby .karden-cinematic-content{
+  bottom:10px!important;
+  padding:0 12px!important;
+  gap:0!important;
+}
+.karden-lobby .karden-cinematic-overline{
+  font-size:8px!important;letter-spacing:.25em!important;
+  margin:0 0 1px!important;
+}
+.karden-lobby .karden-cinematic-content h1{
+  font-size:clamp(34px,9.5vw,46px)!important;
+  line-height:.98!important;margin:1px 0 3px!important;
+}
+.karden-lobby .karden-cinematic-content h1:before{font-size:16px!important}
+.karden-lobby .karden-cinematic-tagline{font-size:7px!important;letter-spacing:.17em!important;margin:0!important}
+.karden-lobby .karden-cinematic-cta{
+  min-width:150px!important;padding:8px 18px!important;margin-top:7px!important;font-size:10px!important;
+}
+@media(min-width:700px){
+ .karden-lobby .karden-cinematic-hero,.karden-lobby .karden-cinematic-hero.karden-feature{height:480px!important;max-height:480px!important}
+ .karden-lobby .karden-cinematic-hero .karden-casino-scene{inset:0 0 29% 0!important;height:71%!important}
+ .karden-lobby .karden-cinematic-content{bottom:16px!important}
+}
+@media(prefers-reduced-motion:no-preference){
+ .karden-lobby .karden-cinematic-vignette:after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(112deg,transparent 28%,#e9c77b0c 48%,transparent 66%);
+  transform:translateX(-100%);animation:karden-luxury-light-sweep 9s ease-in-out infinite;
+ }
+ @keyframes karden-luxury-light-sweep{0%,18%{transform:translateX(-100%)}70%,100%{transform:translateX(100%)}}
+}
