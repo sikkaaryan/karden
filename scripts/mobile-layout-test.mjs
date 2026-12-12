@@ -557,7 +557,7 @@ try {
     );
 
     audioStage = "unlock from lobby gesture";
-    await audioPage.locator(".karden-cinematic-hero").click();
+    await audioPage.locator(".karden-sequence-hero").click();
     await audioPage.waitForFunction(() => window.__audioProbe.started >= 1, null, { timeout: 5000 });
     audioStage = "verify lobby soundtrack";
     // Verify the lobby soundtrack while the lobby is still active. Navigating to
@@ -2298,12 +2298,12 @@ try {
       hoverNone: window.matchMedia("(hover: none)").matches,
       tileCount: document.querySelectorAll(".lobby-main-grid .lobby-image-tile, .lobby-mini-grid .lobby-image-tile").length,
       tileCountWithImages: Array.from(document.querySelectorAll(".lobby-image-tile img")).filter(image => image.complete && image.naturalWidth > 0).length,
-      tileAnimation: getComputedStyle(document.querySelector(".lobby-main-grid .lobby-image-tile"), "::after").animationName,
+      tileAnimation: getComputedStyle(document.querySelector(".lobby-main-grid .lobby-image-tile"), "::after").animationName,\n      tileAnimationDuration: getComputedStyle(document.querySelector(".lobby-main-grid .lobby-image-tile"), "::after").animationDuration,
     }));
     assert.equal(touchMotion.hoverNone, true, "the lobby motion check must use a touch-first viewport");
     assert.equal(touchMotion.tileCount, 8, "the three main-game tiles and five mini-game tiles should all be present");
     assert.equal(touchMotion.tileCountWithImages, 8, "all eight game tile images must be loaded");
-    assert.equal(touchMotion.tileAnimation, "none", "touch devices must not depend on hover-only tile animation");
+    assert.equal(touchMotion.tileAnimation, "lobby-tile-glint", "touch devices should receive the ambient tile sheen animation");\n    assert.equal(touchMotion.tileAnimationDuration, "7.2s", "touch tile sheen should use the slow ambient animation, not a hover-only effect");
     await lobbyMotionPage.emulateMedia({ reducedMotion: "reduce" });
     const reducedAnimation = await lobbyMotionPage.locator(".lobby-main-grid .lobby-image-tile").first().evaluate(
       element => getComputedStyle(element, "::after").animationName,
