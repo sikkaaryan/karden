@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "status": "awaiting-production-binary-assets",
+  "composition": "portrait 9:16 emerald-and-gold private card club",
+  "master": "karden-club-master.webp",
+  "animation": "karden-club-loop.webp",
+  "animationFormat": "animated-webp",
+  "loop": true,
+  "targetFps": 24,
+  "preloadPolicy": "decode-master-and-full-animation-before-lobby",
+  "note": "Do not ship or integrate placeholder/storyboard frames. Replace these paths with the approved production-resolution master and full-resolution loop."
+}
