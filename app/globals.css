@@ -1496,3 +1496,44 @@ button:not(:disabled):active{transform:scale(.975)}
 }
 .karden-lobby .karden-sequence-vignette{display:none!important}
 .karden-lobby .karden-sequence-brand{display:none!important}
+
+
+/* Corrective pass: restore compact featured-card height and keep the real CTA interactive. */
+.karden-lobby .karden-sequence-hero{
+  width:100%!important;
+  height:clamp(330px,88vw,390px)!important;
+  min-height:330px!important;
+  max-height:390px!important;
+  aspect-ratio:auto!important;
+  overflow:hidden!important;
+}
+.karden-lobby .karden-sequence-visual{
+  position:absolute!important;
+  inset:0!important;
+}
+.karden-lobby .karden-sequence-image{
+  width:100%!important;
+  height:100%!important;
+  object-fit:cover!important;
+  object-position:center 58%!important;
+}
+.karden-lobby .karden-sequence-vignette{display:block!important}
+.karden-lobby .karden-sequence-brand{
+  display:flex!important;
+  left:12px!important;
+  right:12px!important;
+  bottom:12px!important;
+  z-index:5!important;
+  pointer-events:none!important;
+}
+.karden-lobby .karden-sequence-overline,
+.karden-lobby .karden-sequence-brand h1,
+.karden-lobby .karden-sequence-brand p{display:none!important}
+.karden-lobby .karden-sequence-cta{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  pointer-events:auto!important;
+  min-width:154px!important;
+  margin-top:0!important;
+}
