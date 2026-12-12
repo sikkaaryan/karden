@@ -557,7 +557,7 @@ try {
     );
 
     audioStage = "unlock from lobby gesture";
-    await audioPage.locator(".lobby-hero").click();
+    await audioPage.locator(".karden-sequence-hero").click();
     await audioPage.waitForFunction(() => window.__audioProbe.started >= 1, null, { timeout: 5000 });
     audioStage = "verify lobby soundtrack";
     // Verify the lobby soundtrack while the lobby is still active. Navigating to
@@ -594,7 +594,7 @@ try {
     await audioPage.goto((process.env.BASE_URL ?? "http://127.0.0.1:3000") + "/", { waitUntil: "domcontentloaded" });
     await audioPage.waitForLoadState("networkidle");
     await audioPage.waitForTimeout(150);
-    await audioPage.locator(".karden-feature").click();
+    await audioPage.locator(".karden-sequence-cta").click();
     await audioPage.waitForURL(/\/games\/karden/);
     await audioPage.waitForFunction(() => window.__audioProbe.started >= 2, null, { timeout: 5000 });
     await audioPage.waitForFunction(() => window.__audioProbe.stopped >= 1, null, { timeout: 5000 });
@@ -2113,6 +2113,7 @@ try {
           assert.ok(requested.some(call => call.name === testCase.startRpc), testCase.name + " should invoke the game-specific host start RPC");
           if (testCase.lobbySelector) await page.locator(testCase.lobbySelector).waitFor({ state: "hidden", timeout: 10000 });
           if (testCase.gameSelector) await page.locator(testCase.gameSelector).waitFor({ state: "visible", timeout: 10000 });
+          await page.locator(".game-friends-invite").waitFor({ state: "hidden", timeout: 10000 });
           assert.equal(await page.locator(".game-friends-invite").count(), 0, testCase.name + " invite panel must disappear after gameplay starts");
           if (testCase.startedText) await page.locator(testCase.startedText.selector).filter({ hasText: testCase.startedText.text }).waitFor({ state: "visible", timeout: 10000 });
         }
@@ -2275,30 +2276,46 @@ try {
     });
     await lobbyMotionPage.goto(`${process.env.BASE_URL ?? "http://127.0.0.1:3000"}/`, { waitUntil: "domcontentloaded" });
     await lobbyMotionPage.locator(".lobby-main-grid .lobby-image-tile").first().waitFor({ state: "visible" });
+    await lobbyMotionPage.getByRole("heading", { name: "KARDEN" }).waitFor({ state: "visible" });
+    await lobbyMotionPage.getByRole("button", { name: /PLAY NOW/i }).waitFor({ state: "visible" });
+    await lobbyMotionPage.locator(".karden-sequence-image").waitFor({ state: "visible" });
+    await lobbyMotionPage.waitForFunction(() => {
+      const image = document.querySelector(".karden-sequence-image");
+      return image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0;
+    }, null, { timeout: 15000 });
+    const heroRender = await lobbyMotionPage.evaluate(() => {
+      const hero = document.querySelector(".karden-sequence-hero");
+      const image = document.querySelector(".karden-sequence-image");
+      const bounds = hero?.getBoundingClientRect();
+      return { imageWidth: image?.naturalWidth ?? 0, imageHeight: image?.naturalHeight ?? 0, heroHeight: bounds?.height ?? 0 };
+    });
+    assert.ok(heroRender.imageWidth > 0 && heroRender.imageHeight > 0, "the cinematic lobby hero image must load successfully");
+    assert.ok(heroRender.heroHeight > 0, "the featured hero must occupy visible layout space");
+    assert.equal(await lobbyMotionPage.locator(".lobby-nav-refined").count(), 0, "the duplicate Lobby/Games/Friends navigation must be removed");
+    assert.equal(await lobbyMotionPage.locator(".lobby-main-grid .lobby-image-tile, .lobby-mini-grid .lobby-image-tile").count(), 8, "all eight game tiles must remain visible in the lobby");
+    await lobbyMotionPage.screenshot({ path: "/tmp/karden-lobby-preview.png", fullPage: true });
     const touchMotion = await lobbyMotionPage.evaluate(() => ({
       hoverNone: window.matchMedia("(hover: none)").matches,
-      animationName: getComputedStyle(document.querySelector(".lobby-main-grid .lobby-image-tile"), "::after").animationName,
-      featureAnimationName: getComputedStyle(document.querySelector(".karden-feature"), "::after").animationName,
-      tileCount: document.querySelectorAll(".karden-feature, .lobby-main-grid .lobby-image-tile, .lobby-mini-grid .lobby-image-tile").length,
+      tileCount: document.querySelectorAll(".lobby-main-grid .lobby-image-tile, .lobby-mini-grid .lobby-image-tile").length,
+      tileCountWithImages: Array.from(document.querySelectorAll(".lobby-image-tile img")).filter(image => image.complete && image.naturalWidth > 0).length,
+      tileAnimation: getComputedStyle(document.querySelector(".lobby-main-grid .lobby-image-tile"), "::after").animationName,
+      tileAnimationDuration: getComputedStyle(document.querySelector(".lobby-main-grid .lobby-image-tile"), "::after").animationDuration,
     }));
     assert.equal(touchMotion.hoverNone, true, "the lobby motion check must use a touch-first viewport");
-    assert.equal(touchMotion.tileCount, 9, "the featured KARDEN banner, three main-game tiles and five mini-game tiles should all be present");
-    assert.equal(touchMotion.animationName, "lobby-tile-glint", "main and mini tiles should receive the slow sheen animation");
-      assert.equal(touchMotion.featureAnimationName, "lobby-tile-glint", "the featured KARDEN tile should receive the slow sheen animation");
+    assert.equal(touchMotion.tileCount, 8, "the three main-game tiles and five mini-game tiles should all be present");
+    assert.equal(touchMotion.tileCountWithImages, 8, "all eight game tile images must be loaded");
+    assert.equal(touchMotion.tileAnimation, "lobby-tile-glint", "touch devices should receive the ambient tile sheen animation");
+    assert.equal(touchMotion.tileAnimationDuration, "7.2s", "touch tile sheen should use the slow ambient animation, not a hover-only effect");
     await lobbyMotionPage.emulateMedia({ reducedMotion: "reduce" });
     const reducedAnimation = await lobbyMotionPage.locator(".lobby-main-grid .lobby-image-tile").first().evaluate(
       element => getComputedStyle(element, "::after").animationName,
     );
-    assert.equal(reducedAnimation, "none", "reduced-motion preference must disable tile sheen");
-      const reducedFeatureAnimation = await lobbyMotionPage.locator(".karden-feature").evaluate(
-        element => getComputedStyle(element, "::after").animationName,
-      );
-      assert.equal(reducedFeatureAnimation, "none", "reduced-motion preference must disable the featured KARDEN sheen");
+    assert.equal(reducedAnimation, "none", "reduced-motion preference must disable tile animation");
     lobbyMotionPassed++;
-    console.log("PASS lobby tile motion · touch-first sheen, all 9 tiles and reduced-motion suppression");
+    console.log("PASS lobby visual readiness · hero image, all 8 game tiles, touch layout and reduced-motion support");
   } catch (error) {
     failures++;
-    console.error(`FAIL lobby tile motion: ${error.message}`);
+    console.error(`FAIL lobby visual readiness: ${error.message}`);
     await lobbyMotionPage.screenshot({ path: "/tmp/karden-lobby-tile-motion-failure.png", fullPage: true }).catch(() => {});
   } finally {
     await lobbyMotionPage.close();

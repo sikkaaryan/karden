@@ -36,7 +36,7 @@ export function AvatarPicker({ avatar, onChange, file, onFileChange }: {
     <div className="grid grid-cols-4 gap-3">
       {CHARACTER_AVATARS.map(v => <button key={v} type="button" aria-label={`Choose avatar ${v.slice(-2)}`} aria-pressed={!file && avatar===v} onClick={() => { onFileChange(null); onChange(v); setUploadError(""); }} className={`grid aspect-square place-items-center rounded-2xl border p-2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e] focus-visible:ring-offset-2 focus-visible:ring-offset-[#101d19] ${!file && avatar===v ? "border-[#c9a96e] bg-[#c9a96e]/15" : "border-white/10 bg-white/[.03]"}`}><CharacterAvatar avatar={v} name="Avatar" size={52}/></button>)}
       <label className={`relative grid aspect-square cursor-pointer place-items-center overflow-hidden rounded-2xl border p-1 focus-within:ring-2 focus-within:ring-[#c9a96e] focus-within:ring-offset-2 focus-within:ring-offset-[#101d19] ${file ? "border-[#c9a96e] bg-[#c9a96e]/15" : "border-dashed border-white/20 bg-white/[.03]"}`}>
-        {preview ? <img src={preview} alt="Uploaded avatar preview" className="h-full w-full rounded-full object-cover"/> : <span className="flex flex-col items-center gap-1 text-[#d7bd83]"><ImagePlus size={23}/><span className="text-[9px]">Upload photo</span></span>}
+        {preview ? <img src={preview} alt="Uploaded avatar preview" className="h-full w-full rounded-xl object-cover object-[center_38%]"/> : <span className="flex flex-col items-center gap-1 text-[#d7bd83]"><ImagePlus size={23}/><span className="text-[9px]">Upload photo</span></span>}
         <input type="file" aria-label="Upload profile photo" aria-invalid={uploadError ? true : undefined} aria-describedby={uploadError ? "avatar-upload-error" : undefined} accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={e => { chooseFile(e.currentTarget.files?.[0]); e.currentTarget.value = ""; }}/>
       </label>
     </div>
@@ -49,7 +49,7 @@ export async function uploadProfileAvatar(file: File): Promise<string> {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024) throw new Error("Choose a JPG, PNG or WebP image up to 2 MB.");
   const db = supabase();
   const { data: { user }, error: userError } = await db.auth.getUser();
-  if (userError || !user || user.is_anonymous) throw new Error("Sign in before uploading your profile photo.");
+  if (userError || !user) throw new Error("Your KARDEN session is not ready. Please refresh and try again.");
   const { error } = await db.storage.from("karden-avatars").upload(`${user.id}/avatar`, file, { upsert: true, contentType: file.type, cacheControl: "3600" });
   if (error) throw error;
   const { data } = db.storage.from("karden-avatars").getPublicUrl(`${user.id}/avatar`);

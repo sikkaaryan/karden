@@ -1,0 +1,41 @@
+{
+  "version": 4,
+  "assets": {
+    "poster": {
+      "file": "karden-club-master-4k-2160x3840.webp",
+      "width": 2160,
+      "height": 3840,
+      "format": "webp",
+      "status": "committed"
+    },
+    "posterPng": {
+      "file": "karden-club-master-4k-2160x3840.png",
+      "width": 2160,
+      "height": 3840,
+      "format": "png",
+      "status": "committed",
+      "usage": "source-quality-fallback; not loaded by the lobby"
+    },
+    "animation": {
+      "file": "karden-club-loop-4k-2160x3840.webp",
+      "width": 2160,
+      "height": 3840,
+      "frames": 23,
+      "format": "animated-webp",
+      "loop": true,
+      "status": "committed"
+    }
+  },
+  "preload": {
+    "poster": "fetch-complete-object-and-decode",
+    "animation": "fetch-complete-object-and-decode",
+    "gate": "release-lobby-only-after-poster-and-animation-are-loaded-and-decoded",
+    "reducedMotion": "poster-only"
+  },
+  "delivery": {
+    "provider": "same-origin-public-assets",
+    "directory": "/lobby/hero-sequence/",
+    "cache": "browser-and-deployment-cache"
+  },
+  "note": "The 4K WebP poster and animated WebP are used by the lobby. The PNG is retained as a high-quality static source but is not downloaded by the client."
+}

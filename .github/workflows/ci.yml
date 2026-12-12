@@ -33,6 +33,14 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Test KARDEN mobile layouts (2–8 players)
         run: npm run test:mobile
+      - name: Upload lobby visual verification screenshot
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: karden-lobby-visual-preview
+          path: /tmp/karden-lobby-preview.png
+          if-no-files-found: ignore
+          retention-days: 3
       - name: Upload mobile layout failure screenshots
         if: failure()
         uses: actions/upload-artifact@v7.0.2
