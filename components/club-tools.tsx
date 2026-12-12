@@ -1,14 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Check, Copy, UserPlus, Users, Share2, Trash2, X } from "lucide-react";
+import { ArrowLeft, Check, Copy, UserPlus, Users, Share2, Trash2, X } from "lucide-react";
 import { ensureGuest, supabase } from "@/lib/supabase";
 
 type Friend = { userId: string; name: string; avatar: string; friendCode: string };
 type FriendList = { friends: Friend[]; incoming: Friend[]; outgoing: Friend[] };
 type Profile = { friendCode: string };
 
-export function ClubTools({ displayName, avatar }: { displayName: string; avatar: string }) {
+export function ClubTools({ displayName, avatar, onBack }: { displayName: string; avatar: string; onBack?: () => void }) {
   const [friendCode, setFriendCode] = useState("");
   const [myCode, setMyCode] = useState("");
   const [friends, setFriends] = useState<FriendList>({ friends: [], incoming: [], outgoing: [] });
@@ -106,6 +106,7 @@ export function ClubTools({ displayName, avatar }: { displayName: string; avatar
 
   return (
     <section className="panel w-full max-w-md mt-4 px-4 py-4 space-y-4">
+        {onBack && <button type="button" onClick={onBack} className="secondary inline-flex min-h-11 items-center gap-2 px-4" aria-label="Back to lobby"><ArrowLeft size={18}/><span>Back to lobby</span></button>}
         <div className="rounded-xl border border-[var(--line)] bg-white/[.025] p-3">
           <p className="eyebrow mb-2">Your KARDEN friend code</p>
           <div className="flex items-center gap-2">
