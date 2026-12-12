@@ -49,7 +49,7 @@ export async function uploadProfileAvatar(file: File): Promise<string> {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024) throw new Error("Choose a JPG, PNG or WebP image up to 2 MB.");
   const db = supabase();
   const { data: { user }, error: userError } = await db.auth.getUser();
-  if (userError || !user || user.is_anonymous) throw new Error("Sign in before uploading your profile photo.");
+  if (userError || !user) throw new Error("Your KARDEN session is not ready. Please refresh and try again.");
   const { error } = await db.storage.from("karden-avatars").upload(`${user.id}/avatar`, file, { upsert: true, contentType: file.type, cacheControl: "3600" });
   if (error) throw error;
   const { data } = db.storage.from("karden-avatars").getPublicUrl(`${user.id}/avatar`);
