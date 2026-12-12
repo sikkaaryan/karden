@@ -1426,3 +1426,47 @@ button:not(:disabled):active{transform:scale(.975)}
 .karden-sequence-cta span{font-size:16px;margin-left:12px}
 @media(min-width:700px){.karden-sequence-hero{height:480px;max-height:480px}.karden-sequence-brand{bottom:18px}}
 @media(prefers-reduced-motion:reduce){.karden-sequence-image{animation:none!important}}
+
+
+/* Mobile visual-fit pass: show the full hero artwork and align game art to its frames. */
+.karden-lobby .karden-sequence-hero{
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  aspect-ratio: .78!important;
+  background:radial-gradient(ellipse at 50% 38%,#123b29 0%,#06170f 68%,#020805 100%)!important;
+}
+.karden-lobby .karden-sequence-visual{
+  inset:0!important;
+  background:transparent!important;
+}
+.karden-lobby .karden-sequence-image{
+  width:100%!important;
+  height:100%!important;
+  object-fit:contain!important;
+  object-position:center center!important;
+}
+.karden-lobby .karden-sequence-vignette{
+  background:linear-gradient(180deg,#02080500 55%,#02080545 76%,#020805e8 100%)!important;
+}
+.karden-lobby .lobby-main-grid .lobby-image-tile,
+.karden-lobby .lobby-mini-grid .lobby-image-tile{
+  display:block!important;
+  min-width:0!important;
+  aspect-ratio: .78!important;
+  height:auto!important;
+  padding:0!important;
+  background:#050b07!important;
+}
+.karden-lobby .lobby-main-grid .lobby-image-tile img,
+.karden-lobby .lobby-mini-grid .lobby-image-tile img{
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  object-fit:cover!important;
+  object-position:center!important;
+}
+@media(max-width:430px){
+  .karden-lobby .lobby-main-grid .lobby-image-tile,
+  .karden-lobby .lobby-mini-grid .lobby-image-tile{aspect-ratio:.78!important}
+}
