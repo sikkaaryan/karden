@@ -1470,3 +1470,29 @@ button:not(:disabled):active{transform:scale(.975)}
   .karden-lobby .lobby-main-grid .lobby-image-tile,
   .karden-lobby .lobby-mini-grid .lobby-image-tile{aspect-ratio:.78!important}
 }
+
+
+/* Final hero fit: use the portrait master at its native 9:16 composition.
+   The artwork already contains its own KARDEN lockup and CTA, so don't
+   layer a second brand/CTA over it. */
+.karden-lobby .karden-sequence-hero{
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  aspect-ratio:9 / 16!important;
+  overflow:hidden!important;
+  background:#03130b!important;
+}
+.karden-lobby .karden-sequence-visual{
+  position:absolute!important;
+  inset:0!important;
+}
+.karden-lobby .karden-sequence-image{
+  width:100%!important;
+  height:100%!important;
+  object-fit:cover!important;
+  object-position:center center!important;
+}
+.karden-lobby .karden-sequence-vignette{display:none!important}
+.karden-lobby .karden-sequence-brand{display:none!important}
