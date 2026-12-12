@@ -1,37 +1,41 @@
 {
-  "version": 3,
-  "storage": {
-    "provider": "supabase-storage",
-    "projectRef": "osqnoflarmkgwbrxtvwi",
-    "bucket": "karden-lobby-assets",
-    "publicRead": true
-  },
+  "version": 4,
   "assets": {
     "poster": {
-      "file": "karden-club-master-1080x1920.webp",
-      "width": 1080,
-      "height": 1920,
+      "file": "karden-club-master-4k-2160x3840.webp",
+      "width": 2160,
+      "height": 3840,
       "format": "webp",
-      "sourceMaster": "2160x3840",
-      "status": "generated-awaiting-upload"
+      "status": "committed"
+    },
+    "posterPng": {
+      "file": "karden-club-master-4k-2160x3840.png",
+      "width": 2160,
+      "height": 3840,
+      "format": "png",
+      "status": "committed",
+      "usage": "source-quality-fallback; not loaded by the lobby"
     },
     "animation": {
-      "file": "karden-club-loop-portrait.webp",
-      "width": 1080,
-      "height": 1920,
-      "frames": 24,
-      "fps": 24,
-      "frameDurationMs": 42,
+      "file": "karden-club-loop-4k-2160x3840.webp",
+      "width": 2160,
+      "height": 3840,
+      "frames": 23,
       "format": "animated-webp",
       "loop": true,
-      "status": "generated-awaiting-upload"
+      "status": "committed"
     }
   },
   "preload": {
-    "poster": "fetch-full-object-and-decode",
-    "animation": "fetch-full-object-and-decode",
-    "gate": "release-lobby-only-after-poster-and-animation-decode"
+    "poster": "fetch-complete-object-and-decode",
+    "animation": "fetch-complete-object-and-decode",
+    "gate": "release-lobby-only-after-poster-and-animation-are-loaded-and-decoded",
+    "reducedMotion": "poster-only"
   },
-  "cacheControl": "31536000",
-  "note": "Bucket already exists and is public-read. Do not add public upload policies. Upload these exact generated binary assets administratively; then the lobby preloader will fetch and decode both before releasing the loading screen."
+  "delivery": {
+    "provider": "same-origin-public-assets",
+    "directory": "/lobby/hero-sequence/",
+    "cache": "browser-and-deployment-cache"
+  },
+  "note": "The 4K WebP poster and animated WebP are used by the lobby. The PNG is retained as a high-quality static source but is not downloaded by the client."
 }
