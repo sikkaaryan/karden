@@ -9,7 +9,6 @@ type FriendList = { friends: Friend[]; incoming: Friend[]; outgoing: Friend[] };
 type Profile = { friendCode: string };
 
 export function ClubTools({ displayName, avatar }: { displayName: string; avatar: string }) {
-  const [expanded, setExpanded] = useState(false);
   const [friendCode, setFriendCode] = useState("");
   const [myCode, setMyCode] = useState("");
   const [friends, setFriends] = useState<FriendList>({ friends: [], incoming: [], outgoing: [] });
@@ -37,7 +36,7 @@ export function ClubTools({ displayName, avatar }: { displayName: string; avatar
     }
   }, [displayName, avatar]);
 
-  useEffect(() => { if (!expanded) return; void load(); const poll = window.setInterval(() => void load(), 12000); return () => window.clearInterval(poll); }, [expanded, load]);
+  useEffect(() => { void load(); const poll = window.setInterval(() => void load(), 12000); return () => window.clearInterval(poll); }, [load]);
 
 
   async function addFriend() {
@@ -106,12 +105,8 @@ export function ClubTools({ displayName, avatar }: { displayName: string; avatar
   }
 
   return (
-    <section className="panel w-full max-w-md mt-4">
-      <button type="button" onClick={() => setExpanded((v) => !v)} className="w-full flex items-center justify-between p-4 text-left">
-        <span className="flex items-center gap-2 text-sm"><Users size={16} className="gold"/> Friends</span>
-        <span className="gold text-xs">{expanded ? "Close" : "Open"}</span>
-      </button>
-      {expanded && <div className="px-4 pb-4 space-y-4">
+    <section className="panel w-full max-w-md mt-4 px-4 py-4 space-y-4">
+      <div className="flex items-center gap-2 text-sm"><Users size={16} className="gold"/> Friends</div>
         <div className="rounded-xl border border-[var(--line)] bg-white/[.025] p-3">
           <p className="eyebrow mb-2">Your KARDEN friend code</p>
           <div className="flex items-center gap-2">
@@ -152,7 +147,6 @@ export function ClubTools({ displayName, avatar }: { displayName: string; avatar
 
         {message && <p className="text-xs text-emerald-300">{message}</p>}
         {error && <p className="text-xs text-red-300">{error}</p>}
-      </div>}
     </section>
   );
 }
