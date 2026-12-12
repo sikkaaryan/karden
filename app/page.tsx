@@ -25,7 +25,7 @@ export default function Home(){
  </header>
   {sequenceFailed
    ? <LobbyHero3D onPlay={enter} onReady={()=>setSceneReady(true)} onError={()=>setSceneFailed(true)}/>
-   : <LobbyHeroSequence onPlay={enter} onReady={()=>setSceneReady(true)} onError={()=>setSequenceFailed(true)}/>
+   : <LobbyHeroSequence onPlay={enter} onReady={()=>setSceneReady(true)} onError={()=>setSequenceFailed(true)}/>}
  {sceneFailed&&<p role="status" className="mb-3 rounded-xl bg-amber-400/10 p-3 text-xs text-amber-100">3D graphics could not start on this device. The rest of the club is ready.</p>}{error&&<p className="mb-3 rounded-xl bg-red-400/10 p-3 text-xs text-red-200">{error}</p>}{friendNotice&&<p role="status" className="mb-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-200">{friendNotice}</p>}
  <section id="games" className="space-y-3">
  <div className="lobby-section-heading"><span><Crown size={17}/> MAIN GAMES</span><small>3 GAMES</small></div><div className="lobby-game-grid lobby-main-grid"><Link href="/games/blackjack" aria-label="Play Blackjack" className="lobby-image-tile"><img src="/lobby/blackjack.WEBP" alt="Blackjack game tile" className="lobby-complete-tile-image"/></Link><Link href="/games/teen-patti" aria-label="Play Teen Patti" className="lobby-image-tile"><img src="/lobby/teenpatti.WEBP" alt="Teen Patti game tile" className="lobby-complete-tile-image"/></Link><Link href="/games/uno" aria-label="Play Classic UNO" className="lobby-image-tile"><img src="/lobby/uno.WEBP" alt="Classic UNO game tile" className="lobby-complete-tile-image"/></Link></div></section>
