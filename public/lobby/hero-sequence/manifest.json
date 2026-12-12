@@ -1,31 +1,37 @@
 {
-  "version": 2,
+  "version": 3,
   "storage": {
     "provider": "supabase-storage",
     "projectRef": "osqnoflarmkgwbrxtvwi",
     "bucket": "karden-lobby-assets",
     "publicRead": true
   },
-  "poster": {
-    "file": "karden-club-master-1080x1920.webp",
-    "source": "2160x3840 master",
-    "width": 1080,
-    "height": 1920,
-    "format": "webp"
-  },
-  "animation": {
-    "file": "karden-club-loop-portrait.webp",
-    "frames": 16,
-    "width": 1080,
-    "height": 1920,
-    "format": "animated-webp",
-    "loop": true,
-    "frameDurationMs": 120
+  "assets": {
+    "poster": {
+      "file": "karden-club-master-1080x1920.webp",
+      "width": 1080,
+      "height": 1920,
+      "format": "webp",
+      "sourceMaster": "2160x3840",
+      "status": "generated-awaiting-upload"
+    },
+    "animation": {
+      "file": "karden-club-loop-portrait.webp",
+      "width": 1080,
+      "height": 1920,
+      "frames": 24,
+      "fps": 24,
+      "frameDurationMs": 42,
+      "format": "animated-webp",
+      "loop": true,
+      "status": "generated-awaiting-upload"
+    }
   },
   "preload": {
     "poster": "fetch-full-object-and-decode",
     "animation": "fetch-full-object-and-decode",
-    "gate": "release-lobby-only-after-both-assets-ready"
+    "gate": "release-lobby-only-after-poster-and-animation-decode"
   },
-  "note": "Production portrait assets are stored in Supabase Storage. No public upload policy is granted; uploads are administrative only."
+  "cacheControl": "31536000",
+  "note": "Bucket already exists and is public-read. Do not add public upload policies. Upload these exact generated binary assets administratively; then the lobby preloader will fetch and decode both before releasing the loading screen."
 }
