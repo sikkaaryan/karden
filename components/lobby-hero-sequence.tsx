@@ -8,14 +8,12 @@ type Props = {
   onPlay?: () => void;
 };
 
-const STORAGE_BASE = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/karden-lobby-assets`;
-const HERO_SEQUENCE = `${STORAGE_BASE}/karden-club-loop-portrait.webp`;
-const HERO_POSTER = `${STORAGE_BASE}/karden-club-master-1080x1920.webp`;
+const HERO_SEQUENCE = "/lobby/hero-sequence/karden-club-loop-4k-2160x3840.webp";
+const HERO_POSTER = "/lobby/hero-sequence/karden-club-master-4k-2160x3840.webp";
 
 /**
- * KARDEN's pre-rendered portrait hero. Both full assets are fetched and decoded
- * before the lobby boot gate is released. The poster remains the reduced-motion
- * and animation-failure fallback.
+ * Fetches the complete poster and animated WebP before releasing the lobby
+ * boot gate. The poster is retained for reduced-motion and failure fallback.
  */
 export function LobbyHeroSequence({ onReady, onError, onPlay }: Props) {
   const callbacks = useRef({ onReady, onError });
@@ -40,28 +38,27 @@ export function LobbyHeroSequence({ onReady, onError, onPlay }: Props) {
     let sequenceObjectUrl: string | null = null;
 
     const fetchAndDecode = async (url: string) => {
-      const response = await fetch(url, { cache: "force-cache", credentials: "omit" });
+      const response = await fetch(url, { cache: "force-cache", credentials: "same-origin" });
       if (!response.ok) throw new Error(`KARDEN hero asset failed: ${response.status}`);
-      // Fetch the complete object before resolving; this prevents a partial
-      // first-frame display from releasing the loading screen.
+      // blob() resolves only after the complete asset has downloaded.
       const blob = await response.blob();
       const objectUrl = URL.createObjectURL(blob);
       const image = new Image();
       image.decoding = "async";
       image.src = objectUrl;
-      if (image.decode) await image.decode();
-      else await new Promise<void>((resolve, reject) => {
-        image.onload = () => resolve();
-        image.onerror = () => reject(new Error("KARDEN hero image decode failed"));
-      });
+      if (image.decode) {
+        await image.decode();
+      } else {
+        await new Promise<void>((resolve, reject) => {
+          image.onload = () => resolve();
+          image.onerror = () => reject(new Error("KARDEN hero image decode failed"));
+        });
+      }
       return objectUrl;
     };
 
     void (async () => {
       try {
-        if (!process.env.NEXT_PUBLIC_SUPABASE_URL) {
-          throw new Error("NEXT_PUBLIC_SUPABASE_URL is not configured");
-        }
         posterObjectUrl = await fetchAndDecode(HERO_POSTER);
         if (!reducedMotion) sequenceObjectUrl = await fetchAndDecode(HERO_SEQUENCE);
         if (!active) {
@@ -73,7 +70,7 @@ export function LobbyHeroSequence({ onReady, onError, onPlay }: Props) {
         setSequenceUrl(sequenceObjectUrl);
         setSequenceReady(true);
         callbacks.current.onReady?.();
-      } catch (error) {
+      } catch {
         if (!active) return;
         if (posterObjectUrl) URL.revokeObjectURL(posterObjectUrl);
         if (sequenceObjectUrl) URL.revokeObjectURL(sequenceObjectUrl);
