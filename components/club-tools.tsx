@@ -106,7 +106,7 @@ export function ClubTools({ displayName, avatar, onBack }: { displayName: string
 
   return (
     <section className="panel w-full max-w-md mt-4 px-4 py-4 space-y-4">
-        {onBack && <button type="button" onClick={onBack} className="secondary inline-flex min-h-11 items-center gap-2 px-4" aria-label="Back to lobby"><ArrowLeft size={18}/><span>Back to lobby</span></button>}
+        {onBack && <div className="sticky top-0 z-[250] -mx-4 -mt-4 mb-2 border-b border-[#c9a96e]/40 bg-[#092016] px-4 py-3" style={{ paddingTop: "max(12px, env(safe-area-inset-top))" }}><button type="button" onClick={onBack} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-[#d8b66f] bg-[#c9a96e] px-4 text-sm font-semibold text-[#07130d] shadow-lg" aria-label="Back to lobby"><ArrowLeft size={20}/><span>BACK TO LOBBY</span></button></div>}
         <div className="rounded-xl border border-[var(--line)] bg-white/[.025] p-3">
           <p className="eyebrow mb-2">Your KARDEN friend code</p>
           <div className="flex items-center gap-2">
