@@ -16,7 +16,8 @@
     "lucide-react": "0.468.0",
     "next": "15.5.29",
     "react": "19.1.1",
-    "react-dom": "19.1.1"
+    "react-dom": "19.1.1",
+    "three": "0.150.1"
   },
   "overrides": {
     "postcss": "8.5.23"
@@ -30,6 +31,7 @@
     "eslint-config-next": "15.5.29",
     "tailwindcss": "4.3.5",
     "typescript": "5.8.3",
-    "playwright": "1.65.1"
+    "playwright": "1.65.1",
+    "@types/three": "0.150.1"
   }
 }

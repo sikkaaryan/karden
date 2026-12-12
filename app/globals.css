@@ -1157,3 +1157,381 @@ button:not(:disabled):active{transform:scale(.975)}
  .karden-lobby .hero-cards span{width:58px;height:84px}
  .karden-lobby .hero-cards span.back{width:72px;height:98px}
 }
+
+
+
+/* Cinematic raster-art lobby: real artwork, layered compositing, GPU transforms */
+.karden-lobby .lobby-shell{max-width:672px}
+.karden-lobby .lobby-header-refined{border-bottom:1px solid #d7b97830;padding-top:5px;padding-bottom:13px}
+.lobby-identity{max-width:calc(100% - 56px);border:0;background:none;color:#f8e7c5}
+.lobby-identity-avatar{flex:none;display:grid;place-items:center;width:58px;height:58px;border:2px solid #dbb86a;border-radius:50%;background:#092419;box-shadow:0 0 0 4px #d2aa5530,0 4px 20px #000a;overflow:hidden}
+.lobby-identity-name{font:600 clamp(20px,5vw,26px)/1.2 Georgia,serif;color:#f2dfb5;letter-spacing:.02em}
+.lobby-identity-subtitle{margin-top:5px;color:#c7a76c;font-size:9px;letter-spacing:.2em}
+.lobby-profile-link{width:43px;height:43px;display:grid;place-items:center;border:1px solid #cba66a88;border-radius:15px;background:linear-gradient(145deg,#1c4934,#08150e);color:#e9c98b;box-shadow:0 5px 16px #0007}
+.karden-lobby .lobby-nav-refined{margin-top:14px;box-shadow:0 8px 25px #0008}
+.karden-cinematic-hero{position:relative;isolation:isolate;overflow:hidden;min-height:420px;margin:17px 0 12px;border:1px solid #c9a35c;border-radius:23px;background:#07150e;box-shadow:0 18px 45px #000b,0 0 0 1px #d8b76b25,inset 0 1px #fff3}
+.karden-cinematic-stage{position:absolute;inset:-2%;overflow:hidden;--hero-x:0;--hero-y:0;transform:perspective(1100px) rotateY(calc(var(--hero-x)*-2deg)) rotateX(calc(var(--hero-y)*2deg));transition:transform .3s ease-out;will-change:transform}
+.karden-cinematic-art{object-fit:cover;object-position:center 40%;transform:scale(1.1);filter:saturate(1.18) contrast(1.1) brightness(.9);animation:karden-cinematic-breathe 11s ease-in-out infinite alternate}
+.karden-cinematic-depth{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 36%,transparent 5%,#04100b22 56%,#030a07a8 100%);pointer-events:none}
+.karden-cinematic-light{position:absolute;inset:0;background:radial-gradient(ellipse at 45% 34%,#f3c47724,transparent 52%),linear-gradient(110deg,transparent 38%,#fff2 50%,transparent 61%);background-size:100% 100%,250% 100%;animation:karden-cinematic-light 13s ease-in-out infinite alternate;mix-blend-mode:screen;pointer-events:none}
+.karden-cinematic-shimmer{position:absolute;inset:0;background:radial-gradient(circle at 25% 35%,#fff7d8bd 0 1px,transparent 3px),radial-gradient(circle at 75% 20%,#f8cd7e9e 0 1px,transparent 3px),radial-gradient(circle at 63% 64%,#ffe6a1a1 0 1px,transparent 3px);background-size:180px 210px,240px 260px,190px 190px;opacity:.5;animation:karden-cinematic-sparks 12s linear infinite;pointer-events:none}
+.karden-cinematic-vignette{position:absolute;inset:0;background:linear-gradient(to bottom,#04110b0a 0%,transparent 35%,#04120b88 65%,#030905f7 96%);pointer-events:none}
+.karden-cinematic-content{position:absolute;z-index:2;bottom:21px;left:15px;right:15px;text-align:center;pointer-events:none}
+.karden-cinematic-overline{font-size:9px;letter-spacing:.25em;color:#f0d69e;text-shadow:0 2px 7px #000}
+.karden-cinematic-content h1{font:700 clamp(39px,10vw,62px)/1.15 Georgia,serif;letter-spacing:.15em;margin:5px 0 2px;background:linear-gradient(#fff0c6,#dfba69 60%,#9c6e33);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 10px #000b)}
+.karden-cinematic-tagline{font-size:8px;letter-spacing:.22em;color:#e4d3ae}
+.karden-cinematic-cta{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:16px;margin-top:15px;min-width:174px;padding:12px 22px;border:1px solid #f5d898;border-radius:999px;background:linear-gradient(180deg,#f5d997,#c08a3c);color:#1b140a;font-size:12px;font-weight:800;letter-spacing:.13em;box-shadow:0 5px 0 #745023,0 10px 23px #0009;transition:transform .2s,box-shadow .2s}
+.karden-cinematic-cta:active{transform:translateY(3px);box-shadow:0 2px 0 #745023,0 5px 12px #0009}
+.karden-lobby .lobby-image-tile{position:relative;overflow:hidden;transform:perspective(900px) translateZ(0);transition:transform .3s ease,filter .3s ease,box-shadow .3s ease;border:1px solid #c99e59a8;border-radius:14px;box-shadow:0 7px 18px #0008}
+.karden-lobby .lobby-image-tile img{display:block;transition:transform .5s ease,filter .3s ease}
+.karden-lobby .lobby-image-tile:active{transform:perspective(900px) translateY(2px) scale(.97)}
+.karden-lobby .lobby-main-grid{gap:10px}
+.karden-lobby .lobby-mini-grid{gap:7px}
+.karden-lobby .lobby-section-heading{margin-top:21px;margin-bottom:12px}
+.karden-lobby #friends .karden-tools{overflow:hidden;border-radius:18px}
+@keyframes karden-cinematic-breathe{from{transform:scale(1.1) translateY(0)}to{transform:scale(1.17) translateY(-1.2%)}}
+@keyframes karden-cinematic-light{from{background-position:0 0,-60% 0;opacity:.6}to{background-position:0 0,110% 0;opacity:1}}
+@keyframes karden-cinematic-sparks{from{background-position:0 0,0 0,0 0}to{background-position:0 -180px,60px -150px,-70px -190px}}
+@media(hover:hover){.karden-lobby .lobby-image-tile:hover{transform:perspective(900px) rotateX(3deg) rotateY(-3deg) translateY(-4px);box-shadow:0 15px 25px #0009}.karden-lobby .lobby-image-tile:hover img{transform:scale(1.05);filter:saturate(1.1)}}
+@media(min-width:540px){.karden-cinematic-hero{min-height:490px}.karden-cinematic-content{bottom:27px}}
+@media(max-width:380px){.karden-cinematic-hero{min-height:380px}.karden-cinematic-content h1{font-size:36px}.karden-cinematic-cta{padding:10px 18px;margin-top:12px}.lobby-identity-avatar{width:52px;height:52px}}
+@media(prefers-reduced-motion:reduce){.karden-cinematic-art,.karden-cinematic-light,.karden-cinematic-shimmer{animation:none!important}.karden-cinematic-stage,.karden-lobby .lobby-image-tile,.karden-lobby .lobby-image-tile img{transition:none!important}}
+
+
+/* Follow-up fixes from mobile lobby review */
+.karden-lobby .lobby-header-refined{display:flex;align-items:center}
+.lobby-friends-trigger{width:auto;min-width:48px;padding:0 13px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.08em}
+.karden-lobby .lobby-nav-refined button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;color:inherit;background:transparent;border:0;font:inherit}
+.karden-friends-overlay{position:fixed;inset:0;z-index:200;display:flex;justify-content:flex-end;background:#0009;backdrop-filter:blur(7px)}
+.karden-friends-backdrop{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent}
+.karden-friends-drawer{position:relative;z-index:1;width:min(92vw,420px);height:100%;overflow:auto;background:linear-gradient(160deg,#123a29,#07140d 65%);border-left:1px solid #d4b36b88;box-shadow:-20px 0 55px #000b;padding-bottom:env(safe-area-inset-bottom)}
+.karden-friends-drawer .panel{max-width:none}
+.karden-friends-drawer .karden-tools{margin-top:10px}
+.karden-cinematic-hero{min-height:560px}
+.karden-cinematic-stage{inset:0}
+.karden-cinematic-art{object-fit:contain;object-position:center center;transform:scale(1);filter:saturate(1.14) contrast(1.08) brightness(.88);animation:karden-cinematic-breathe 13s ease-in-out infinite alternate}
+.karden-hero-3d-model{position:absolute;z-index:2;left:50%;top:24%;width:min(82%,370px);height:42%;transform:translateX(-50%);background:transparent;--poster-color:transparent;filter:drop-shadow(0 15px 22px #000b);pointer-events:auto}
+.karden-cinematic-depth{background:linear-gradient(to bottom,#020a0740 0%,transparent 38%,#04120b44 60%,#030905e8 100%)}
+.karden-cinematic-content{bottom:20px}
+@media(max-width:430px){.karden-cinematic-hero{min-height:550px}.karden-hero-3d-model{top:26%;height:39%;width:88%}.karden-cinematic-art{object-position:center center}}
+@media(min-width:540px){.karden-cinematic-hero{min-height:660px}.karden-hero-3d-model{top:23%;height:45%;width:min(80%,440px)}}
+@media(prefers-reduced-motion:reduce){.karden-cinematic-art{animation:none!important}.karden-hero-3d-model{pointer-events:auto}}
+
+
+/* Real-time Three.js casino scene */
+.karden-cinematic-hero{position:relative;isolation:isolate;overflow:hidden;min-height:590px;background:#06130e;border:1px solid #b98d4d;border-radius:25px;box-shadow:0 22px 60px #000c,inset 0 1px #fff2}
+.karden-casino-scene{position:absolute;inset:0;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#174d35 0%,#091d14 48%,#030906 100%)}
+.karden-casino-canvas{display:block;width:100%;height:100%;outline:0}
+.karden-scene-loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#e6c27b;font-family:Georgia,serif;font-size:30px;letter-spacing:.22em}
+.karden-scene-loading i{width:88px;height:2px;background:linear-gradient(90deg,transparent,#e6c27b,transparent);animation:karden-scene-pulse 1.4s ease-in-out infinite}
+.karden-cinematic-vignette{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#02090628 0%,transparent 25%,transparent 56%,#020906dc 100%),radial-gradient(ellipse at center,transparent 36%,#02090655 100%)}
+.karden-cinematic-content{z-index:5;pointer-events:none;position:absolute;left:0;right:0;bottom:23px;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 14px}
+.karden-cinematic-content>*{pointer-events:auto}
+.karden-cinematic-overline{font-size:10px;letter-spacing:.3em;color:#e6c27b;text-shadow:0 2px 10px #000}
+.karden-cinematic-content h1{font-family:Georgia,serif;font-size:clamp(42px,12vw,66px);line-height:1;margin:6px 0;color:#f4d894;letter-spacing:.14em;text-shadow:0 4px 24px #000,0 0 25px #d7a94c55}
+.karden-cinematic-tagline{font-size:9px;letter-spacing:.24em;color:#f1dfb7;text-shadow:0 2px 10px #000}
+.karden-cinematic-cta{display:flex;align-items:center;gap:14px;margin-top:15px;border:1px solid #ffe1a0;border-radius:999px;padding:13px 27px;background:linear-gradient(180deg,#f2d18b,#b47b32);color:#201507;font-size:12px;font-weight:900;letter-spacing:.14em;box-shadow:0 6px 0 #633d17,0 12px 30px #0009}
+@keyframes karden-scene-pulse{0%,100%{opacity:.35;transform:scaleX(.7)}50%{opacity:1;transform:scaleX(1.15)}}
+@media(max-width:430px){.karden-cinematic-hero{min-height:570px}.karden-cinematic-content{bottom:20px}.karden-cinematic-content h1{font-size:46px}}
+@media(min-width:540px){.karden-cinematic-hero{min-height:690px}}
+@media(prefers-reduced-motion:reduce){.karden-scene-loading i{animation:none}}
+
+
+/* KARDEN startup gate — keep the lobby covered until identity, tile art and the first WebGL frame are ready. */
+.karden-boot-screen{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px;background:radial-gradient(ellipse at 50% 38%,#153c2b 0%,#08180f 48%,#030806 100%);color:#f2d99c;}
+.karden-boot-mark{font:700 clamp(42px,12vw,64px)/1 Georgia,serif;letter-spacing:.24em;padding-left:.24em;text-shadow:0 0 35px #d5ad6155,0 5px 18px #000;}
+.karden-boot-kicker{margin-top:14px;color:#c6a66a;font-size:9px;letter-spacing:.42em;padding-left:.42em;}
+.karden-boot-track{width:min(260px,72vw);height:2px;margin-top:42px;overflow:hidden;background:#d6b56a35;border-radius:4px;}
+.karden-boot-track i{display:block;height:100%;background:linear-gradient(90deg,#98703a,#f7dfa0);box-shadow:0 0 12px #e7c77c;transition:width .28s ease;}
+.karden-boot-status{margin-top:15px;color:#d8c69e;font-size:9px;letter-spacing:.2em;text-align:center;}
+@media(prefers-reduced-motion:reduce){.karden-boot-track i{transition:none}}
+
+
+/* KARDEN private-club hero finish: framed, cinematic, emerald-and-brass */
+.karden-cinematic-hero{
+  min-height:610px!important;
+  border:1px solid #d6ad63!important;
+  border-radius:26px!important;
+  background:
+    radial-gradient(ellipse at 50% 62%,#174832 0%,#07170f 62%,#030805 100%)!important;
+  box-shadow:0 24px 70px #000c,0 0 0 1px #f0d28b25,inset 0 1px #fff5!important;
+}
+.karden-casino-scene{background:radial-gradient(ellipse at 50% 38%,#163b29 0%,#07150e 65%,#020704 100%)!important}
+.karden-cinematic-vignette{
+  background:
+    linear-gradient(180deg,#02080508 0%,#02080508 40%,#03100a38 58%,#020805e8 82%,#020805fa 100%),
+    radial-gradient(ellipse at 50% 42%,transparent 35%,#02080555 100%)!important;
+}
+.karden-cinematic-content{bottom:27px!important;left:12px!important;right:12px!important}
+.karden-cinematic-overline{
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  font-size:9px!important;letter-spacing:.34em!important;color:#f0d99f!important;
+}
+.karden-cinematic-overline:before,.karden-cinematic-overline:after{
+  content:"";display:block;width:25px;height:1px;background:linear-gradient(90deg,transparent,#cda45c);
+}
+.karden-cinematic-overline:after{transform:scaleX(-1)}
+.karden-cinematic-content h1{
+  font-size:clamp(43px,12vw,68px)!important;letter-spacing:.13em!important;
+  margin:7px 0 3px!important;
+  background:linear-gradient(180deg,#fff1bd 0%,#e5bd6b 52%,#9c6a2d 100%)!important;
+  -webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;
+  filter:drop-shadow(0 5px 14px #000d)!important;
+}
+.karden-cinematic-content h1:before{
+  content:"♛";display:block;font-size:23px;line-height:1.05;letter-spacing:0;
+  color:#e7c276;text-shadow:0 2px 12px #d49c3c66;
+}
+.karden-cinematic-tagline{font-size:8px!important;letter-spacing:.25em!important;color:#e9d8b3!important}
+.karden-cinematic-cta{
+  min-width:190px!important;padding:13px 28px!important;margin-top:16px!important;
+  border:1px solid #ffdfa0!important;
+  background:linear-gradient(180deg,#f7dda0 0%,#d4a34f 54%,#a96e2c 100%)!important;
+  box-shadow:0 5px 0 #68421d,0 12px 28px #000b,inset 0 1px #fff9!important;
+}
+@media(max-width:430px){
+  .karden-cinematic-hero{min-height:610px!important}
+  .karden-cinematic-content{bottom:25px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .karden-cinematic-content h1:before{animation:none!important}
+}
+
+
+/* Final mobile hero sizing override: the featured 3D tile must fit the phone viewport. */
+.karden-lobby .karden-cinematic-hero{
+  width:100%!important;
+  height:clamp(360px,112vw,460px)!important;
+  min-height:0!important;
+  max-height:460px!important;
+  aspect-ratio:auto!important;
+  margin:14px 0 12px!important;
+  overflow:hidden!important;
+}
+.karden-lobby .karden-cinematic-hero.karden-feature{
+  min-height:0!important;
+  height:clamp(360px,112vw,460px)!important;
+  aspect-ratio:auto!important;
+}
+.karden-lobby .karden-cinematic-hero .karden-casino-scene{
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+}
+.karden-lobby .karden-cinematic-hero .karden-casino-canvas{
+  width:100%!important;
+  height:100%!important;
+}
+.karden-lobby .karden-cinematic-content{
+  bottom:20px!important;
+}
+@media(min-width:700px){
+  .karden-lobby .karden-cinematic-hero,
+  .karden-lobby .karden-cinematic-hero.karden-feature{
+    height:520px!important;
+    max-height:520px!important;
+  }
+}
+
+
+/* Compact single-home lobby: remove the duplicate tab rail and keep all 9 games in view. */
+.karden-lobby .lobby-nav-refined{display:none!important}
+.karden-lobby .lobby-shell{padding-top:max(8px,env(safe-area-inset-top))!important;padding-bottom:max(12px,env(safe-area-inset-bottom))!important}
+.karden-lobby .karden-cinematic-hero,
+.karden-lobby .karden-cinematic-hero.karden-feature{
+  height:clamp(300px,82vw,350px)!important;
+  min-height:0!important;
+  max-height:350px!important;
+  margin:8px 0 10px!important;
+  aspect-ratio:auto!important;
+}
+.karden-lobby .karden-cinematic-content{bottom:12px!important}
+.karden-lobby .karden-cinematic-content h1{font-size:clamp(34px,9vw,48px)!important;margin:3px 0 2px!important}
+.karden-lobby .karden-cinematic-tagline{font-size:7px!important;letter-spacing:.18em!important}
+.karden-lobby .karden-cinematic-cta{min-width:150px!important;padding:9px 18px!important;margin-top:8px!important;font-size:11px!important}
+.karden-lobby #games{gap:8px!important}
+.karden-lobby .lobby-section-heading{margin-bottom:4px!important}
+.karden-lobby .lobby-main-grid{gap:7px!important}
+.karden-lobby .lobby-mini-grid{gap:6px!important}
+.karden-lobby .lobby-main-grid .lobby-image-tile,
+.karden-lobby .lobby-mini-grid .lobby-image-tile{border-radius:12px!important}
+@media(min-width:700px){
+ .karden-lobby .karden-cinematic-hero,.karden-lobby .karden-cinematic-hero.karden-feature{height:420px!important;max-height:420px!important}
+}
+
+
+/* Visual-composition rebuild: reserve a dedicated image stage above the brand lockup. */
+.karden-lobby .karden-cinematic-hero,
+.karden-lobby .karden-cinematic-hero.karden-feature{
+  height:clamp(330px,88vw,390px)!important;
+  min-height:0!important;
+  max-height:390px!important;
+  background:radial-gradient(ellipse at 50% 42%,#164d35 0%,#07180f 60%,#020805 100%)!important;
+}
+.karden-lobby .karden-cinematic-hero .karden-casino-scene{
+  inset:0 0 31% 0!important;
+  height:69%!important;
+  background:radial-gradient(ellipse at 50% 45%,#1a6041 0%,#0b281b 56%,#030b07 100%)!important;
+}
+.karden-lobby .karden-cinematic-hero .karden-casino-scene canvas{
+  display:block;width:100%!important;height:100%!important;
+}
+.karden-lobby .karden-cinematic-vignette{
+  background:linear-gradient(180deg,#02080508 0%,#02080500 48%,#06170f55 64%,#06170ff2 75%,#020805 100%)!important;
+}
+.karden-lobby .karden-cinematic-content{
+  bottom:10px!important;
+  padding:0 12px!important;
+  gap:0!important;
+}
+.karden-lobby .karden-cinematic-overline{
+  font-size:8px!important;letter-spacing:.25em!important;
+  margin:0 0 1px!important;
+}
+.karden-lobby .karden-cinematic-content h1{
+  font-size:clamp(34px,9.5vw,46px)!important;
+  line-height:.98!important;margin:1px 0 3px!important;
+}
+.karden-lobby .karden-cinematic-content h1:before{font-size:16px!important}
+.karden-lobby .karden-cinematic-tagline{font-size:7px!important;letter-spacing:.17em!important;margin:0!important}
+.karden-lobby .karden-cinematic-cta{
+  min-width:150px!important;padding:8px 18px!important;margin-top:7px!important;font-size:10px!important;
+}
+@media(min-width:700px){
+ .karden-lobby .karden-cinematic-hero,.karden-lobby .karden-cinematic-hero.karden-feature{height:480px!important;max-height:480px!important}
+ .karden-lobby .karden-cinematic-hero .karden-casino-scene{inset:0 0 29% 0!important;height:71%!important}
+ .karden-lobby .karden-cinematic-content{bottom:16px!important}
+}
+@media(prefers-reduced-motion:no-preference){
+ .karden-lobby .karden-cinematic-vignette:after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(112deg,transparent 28%,#e9c77b0c 48%,transparent 66%);
+  transform:translateX(-100%);animation:karden-luxury-light-sweep 9s ease-in-out infinite;
+ }
+ @keyframes karden-luxury-light-sweep{0%,18%{transform:translateX(-100%)}70%,100%{transform:translateX(100%)}}
+}
+
+
+/* Pre-rendered cinematic hero. Binary master/loop assets are added separately. */
+.karden-sequence-hero{position:relative;isolation:isolate;overflow:hidden;min-height:clamp(330px,88vw,390px);height:clamp(330px,88vw,390px);border:1px solid #c9a96e;border-radius:30px;background:#03130b;box-shadow:inset 0 0 0 1px #f5d99b22,0 18px 45px #0008}
+.karden-sequence-visual{position:absolute;inset:0 0 24%}
+.karden-sequence-image{width:100%;height:100%;display:block;object-fit:cover;object-position:center 47%}
+.karden-sequence-vignette{position:absolute;inset:0;background:linear-gradient(180deg,#03130b00 50%,#03130b55 76%,#03130bf5 100%),radial-gradient(ellipse at 50% 45%,transparent 35%,#0008 100%);pointer-events:none}
+.karden-sequence-brand{position:absolute;z-index:2;left:12px;right:12px;bottom:13px;display:flex;flex-direction:column;align-items:center;text-align:center;color:#f3d795}
+.karden-sequence-overline{font-size:8px;letter-spacing:.28em;margin-bottom:4px;text-shadow:0 2px 8px #000}
+.karden-sequence-brand h1{font:700 clamp(38px,10vw,48px)/.98 Georgia,serif;letter-spacing:.13em;margin:0;text-shadow:0 4px 14px #000}
+.karden-sequence-brand p{font-size:7px;letter-spacing:.18em;color:#d7c69d;margin:5px 0 0}
+.karden-sequence-cta{margin-top:9px;min-width:154px;padding:10px 20px;border-radius:999px;border:1px solid #fff0b7;background:linear-gradient(180deg,#ffe6a3,#d49b3f 70%,#9c6726);color:#211407;font-size:10px;font-weight:800;letter-spacing:.16em;box-shadow:0 5px 0 #5b3918,0 10px 24px #0007}
+.karden-sequence-cta span{font-size:16px;margin-left:12px}
+@media(min-width:700px){.karden-sequence-hero{height:480px;max-height:480px}.karden-sequence-brand{bottom:18px}}
+@media(prefers-reduced-motion:reduce){.karden-sequence-image{animation:none!important}}
+
+
+
+/* KARDEN V2 mobile lobby correction — compact hero, visible copy, reliable tile taps. */
+.karden-lobby .karden-sequence-hero{
+  position:relative!important;
+  display:block!important;
+  width:100%!important;
+  height:clamp(330px,88vw,390px)!important;
+  min-height:330px!important;
+  max-height:390px!important;
+  aspect-ratio:auto!important;
+  overflow:hidden!important;
+  border:1px solid #c9a96e!important;
+  border-radius:26px!important;
+  background:#03130b!important;
+  isolation:isolate!important;
+}
+.karden-lobby .karden-sequence-visual{
+  position:absolute!important;
+  inset:0 0 30%!important;
+  overflow:hidden!important;
+}
+.karden-lobby .karden-sequence-image{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  object-fit:cover!important;
+  object-position:center 48%!important;
+}
+.karden-lobby .karden-sequence-vignette{
+  display:block!important;
+  position:absolute!important;
+  inset:0!important;
+  pointer-events:none!important;
+  background:linear-gradient(180deg,#02080500 48%,#03130b88 82%,#03130b 100%)!important;
+}
+.karden-lobby .karden-sequence-brand{
+  display:flex!important;
+  position:absolute!important;
+  z-index:4!important;
+  left:12px!important;
+  right:12px!important;
+  bottom:13px!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  text-align:center!important;
+  pointer-events:none!important;
+}
+.karden-lobby .karden-sequence-overline,
+.karden-lobby .karden-sequence-brand h1,
+.karden-lobby .karden-sequence-brand p{display:block!important}
+.karden-lobby .karden-sequence-overline{font-size:8px!important;letter-spacing:.25em!important;margin:0 0 3px!important}
+.karden-lobby .karden-sequence-brand h1{font-size:clamp(34px,9vw,46px)!important;line-height:1!important;letter-spacing:.13em!important;margin:0!important}
+.karden-lobby .karden-sequence-brand p{font-size:7px!important;letter-spacing:.16em!important;margin:4px 0 0!important}
+.karden-lobby .karden-sequence-cta{
+  display:inline-flex!important;
+  position:relative!important;
+  z-index:6!important;
+  align-items:center!important;
+  justify-content:center!important;
+  min-width:154px!important;
+  min-height:42px!important;
+  margin-top:8px!important;
+  pointer-events:auto!important;
+  touch-action:manipulation!important;
+}
+
+/* The source artwork is already complete; preserve its natural proportions. */
+.karden-lobby .lobby-main-grid,
+.karden-lobby .lobby-mini-grid{position:relative!important;z-index:1!important}
+.karden-lobby .lobby-main-grid .lobby-image-tile,
+.karden-lobby .lobby-mini-grid .lobby-image-tile{
+  position:relative!important;
+  z-index:2!important;
+  display:block!important;
+  min-width:0!important;
+  width:100%!important;
+  height:auto!important;
+  aspect-ratio: .82!important;
+  padding:0!important;
+  overflow:hidden!important;
+  border-radius:14px!important;
+  line-height:0!important;
+  pointer-events:auto!important;
+  touch-action:manipulation!important;
+  cursor:pointer!important;
+}
+.karden-lobby .lobby-main-grid .lobby-complete-tile-image,
+.karden-lobby .lobby-mini-grid .lobby-complete-tile-image{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:100%!important;
+  max-height:100%!important;
+  object-fit:contain!important;
+  pointer-events:none!important;
+}
+.karden-lobby .lobby-main-grid .lobby-image-tile::before,
+.karden-lobby .lobby-main-grid .lobby-image-tile::after,
+.karden-lobby .lobby-mini-grid .lobby-image-tile::before,
+.karden-lobby .lobby-mini-grid .lobby-image-tile::after{pointer-events:none!important}
+@media(max-width:390px){
+  .karden-lobby .lobby-main-grid .lobby-image-tile,
+  .karden-lobby .lobby-mini-grid .lobby-image-tile{aspect-ratio:.82!important}
+}
+@media(min-width:700px){
+  .karden-lobby .karden-sequence-hero{height:480px!important;max-height:480px!important}
+}
