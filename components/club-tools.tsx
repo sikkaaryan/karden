@@ -106,7 +106,6 @@ export function ClubTools({ displayName, avatar }: { displayName: string; avatar
 
   return (
     <section className="panel w-full max-w-md mt-4 px-4 py-4 space-y-4">
-      <div className="flex items-center gap-2 text-sm"><Users size={16} className="gold"/> Friends</div>
         <div className="rounded-xl border border-[var(--line)] bg-white/[.025] p-3">
           <p className="eyebrow mb-2">Your KARDEN friend code</p>
           <div className="flex items-center gap-2">
