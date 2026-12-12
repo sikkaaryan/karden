@@ -594,7 +594,7 @@ try {
     await audioPage.goto((process.env.BASE_URL ?? "http://127.0.0.1:3000") + "/", { waitUntil: "domcontentloaded" });
     await audioPage.waitForLoadState("networkidle");
     await audioPage.waitForTimeout(150);
-    await audioPage.locator(".karden-feature").click();
+    await audioPage.locator(".karden-sequence-cta").click();
     await audioPage.waitForURL(/\/games\/karden/);
     await audioPage.waitForFunction(() => window.__audioProbe.started >= 2, null, { timeout: 5000 });
     await audioPage.waitForFunction(() => window.__audioProbe.stopped >= 1, null, { timeout: 5000 });
