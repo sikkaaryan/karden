@@ -1,12 +1,31 @@
 {
-  "version": 1,
-  "status": "awaiting-production-binary-assets",
-  "composition": "portrait 9:16 emerald-and-gold private card club",
-  "master": "karden-club-master.webp",
-  "animation": "karden-club-loop.webp",
-  "animationFormat": "animated-webp",
-  "loop": true,
-  "targetFps": 24,
-  "preloadPolicy": "decode-master-and-full-animation-before-lobby",
-  "note": "Do not ship or integrate placeholder/storyboard frames. Replace these paths with the approved production-resolution master and full-resolution loop."
+  "version": 2,
+  "storage": {
+    "provider": "supabase-storage",
+    "projectRef": "osqnoflarmkgwbrxtvwi",
+    "bucket": "karden-lobby-assets",
+    "publicRead": true
+  },
+  "poster": {
+    "file": "karden-club-master-1080x1920.webp",
+    "source": "2160x3840 master",
+    "width": 1080,
+    "height": 1920,
+    "format": "webp"
+  },
+  "animation": {
+    "file": "karden-club-loop-portrait.webp",
+    "frames": 16,
+    "width": 1080,
+    "height": 1920,
+    "format": "animated-webp",
+    "loop": true,
+    "frameDurationMs": 120
+  },
+  "preload": {
+    "poster": "fetch-full-object-and-decode",
+    "animation": "fetch-full-object-and-decode",
+    "gate": "release-lobby-only-after-both-assets-ready"
+  },
+  "note": "Production portrait assets are stored in Supabase Storage. No public upload policy is granted; uploads are administrative only."
 }
