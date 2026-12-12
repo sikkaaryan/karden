@@ -18,6 +18,8 @@ const HERO_POSTER = "/lobby/hero-sequence/karden-club-master.webp";
  */
 export function LobbyHeroSequence({ onReady, onError, onPlay }: Props) {
   const imageRef = useRef<HTMLImageElement>(null);
+  const callbacks = useRef({ onReady, onError });
+  callbacks.current = { onReady, onError };
   const [sequenceReady, setSequenceReady] = useState(false);
   const [sequenceFailed, setSequenceFailed] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -51,16 +53,16 @@ export function LobbyHeroSequence({ onReady, onError, onPlay }: Props) {
         if (!reducedMotion) await decode(HERO_SEQUENCE);
         if (!active) return;
         setSequenceReady(true);
-        onReady?.();
+        callbacks.current.onReady?.();
       } catch {
         if (!active) return;
         setSequenceFailed(true);
-        onError?.();
+        callbacks.current.onError?.();
       }
     })();
 
     return () => { active = false; };
-  }, [onReady, onError, reducedMotion]);
+  }, [reducedMotion]);
 
   return (
     <section className="karden-sequence-hero" aria-label="KARDEN private card club">
@@ -75,7 +77,7 @@ export function LobbyHeroSequence({ onReady, onError, onPlay }: Props) {
           onError={() => {
             if (!sequenceFailed) {
               setSequenceFailed(true);
-              onError?.();
+              callbacks.current.onError?.();
             }
           }}
         />
