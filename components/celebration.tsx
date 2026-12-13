@@ -1,23 +1,39 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Sparkles, Trophy } from "lucide-react";
+import { Crown, Sparkles, Trophy } from "lucide-react";
 import { playKardenSound } from "@/lib/audio";
 
+type CelebrationVariant = "round" | "match" | "jackpot" | "draw" | "result";
 type CelebrationProps = {
   open: boolean;
   title: string;
   subtitle?: string;
   draw?: boolean;
+  variant?: CelebrationVariant;
 };
 
-const CELEBRATION_DURATION_MS = 5_000;
-const CELEBRATION_EXIT_MS = 500;
+const PARTICLE_COUNT = 18;
+const DURATIONS: Record<CelebrationVariant, number> = {
+  round: 2_300,
+  match: 3_200,
+  jackpot: 3_600,
+  draw: 2_000,
+  result: 1_800,
+};
 
-export function Celebration({ open, title, subtitle, draw = false }: CelebrationProps) {
+export function Celebration({
+  open,
+  title,
+  subtitle,
+  draw = false,
+  variant,
+}: CelebrationProps) {
   const wasOpen = useRef(false);
   const [visible, setVisible] = useState(open);
   const [exiting, setExiting] = useState(false);
+  const kind: CelebrationVariant = draw ? "draw" : variant ?? "round";
+  const duration = DURATIONS[kind];
 
   useEffect(() => {
     if (!open) {
@@ -29,52 +45,41 @@ export function Celebration({ open, title, subtitle, draw = false }: Celebration
 
     setVisible(true);
     setExiting(false);
-    if (!wasOpen.current) playKardenSound(draw ? "tap" : "win");
+    if (!wasOpen.current) {
+      if (kind === "result" || kind === "draw") playKardenSound("tap");
+      else playKardenSound("win");
+    }
     wasOpen.current = true;
 
-    const dismissTimeout = window.setTimeout(() => {
-      setExiting(true);
-    }, CELEBRATION_DURATION_MS);
-    const unmountTimeout = window.setTimeout(() => {
-      setVisible(false);
-    }, CELEBRATION_DURATION_MS + CELEBRATION_EXIT_MS);
-
+    const exitTimer = window.setTimeout(() => setExiting(true), duration - 260);
+    const hideTimer = window.setTimeout(() => setVisible(false), duration);
     return () => {
-      window.clearTimeout(dismissTimeout);
-      window.clearTimeout(unmountTimeout);
+      window.clearTimeout(exitTimer);
+      window.clearTimeout(hideTimer);
     };
-  }, [open, draw]);
+  }, [open, kind, duration]);
 
   if (!open || !visible) return null;
 
+  const Icon = kind === "draw" ? Sparkles : kind === "jackpot" || kind === "match" ? Crown : kind === "result" ? Sparkles : Trophy;
+
   return (
     <div
-      className="karden-celebration"
+      className={`karden-celebration karden-celebration--${kind}${exiting ? " is-exiting" : ""}`}
       aria-live="polite"
       aria-atomic="true"
-      style={{
-        opacity: exiting ? 0 : 1,
-        transition: `opacity ${CELEBRATION_EXIT_MS}ms ease-out`,
-      }}
     >
-      <div className="karden-celebration__glow" aria-hidden="true" />
-      <section
-        className="karden-celebration__card"
-        role="status"
-        style={{
-          transform: exiting ? "translateY(8px) scale(.96)" : undefined,
-          transition: `transform ${CELEBRATION_EXIT_MS}ms ease-in, opacity ${CELEBRATION_EXIT_MS}ms ease-in`,
-          opacity: exiting ? 0 : 1,
-        }}
-      >
-        <div className="karden-celebration__icon" aria-hidden="true">
-          {draw ? <Sparkles size={27} /> : <Trophy size={29} />}
-        </div>
-        <p className="karden-celebration__eyebrow">{draw ? "WELL PLAYED" : "VICTORY"}</p>
-        <h2>{title}</h2>
-        {subtitle && <p className="karden-celebration__subtitle">{subtitle}</p>}
-        <div className="karden-celebration__confetti" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /></div>
-      </section>
+      <div className="karden-celebration__toast" role="status">
+        <span className="karden-celebration__icon" aria-hidden="true"><Icon size={19} strokeWidth={1.8} /></span>
+        <span className="karden-celebration__copy">
+          <strong>{title}</strong>
+          {subtitle && <small>{subtitle}</small>}
+        </span>
+        <span className="karden-celebration__shine" aria-hidden="true" />
+      </div>
+      <div className="karden-celebration__burst" aria-hidden="true">
+        {Array.from({ length: PARTICLE_COUNT }, (_, index) => <i key={index} />)}
+      </div>
     </div>
   );
 }
