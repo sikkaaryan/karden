@@ -1060,14 +1060,14 @@ button:not(:disabled):active{transform:scale(.975)}
 /* Shared game-result celebration — non-blocking and reduced-motion aware */
 
 /* Celebration V2 — compact, non-blocking winner toast */
-.karden-celebration{position:fixed;z-index:120;top:max(68px,calc(env(safe-area-inset-top) + 62px));left:50%;width:min(calc(100vw - 28px),330px);transform:translateX(-50%);pointer-events:none;display:flex;justify-content:center;isolation:isolate}
+.karden-celebration{position:fixed;inset:0;z-index:120;width:100%;height:100%;pointer-events:none;isolation:isolate;overflow:hidden}.karden-celebration__rain{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}.karden-celebration__rain i{position:absolute;top:-14%;width:7px;height:13px;border-radius:2px;background:#e6c477;opacity:.96;box-shadow:0 0 5px #f2d48d55;animation-name:celebration-rain-fall;animation-timing-function:linear;animation-fill-mode:both;will-change:transform,opacity}.karden-celebration__rain i:nth-child(3n){width:5px;height:9px;background:#f6e9c8}.karden-celebration__rain i:nth-child(4n){width:6px;height:11px;background:#9ec3a3}.karden-celebration__rain i:nth-child(5n){width:4px;height:8px;background:#fff1cc}.karden-celebration__toast{position:absolute;z-index:3;top:max(68px,calc(env(safe-area-inset-top) + 62px));left:50%;transform:translateX(-50%);width:min(calc(100vw - 28px),330px)}
 .karden-celebration__toast{position:relative;display:flex;align-items:center;gap:11px;width:100%;min-height:58px;padding:9px 15px;border:1px solid #d9b66e88;border-radius:17px;background:linear-gradient(110deg,#10251cF2,#111914F5 62%,#1b2118F2);box-shadow:0 9px 30px #0008,0 0 22px #d6b36a18,inset 0 1px #fff2;overflow:hidden;animation:celebration-toast-in .38s cubic-bezier(.2,.8,.25,1.15) both}
 .karden-celebration__icon{flex:0 0 35px;width:35px;height:35px;display:grid;place-items:center;border:1px solid #d9b66e88;border-radius:50%;color:#f2d48d;background:radial-gradient(circle,#755b2d,#1c2b20 72%);box-shadow:0 0 16px #d7b66a30}
 .karden-celebration__copy{position:relative;z-index:1;display:flex;flex-direction:column;gap:2px;min-width:0}
 .karden-celebration__copy strong{color:#fff1cf;font:700 14px/1.15 Georgia,serif;letter-spacing:.025em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .karden-celebration__copy small{color:#c7bda8;font-size:10px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .karden-celebration__shine{position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 25%,#fff2 48%,transparent 68%);transform:translateX(-130%);animation:celebration-shine 1.1s .18s ease-out both}
-.karden-celebration__burst{position:absolute;z-index:-1;left:50%;top:50%;width:8px;height:8px;pointer-events:none}
+.karden-celebration__burst{position:absolute;z-index:1;left:50%;top:50%;width:8px;height:8px;pointer-events:none}
 .karden-celebration__burst i{position:absolute;left:0;top:0;width:4px;height:7px;border-radius:2px;background:#e6c477;opacity:0;animation:celebration-burst .85s cubic-bezier(.12,.65,.25,1) both}
 .karden-celebration__burst i:nth-child(3n){background:#f6e9c8;width:3px;height:5px}
 .karden-celebration__burst i:nth-child(4n){background:#9ec3a3}
@@ -1094,12 +1094,12 @@ button:not(:disabled):active{transform:scale(.975)}
 .karden-celebration--draw .karden-celebration__icon,.karden-celebration--result .karden-celebration__icon{color:#d5d9d1;border-color:#aab5a566;background:#253029}
 .karden-celebration.is-exiting .karden-celebration__toast{animation:celebration-toast-out .26s ease-in both}
 .karden-celebration.is-exiting .karden-celebration__burst i{animation-play-state:paused}
-@keyframes celebration-toast-in{from{opacity:0;transform:translateY(-9px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes celebration-rain-fall{0%{transform:translate3d(-10px,0,0) rotate(0deg);opacity:0}8%{opacity:1}88%{opacity:1}100%{transform:translate3d(28px,120vh,0) rotate(760deg);opacity:0}}\n@keyframes celebration-toast-in{from{opacity:0;transform:translateY(-9px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes celebration-toast-out{to{opacity:0;transform:translateY(-7px) scale(.98)}}
 @keyframes celebration-shine{0%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
 @keyframes celebration-burst{0%{opacity:0;transform:translate(0,0) rotate(0) scale(.5)}18%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(.7)}}
-@media(max-width:380px){.karden-celebration{width:calc(100vw - 24px)}.karden-celebration__toast{min-height:54px;padding:8px 12px}.karden-celebration__copy strong{font-size:13px}}
-@media(prefers-reduced-motion:reduce){.karden-celebration__toast,.karden-celebration__shine,.karden-celebration__burst i{animation:none!important}.karden-celebration__burst{display:none}}
+@media(max-width:380px){.karden-celebration__toast{width:calc(100vw - 24px);min-height:54px;padding:8px 12px}.karden-celebration__copy strong{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.karden-celebration__toast,.karden-celebration__shine,.karden-celebration__burst i{animation:none!important}.karden-celebration__burst,.karden-celebration__rain{display:none}}
 
 
 /* V2 WS-05 — slow, staggered tile sheen keeps static artwork lively on touch screens. */
