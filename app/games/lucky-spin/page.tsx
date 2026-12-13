@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import "./lucky-spin.css";
+import { Celebration } from "@/components/celebration";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, CalendarDays, Check, Coins, Info, RotateCw, Sparkles, Spade, X } from "lucide-react";
 import { ensureGuest, supabase } from "@/lib/supabase";
@@ -80,6 +81,7 @@ export default function LuckySpinPage() {
   const gradient = "conic-gradient(from 0deg, #25272b 0deg 72deg, #1260a1 72deg 144deg, #16833d 144deg 216deg, #7026a9 216deg 288deg, #a21f32 288deg 360deg)";
   return (
     <main className="lucky-page min-h-screen text-[#f1eee6]">
+      <Celebration open={!!result && result.reward > 0} title={result?.reward===50000?"JACKPOT!":"YOU WON!"} subtitle={result?`+${money(result.reward)} chips`:""} variant={result?.reward===50000?"jackpot":"round"}/>
       <div className="lucky-atmosphere" />
       <div className="relative mx-auto max-w-xl px-4 pb-8 pt-5 safe-area">
         <header className="lucky-header">
