@@ -102,7 +102,7 @@ export default function RockPaperScissorsPage(){
    <div className="mt-4 rounded-2xl border border-[#c9a96e]/30 bg-black/20 p-3"><div className="mb-3"><b className="text-[10px] tracking-[.16em] text-[#e3c98e]">MATCH CHAT</b><p className="mt-1 text-[10px] text-[#9b907c]">Private to both players in this match</p></div><SharedChat key={chatScope} messages={visibleChatMessages} currentUserId={uid} currentUserName={name} draft={visibleChatDraft} onDraftChange={value=>{setChatDraftScope(chatScope);setChatDraft(value)}} onSend={message=>sendChat(message,"text")} onReaction={reaction=>sendChat(reaction,"reaction")} placeholder="Message your opponent…" /><p className="mt-2 text-[10px] text-rose-300" aria-live="polite">{visibleChatError}</p></div>
    {error&&<p className="rps-error" role="alert">{error}</p>}
   </section>}
-  <Celebration open={match?.status==="finished"} title={!match?.winnerId?"MATCH DRAW":match.winnerId===uid?"YOU WIN!":"MATCH COMPLETE"} subtitle={match?`${myScore} — ${theirScore} · Best of 5`:""} draw={!match?.winnerId}/>
+  <Celebration open={match?.status==="finished"} title={!match?.winnerId?"MATCH DRAW":match.winnerId===uid?"YOU WIN!":"MATCH COMPLETE"} subtitle={match?`${myScore} — ${theirScore} · Best of 5`:""} draw={!match?.winnerId} variant="match"/>
   <footer className="rps-footer">BEST OF 5 <i>·</i> 15 SECOND TIMER <i>·</i> NO LEADERBOARD</footer>
  </div></main>;
 }

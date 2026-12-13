@@ -89,7 +89,7 @@ export default function SlotsPage() {
 
   return (
     <main className="slots-page min-h-screen text-[#f1eee6]">
-      <Celebration open={!!result&&result.payout>0} title={result?.payout&&result.payout>=10000?"MEGA WIN!":"YOU WON!"} subtitle={result?`+${money(result.payout)} chips`:""}/><div className="slots-ambient" />
+      <Celebration open={!!result&&result.payout>0} title={result?.payout&&result.payout>=10000?"MEGA WIN!":"YOU WON!"} subtitle={result?`+${money(result.payout)} chips`:""} variant={result?.payout&&result.payout>=10000?"jackpot":"round"}/><div className="slots-ambient" />
       <div className="slots-shell">
         <header className="slots-header">
           <Link href="/" className="slots-back" aria-label="Back to lobby"><ArrowLeft size={19}/></Link>
