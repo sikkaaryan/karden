@@ -14,12 +14,13 @@ type CelebrationProps = {
 };
 
 const PARTICLE_COUNT = 18;
+const CONFETTI_COUNT = 72;
 const DURATIONS: Record<CelebrationVariant, number> = {
-  round: 2_300,
-  match: 3_200,
-  jackpot: 3_600,
-  draw: 2_000,
-  result: 1_800,
+  round: 3_200,
+  match: 4_200,
+  jackpot: 4_600,
+  draw: 2_600,
+  result: 2_200,
 };
 
 export function Celebration({
@@ -69,6 +70,15 @@ export function Celebration({
       aria-live="polite"
       aria-atomic="true"
     >
+      <div className="karden-celebration__rain" aria-hidden="true">
+        {Array.from({ length: CONFETTI_COUNT }, (_, index) => (
+          <i key={index} style={{
+            left: `${(index * 37.7) % 100}%`,
+            animationDelay: `${(index % 18) * 0.075}s`,
+            animationDuration: `${2.1 + (index % 7) * 0.16}s`,
+          }} />
+        ))}
+      </div>
       <div className="karden-celebration__toast" role="status">
         <span className="karden-celebration__icon" aria-hidden="true"><Icon size={19} strokeWidth={1.8} /></span>
         <span className="karden-celebration__copy">
