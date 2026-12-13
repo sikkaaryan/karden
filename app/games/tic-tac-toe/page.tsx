@@ -130,7 +130,7 @@ export default function TicTacToePage() {
   return (
     <main className="ttt-page">
       <div className="ttt-glow" />
-      <Celebration open={match?.status === "finished"} title={winnerName} subtitle={match?.winner === "draw" ? "A perfectly matched round." : "The board belongs to you."} draw={match?.winner === "draw"} />
+      <Celebration open={match?.status === "finished"} title={winnerName} subtitle={match?.winner === "draw" ? "A perfectly matched round." : "The board belongs to you."} draw={match?.winner === "draw"} variant="match" />
       <div className="ttt-shell">
         <header className="ttt-header">
           <Link href="/" className="ttt-back" aria-label="Back to KARDEN"><ArrowLeft size={19}/></Link>
