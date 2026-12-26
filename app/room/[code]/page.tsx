@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { CharacterAvatar } from "@/components/character-avatar";
-import { ArrowLeft, Copy, Crown, Shield, Users, Clock, MessageCircle, Share2 } from "lucide-react";
+import { ArrowLeft, Copy, Crown, Shield, Users, Clock, MessageCircle, Share2, LogOut } from "lucide-react";
 import { ensureGuest, supabase } from "@/lib/supabase";
 import type { Card, RoomSnapshot } from "@/lib/types";
 import { playKardenSound } from "@/lib/audio";
@@ -76,6 +76,7 @@ export default function Room() {
   const [friends, setFriends] = useState<Array<{userId:string;name:string;avatar:string}>>([]);
   const [sentInvites, setSentInvites] = useState<string[]>([]);
   const [showFriends, setShowFriends] = useState(false);
+  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
   const [chatText, setChatText] = useState("");
   const expiredDeadline = useRef<string | null>(null);
   const finalizedRematch = useRef<string | null>(null);
@@ -218,6 +219,20 @@ export default function Room() {
       setBusy(false);
     }
   }
+  async function leaveRoom() {
+    setBusy(true);
+    setError("");
+    try {
+      const { error } = await supabase().rpc("karden_leave_room", { p_code: code });
+      if (error) throw error;
+      router.replace("/");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not leave this room.");
+      setShowLeaveConfirm(false);
+    } finally {
+      setBusy(false);
+    }
+  }
   async function voteRematch() {
     if (!room || room.rematch?.hasVoted) return;
     setBusy(true);
@@ -347,6 +362,7 @@ export default function Room() {
             <span className="brand-spade">♠</span>KARDEN
           </span>
           <div className="flex gap-2">
+            {room?.status !== "finished" && <button type="button" className="secondary !p-2 text-xs text-red-300" onClick={() => setShowLeaveConfirm(true)} aria-label="Leave room"><LogOut size={16} /></button>}
             <button aria-label={showChat ? "Close table chat" : "Open table chat"} className="secondary !p-2 text-xs gold" onClick={() => setShowChat((v) => !v)}>
               <MessageCircle size={16} />
             </button>
@@ -356,6 +372,7 @@ export default function Room() {
             </button>}
           </div>
         </header>
+        {showLeaveConfirm && <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/75 p-4" role="presentation" onClick={() => !busy && setShowLeaveConfirm(false)}><section role="dialog" aria-modal="true" aria-labelledby="leave-room-title" className="panel w-full max-w-sm rounded-2xl border border-[#c9a96e]/50 p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}><p className="karden-brand serif text-center text-lg gold"><span className="brand-spade">♠</span>KARDEN</p><h2 id="leave-room-title" className="serif text-2xl text-center mt-3">Leave this table?</h2><p className="muted text-sm text-center mt-2">Your seat, cards and score will be saved. You can rejoin this room later while it remains active.</p><div className="grid grid-cols-2 gap-2 mt-5"><button type="button" disabled={busy} onClick={() => setShowLeaveConfirm(false)} className="secondary text-sm">Stay in Room</button><button type="button" disabled={busy} onClick={() => void leaveRoom()} className="primary text-sm !bg-red-950 !text-red-100">{busy ? "Leaving…" : "Yes, Leave Room"}</button></div></section></div>}
         {error && <div className="mb-4 rounded-xl border border-red-900/60 bg-red-950/30 p-3 text-sm text-red-200">{error}</div>}
         {!room ? (
           <div className="panel p-6 text-sm muted">
