@@ -362,7 +362,7 @@ export default function Room() {
             <span className="brand-spade">♠</span>KARDEN
           </span>
           <div className="flex gap-2">
-            <button type="button" className="secondary !p-2 text-xs text-red-300" onClick={() => setShowLeaveConfirm(true)} aria-label="Leave room"><LogOut size={16} /></button>
+            {room?.status !== "finished" && <button type="button" className="secondary !p-2 text-xs text-red-300" onClick={() => setShowLeaveConfirm(true)} aria-label="Leave room"><LogOut size={16} /></button>}
             <button aria-label={showChat ? "Close table chat" : "Open table chat"} className="secondary !p-2 text-xs gold" onClick={() => setShowChat((v) => !v)}>
               <MessageCircle size={16} />
             </button>
